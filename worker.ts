@@ -16,6 +16,8 @@ import { atenderArchivo, atenderParte, rutaDrive, type Entorno } from './src/lib
 
 // @ts-ignore: idem
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-next/worker.js';
+// Ámbito se conecta a este entrypoint con un Service Binding privado.
+export { AmbitoIdentity } from './src/lib/ambito-worker';
 
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {

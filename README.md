@@ -59,3 +59,11 @@ Para una base nueva, ejecuta `npm run db:local-schema` o `npm run db:schema`. En
 Las direcciones del origen están truncadas; se publica la comuna sin inventar un sector. El aviso 202039 mezcla Valparaíso en el título y descripción con Concón en el texto de dirección. El proyecto 201760 ofrece varias tipologías y no tiene un programa único; los campos ausentes quedan sin mostrar. Verifica la vigencia y disponibilidad de cada aviso antes de operar con clientes.
 
 Antes de usar el sitio para captar solicitudes, revisa el contacto y los honorarios en `src/data/site.ts` y `src/data/services.ts`, configura los secretos `RESEND_API_KEY` y `LEADS_FROM` para el envío de formularios y activa el dominio final. El valor actual de `site.url` apunta a `www.cotaclara.cl`.
+
+## Acceso corporativo de Ámbito
+
+Ámbito autentica con la cuenta corporativa de Cota Clara. El acceso usa el RUT, la contraseña y las políticas vigentes de ese sitio. La sesión de Ámbito se revoca cuando termina la sesión de Cota Clara que la inició. Salir de Ámbito cierra solamente su sesión.
+
+Para habilitar la integración, aplica la migración `db/migrations/20261128_acceso_ambito.sql` a la D1 de Cota Clara y configura `AMBITO_CALLBACK_URL` con la URL exacta de retorno de Ámbito. El Worker de Ámbito se conecta a `AmbitoIdentity` en la misma cuenta de Cloudflare. Cota Clara conserva el binding de la base de datos.
+
+En local, usa la base inicializada con `npm run db:local-schema` y define `AMBITO_CALLBACK_URL` al ejecutar Wrangler. Los pasos para levantar ambos Workers están en el [repositorio de Ámbito](https://github.com/FranciscoLabra87/ambito-web).
