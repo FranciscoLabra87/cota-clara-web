@@ -6,15 +6,37 @@ Plan vigente: `PLAN-SEO.md` (auditoría del 29 de noviembre de 2026, puntaje 60/
 
 - **Rama:** el plan pide `seo/mejoras-auditoria`, pero esta sesión en la nube solo puede pushear a `claude/cotaclara-seo-plan-5eyra9`. Se trabaja ahí, con un commit por fase.
 - **Plugins:** esta sesión sí carga `searchfit-seo` y `marketing`, así que no se copiaron las skills de SearchFit a `.claude/skills/`.
-- **Código base:** la primera copia del repo estaba en `8dc17f2`, que no tiene `/comprar`, `/arriendos`, `/vender-y-tasar`, `/privacidad`, `/terminos` ni `/cookies`, aunque el sitio en vivo sí las tiene. El `main` de GitHub va más adelante. Se espera a bajarlo antes de tocar código.
+- **Código base:** el sitio en vivo salía de la rama `codex/cota-clara-management-system` (PR #3), no de `main`. El 29-11 se unificaron en una sola línea `main`, Codex (con el PR #2), `codex/acceso-ambito`, los íconos del PR #1 y `codex/capacidad-smtp`. El SEO se trabaja encima de esa unión.
+- **El sitio en vivo no coincide con ningún commit.** La portada publicada dice «Propiedades y tasaciones con respaldo técnico» (con «Explora Cota Clara», «Usados / Nuevos», «Concepto de marca» y «Todo lo que tu propiedad necesita, con un mismo criterio»), y `/servicios/tasaciones` y `/contacto` también difieren. Esos textos no están en GitHub; probablemente quedaron sin commit en Codex. Antes de publicar la unión hay que recuperarlos.
+- **Migraciones antes de publicar la unión:** `20261126_video_propiedad.sql` (la ficha lee `video_clave`), `20261128_gestion_difusion.sql`, `20261129_gestion_meta.sql` y `20261128_acceso_ambito.sql`. Las tres últimas son `CREATE … IF NOT EXISTS` y se pueden repetir; la primera responde «duplicate column name» si ya estaba.
 
 ## Fase 0: preparación
 
 - [x] Agentes del proyecto: `.claude/agents/seo-verifier.md` y `.claude/agents/seo-copywriter.md` (Anexo A).
 - [x] `PLAN-SEO.md` en la raíz.
-- [ ] Sección SEO en `CLAUDE.md` (Anexo B): pendiente hasta tener el `main` actual, para no pisar cambios.
-- [ ] Mapa del repositorio: pendiente hasta tener el `main` actual.
-- [ ] `seo-auditor` sobre el código: pendiente hasta tener el `main` actual.
+- [x] Sección SEO en `CLAUDE.md` (Anexo B).
+- [x] Mapa del repositorio (abajo).
+- [ ] `seo-auditor` sobre el código: después de recuperar los textos del sitio en vivo, para auditar la versión que de verdad se publicará.
+
+### Mapa del repositorio
+
+| Pieza | Dónde | Nota para el SEO |
+| --- | --- | --- |
+| Router | App Router, `src/app` | Next 16; `params` es una Promise. |
+| Layout raíz | `src/app/layout.tsx` | `lang="es-CL"`. Plantilla de título `%s · Cota Clara`; título por defecto y `og:site_name` «Cota Clara · Patrimonio Inmobiliario». |
+| Metadatos por página | `metadatosPagina(titulo, descripcion, ruta)` en `src/lib/metadata.ts` | Arma título, descripción, canónica, Open Graph y Twitter. `og:site_name` sale de `site.nombre · site.bajada`. |
+| Portada | `src/app/page.tsx` | Título absoluto. Ya publica un JSON-LD `RealEstateAgent` (vía `jsonLd`). |
+| Listados | `ListadoPropiedades` en `/propiedades`, `/comprar`, `/arriendos`, `/retail` y `/proyectos-de-inversion` | El texto de cada uno es solo `title` y `lead`. Las rutas de compra y arriendo salen de `catalogosPorOperacion` (`src/data/site.ts`). |
+| Tarjeta | `src/components/PropertyCard.tsx` → `PropertyMedia.tsx` | La foto va con `alt=""` (línea 20 de `PropertyMedia`). |
+| Ficha | `src/app/propiedades/[slug]/page.tsx` | `generateMetadata`: título «tituloPropiedad · precio», descripción = `resumen`. Migas visibles en `PageHero`. |
+| Servicios | `src/app/servicios/[slug]/page.tsx` + `src/data/services.ts` | Título = `s.nombre`, descripción = `s.bajada`. |
+| Datos de propiedades | D1, solo por `src/lib/propiedades.ts` | No hay CMS ni API externa: los títulos sin tildes vienen de la base, se corrigen desde el panel. |
+| JSON-LD | `src/lib/json-ld.ts` | Escapa `<`, `>` y `&`. Todo bloque nuevo va por acá. |
+| Logos | `src/components/PartnersCarousel.tsx` | El set repetido ya va con `alt=""`. |
+| sitemap | `src/app/sitemap.ts` | Dinámico, lee las fichas publicadas de D1. |
+| robots | `src/app/robots.ts` | Cierra todo fuera del dominio público. |
+| Redirección a www | `worker.ts` | 308 al dominio `www`, también para los estáticos. |
+| Cabeceras | `next.config.ts` | Todavía no tiene `redirects()`. |
 
 ### Hallazgos que no están en la sección 2 del plan
 
