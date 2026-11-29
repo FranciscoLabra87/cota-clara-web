@@ -143,7 +143,7 @@ export const segmentos: Record<Condicion, { label: string; corto: string; href: 
 
 export const nombreTipo =(tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.label ?? tipo;
 
-export const tituloPropiedad = (p: Propiedad) => p.titulo?.trim() || `${nombreTipo(p.tipo)} · ${p.comuna}`;
+export const tituloPropiedad = (p: Pick<Propiedad, 'titulo' | 'tipo' | 'comuna'>) => p.titulo?.trim() || `${nombreTipo(p.tipo)} · ${p.comuna}`;
 
 export const comunasDisponibles = (propiedades: Propiedad[]) =>
   [...new Set(propiedades.map((p) => p.comuna.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es-CL'));

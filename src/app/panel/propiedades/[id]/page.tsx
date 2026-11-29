@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PropiedadForm } from '@/components/PropiedadForm';
 import { nombreTipo } from '@/data/properties';
 import { comunas } from '@/data/site';
+import { modulosGestion } from '@/lib/gestion/acceso';
 import { exigirSesion } from '@/lib/guardias';
 import { fotosDePropiedad, propiedadPorId } from '@/lib/propiedades';
 
@@ -19,7 +20,7 @@ export default async function EditarPropiedadPage({ params }: Params) {
   const propiedad = await propiedadPorId(id);
   if (!propiedad) notFound();
 
-  const fotos = await fotosDePropiedad(id);
+  const [fotos, gestion] = await Promise.all([fotosDePropiedad(id), modulosGestion()]);
 
   return (
     <>
@@ -51,6 +52,12 @@ export default async function EditarPropiedadPage({ params }: Params) {
         ) : null}
         <Link className="button button--primary" href={`/panel/propiedades/${id}/ficha/comercial`}>Preparar ficha comercial</Link>
         <Link className="button button--outline" href={`/panel/propiedades/${id}/ficha`}>Preparar ficha técnico-legal</Link>
+        {gestion.difusion && (
+          <Link className="button button--outline" href={`/panel/difusion?propiedad=${id}`}>Revisar canales</Link>
+        )}
+        {gestion.meta && (
+          <Link className="button button--outline" href={`/panel/meta?propiedad=${id}`}>Preparar contenido para Meta</Link>
+        )}
       </div>
     </>
   );

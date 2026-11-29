@@ -1,0 +1,231 @@
+.panel {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.panel :global(.panel__intro),
+.panel :global(.panel__aviso) {
+  margin: 0;
+}
+
+.barra,
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.barra {
+  justify-content: space-between;
+}
+
+.subtitulo,
+.periodo {
+  margin: 0;
+  color: var(--color-petroleo);
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+}
+
+.periodo { text-transform: capitalize; }
+
+.filtros,
+.editor {
+  padding: var(--space-5);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-md);
+  background: var(--color-blanco);
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.editorColumnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.resumen {
+  margin: 0 0 var(--space-3);
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.lista,
+.destinos,
+.calendario,
+.eventos {
+  padding: 0;
+  list-style: none;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.lista li { overflow-wrap: anywhere; }
+
+.destinos {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.destinos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.previsualizacion {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.previa {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-petroleo);
+  border-radius: var(--radius-md);
+  background: var(--color-gris-50);
+}
+
+.previa[data-plataforma='instagram'] { border-top-color: var(--color-terracota-600); }
+
+.previa h3,
+.previa p { margin: 0; }
+
+.previa h3 { color: var(--color-petroleo); }
+
+.previa h3 span {
+  display: block;
+  color: var(--color-texto-suave);
+  font-family: var(--ff-body);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.textoPrevia,
+.enlacePrevia {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.enlacePrevia { color: var(--color-petroleo-700); }
+
+.fotosPrevia,
+.biblioteca {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--space-2);
+}
+
+.biblioteca {
+  max-height: 23rem;
+  padding: var(--space-2);
+  overflow: auto;
+}
+
+.selectorFoto {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.selectorFoto img,
+.fotosPrevia img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.previa[data-plataforma='instagram'] .fotosPrevia img { aspect-ratio: 1; }
+
+.ordenFotos {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.ordenFotos button { margin-left: var(--space-2); }
+
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+}
+
+.dia {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 5rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  background: var(--color-blanco);
+  font-size: var(--fs-sm);
+}
+
+.dia[data-fuera='true'] { color: var(--color-texto-suave); }
+.dia time[aria-current='date'] { color: var(--color-terracota-600); font-weight: 700; }
+
+.eventos {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.evento {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-petroleo-100);
+  color: var(--color-petroleo);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.evento:hover { text-decoration: underline; }
+
+@media (max-width: 58rem) {
+  .calendario { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dia[data-vacio='true'] { display: none; }
+}
+
+@media (max-width: 42rem) {
+  .editorColumnas,
+  .calendario { grid-template-columns: minmax(0, 1fr); }
+  .dia { min-height: 0; }
+}

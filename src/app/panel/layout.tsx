@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CerrarSesion } from '@/components/CerrarSesion';
 import { esAdmin } from '@/lib/auth';
+import { modulosGestion } from '@/lib/gestion/acceso';
 import { exigirSesionBasica } from '@/lib/guardias';
 import { solicitudesSinResponder } from '@/lib/solicitudes';
 
@@ -18,7 +19,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const sesion = await exigirSesionBasica();
   const mostrarUsuarios = esAdmin(sesion.rol) && !sesion.password_temporal;
   // El contador es un aviso: si la base no responde, el panel igual se muestra.
-  const sinResponder = sesion.password_temporal ? 0 : await solicitudesSinResponder().catch(() => 0);
+  const [sinResponder, gestion] = sesion.password_temporal
+    ? [0, { difusion: false, meta: false }] as const
+    : await Promise.all([solicitudesSinResponder().catch(() => 0), modulosGestion()]);
 
   return (
     <div className="panel">
@@ -39,6 +42,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 <Link className="panel__nav-link" href="/panel/propiedades">
                   Propiedades
                 </Link>
+                {gestion.difusion && (
+                  <Link className="panel__nav-link" href="/panel/difusion">Difusión</Link>
+                )}
+                {gestion.meta && (
+                  <Link className="panel__nav-link" href="/panel/meta">Meta Manager</Link>
+                )}
                 <Link className="panel__nav-link" href="/panel/proyectos">
                   Proyectos
                 </Link>

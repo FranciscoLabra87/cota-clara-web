@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { CapacidadPanel } from '@/components/CapacidadPanel';
 import { esAdmin, formatearRut } from '@/lib/auth';
 import { medirCapacidad } from '@/lib/capacidad';
+import { obtenerDB } from '@/lib/db';
+import { modulosGestion } from '@/lib/gestion/acceso';
 import { exigirSesion } from '@/lib/guardias';
 import { solicitudesSinResponder } from '@/lib/solicitudes';
 import { pendientesDe } from '@/lib/tareas';
@@ -11,9 +13,16 @@ export const dynamic = 'force-dynamic';
 export default async function PanelPage() {
   const sesion = await exigirSesion();
   const primerNombre = sesion.nombre.trim().split(/\s+/)[0];
-  const pendientes = await pendientesDe(sesion.usuario_id);
-  const sinResponder = await solicitudesSinResponder();
-  const capacidad = esAdmin(sesion.rol) ? await medirCapacidad() : null;
+  const [pendientes, sinResponder, capacidad, gestion] = await Promise.all([
+    pendientesDe(sesion.usuario_id),
+    solicitudesSinResponder(),
+    esAdmin(sesion.rol) ? medirCapacidad() : null,
+    modulosGestion(),
+  ]);
+  const [enSitio, ensayosProgramados] = await Promise.all([
+    gestion.difusion ? contarFichasPublicadas().catch(() => null) : null,
+    gestion.meta ? contarEnsayosProgramados().catch(() => null) : null,
+  ]);
 
   return (
     <>
@@ -61,6 +70,31 @@ export default async function PanelPage() {
             Gestionar propiedades
           </Link>
         </article>
+
+        {gestion.difusion && (
+          <article className="panel__card">
+            <h2 className="panel__card-title">Difusión inmobiliaria</h2>
+            <p className="panel__card-text">
+              Revisa anuncios por canal, ensaya cambios y registra la publicación manual desde el inventario.
+            </p>
+            <p className="panel__card-text">
+              Fichas publicadas en Cota Clara · <strong>{enSitio ?? 'N/D'}</strong>
+            </p>
+            <Link className="button button--primary button--sm" href="/panel/difusion">Abrir Difusión</Link>
+          </article>
+        )}
+        {gestion.meta && (
+          <article className="panel__card">
+            <h2 className="panel__card-title">Meta Manager</h2>
+            <p className="panel__card-text">
+              Prepara borradores para Facebook e Instagram y organiza sus ensayos en el calendario editorial.
+            </p>
+            <p className="panel__card-text">
+              Destinos de ensayo programados · <strong>{ensayosProgramados ?? 'N/D'}</strong>
+            </p>
+            <Link className="button button--primary button--sm" href="/panel/meta">Abrir Meta Manager</Link>
+          </article>
+        )}
 
         <article className="panel__card">
           <h2 className="panel__card-title">Proyectos y stock</h2>
@@ -135,4 +169,15 @@ export default async function PanelPage() {
       {capacidad ? <CapacidadPanel datos={capacidad} /> : null}
     </>
   );
+}
+
+async function contarFichasPublicadas() {
+  const db = await obtenerDB();
+  return db.prepare("SELECT COUNT(*) AS total FROM propiedades WHERE estado = 'PUBLICADA'").first<number>('total');
+}
+
+async function contarEnsayosProgramados() {
+  const db = await obtenerDB();
+  return db.prepare("SELECT COUNT(*) AS total FROM gestion_meta_destinos WHERE estado = 'PROGRAMADA'")
+    .first<number>('total');
 }
