@@ -22,7 +22,6 @@ const operacion: ReadonlyArray<Acceso> = [
 ];
 
 const recursos: ReadonlyArray<Acceso> = [
-  { href: '/panel/fichas', texto: 'Fichas', segmento: 'fichas' },
   { href: '/panel/drive', texto: 'Drive', segmento: 'drive' },
 ];
 

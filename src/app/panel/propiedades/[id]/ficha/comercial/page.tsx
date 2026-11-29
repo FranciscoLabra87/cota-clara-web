@@ -17,7 +17,7 @@ export default async function FichaComercialPage({ params }: { params: Promise<{
 
   return <>
     <div className="ficha-comercial__heading">
-      <Link className="panel__volver" href="/panel/fichas">← Volver a fichas</Link>
+      <Link className="panel__volver" href="/panel/propiedades">← Volver a propiedades</Link>
       <p className="panel__eyebrow">Presentación comercial · CC-{id}</p>
       <h1 className="panel__title">{tituloPropiedad(propiedad)}</h1>
       <p className="panel__intro">Prepara una ficha visual para compartir con interesados. Se arma con los datos y fotos que ya tiene esta propiedad.</p>

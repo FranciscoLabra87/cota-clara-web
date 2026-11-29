@@ -13,13 +13,12 @@ import estilos from './centro.module.css';
 export const dynamic = 'force-dynamic';
 
 const cartera = [
-  { titulo: 'Propiedades', descripcion: 'Crea y edita fichas, agrégales fotos y publícalas en el sitio.', href: '/panel/propiedades' },
+  { titulo: 'Propiedades', descripcion: 'Crea y edita propiedades, agrégales fotos, publícalas y descarga sus fichas comercial y técnico-legal en PDF.', href: '/panel/propiedades' },
   { titulo: 'CRM', descripcion: 'Haz seguimiento a tus interesados y filtra por operación y sector.', href: '/panel/crm' },
   { titulo: 'Proyectos y stock', descripcion: 'Gestiona unidades, precios y disponibilidad de cada proyecto.', href: '/panel/proyectos' },
 ];
 
 const recursos = [
-  { titulo: 'Fichas', descripcion: 'Prepara fichas comerciales y técnico-legales en PDF.', href: '/panel/fichas' },
   { titulo: 'Drive', descripcion: 'Accede a los documentos, fotos y videos del equipo.', href: '/panel/drive' },
 ];
 
