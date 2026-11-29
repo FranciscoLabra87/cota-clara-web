@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { PropertyMedia } from './PropertyMedia';
-import { formatNumero, formatPrecio, periodoPrecio } from '@/lib/format';
-import { tituloPropiedad, type Propiedad } from '@/data/properties';
+import { formatNumero, formatPrecio, periodoPrecio, totalMensualArriendo } from '@/lib/format';
+import { tituloPropiedad, type PropiedadResumen } from '@/data/properties';
 
-export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: Propiedad; headingLevel?: 2 | 3 }) {
+export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: PropiedadResumen; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const periodo = periodoPrecio(propiedad.precio);
   const titulo = tituloPropiedad(propiedad);
+  const totalMensual = totalMensualArriendo(propiedad);
 
   // En un proyecto con unidades cargadas la tarjeta muestra rangos y un
   // "desde": los números sueltos de la propiedad describen una vivienda sola.
@@ -41,15 +42,10 @@ export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: Propi
         {propiedad.etiquetas[0] ? <span className="property-card__tag">{propiedad.etiquetas[0]}</span> : null}
       </div>
       <div className="property-card__body">
-        <p className="property-card__location">
-          <Icon name="pin" className="property-card__location-icon" />
-          {propiedad.sector || propiedad.comuna}
-        </p>
-        <Heading className="property-card__title">
-          <Link className="property-card__link" href={`/propiedades/${propiedad.slug}`}>
-            {titulo}
-          </Link>
-        </Heading>
+        <div className="property-card__heading">
+          <Heading className="property-card__title">{titulo}</Heading>
+          <p className="property-card__location">{propiedad.sector || propiedad.comuna}</p>
+        </div>
         {tieneSpecs ? (
           <ul className="property-card__specs" aria-label="Características principales">
             {dormitorios ? (
@@ -84,19 +80,33 @@ export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: Propi
         {stock ? (
           <p className="property-card__stock">
             {stock.disponibles > 0
-              ? `${formatNumero(stock.disponibles)} ${stock.disponibles === 1 ? 'unidad disponible' : 'unidades disponibles'}`
-              : 'Sin unidades disponibles'}
+              ? `${formatNumero(stock.disponibles)} ${stock.disponibles === 1 ? 'unidad publicada como disponible' : 'unidades publicadas como disponibles'}`
+              : 'Sin unidades disponibles publicadas'}
           </p>
         ) : null}
         <div className="property-card__footer">
-          <p className="property-card__price">
-            {stock && stock.disponibles > 0 ? <span className="property-card__desde">Desde </span> : null}
-            {formatPrecio(propiedad.precio)}
-            {periodo ? <span className="property-card__period"> {periodo}</span> : null}
-          </p>
-          <span className="property-card__go" aria-hidden="true">
+          <div className="property-card__pricing">
+            <p className="property-card__price">
+              {stock && stock.disponibles > 0 ? <span className="property-card__desde">Desde </span> : null}
+              {formatPrecio(propiedad.precio)}
+              {periodo ? <span className="property-card__period"> {periodo}</span> : null}
+            </p>
+            {propiedad.operacion === 'arriendo' ? (
+              <div className="property-card__costs">
+                <p>{propiedad.gastosComunes != null ? `Gastos comunes: ${formatPrecio({ valor: propiedad.gastosComunes, moneda: 'CLP' })} aprox.` : 'Gastos comunes por confirmar'}</p>
+                {totalMensual != null ? (
+                  <>
+                    <p className="property-card__total">Total mensual referencial: {formatPrecio({ valor: totalMensual, moneda: 'CLP' })}</p>
+                    <p>Consumos y otros cargos aparte.</p>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <Link className="property-card__link" href={`/propiedades/${propiedad.slug}`} aria-label={`Ver ficha de ${titulo}`}>
+            Ver ficha
             <Icon name="arrow" className="property-card__go-icon" />
-          </span>
+          </Link>
         </div>
       </div>
     </article>

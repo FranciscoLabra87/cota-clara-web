@@ -86,6 +86,14 @@ describe('lo que acepta', () => {
     expect([datos.latitud, datos.longitud]).toEqual([-33.4290625, -70.6080233]);
   });
 
+  it('acepta la fecha de revisión como optativa y rechaza fechas imposibles o futuras', () => {
+    expect(datosDe(base())).not.toHaveProperty('disponibilidadConfirmadaEn');
+    expect(datosDe({ ...base(), disponibilidadConfirmadaEn: '' }).disponibilidadConfirmadaEn).toBeNull();
+    expect(datosDe({ ...base(), disponibilidadConfirmadaEn: '2024-02-29' }).disponibilidadConfirmadaEn).toBe('2024-02-29');
+    expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '2024-02-30' })).toMatch(/disponibilidad/i);
+    expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '9999-01-01' })).toMatch(/disponibilidad/i);
+  });
+
   it('conserva precios UF con hasta dos decimales, escritos con punto o coma', () => {
     expect(datosDe({ ...base(), precioValor: '8.17' }).precioValor).toBe(8.17);
     expect(datosDe({ ...base(), precioValor: '8,17' }).precioValor).toBe(8.17);

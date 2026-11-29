@@ -35,7 +35,7 @@
 
 .process__title {
   font-size: 1.1875rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .process__text {
@@ -164,6 +164,12 @@
   color: var(--color-petroleo);
   list-style: none;
   cursor: pointer;
+}
+
+/* La pregunta va como h3 para los buscadores, con la misma letra del summary. */
+.faq__question-text {
+  font: inherit;
+  color: inherit;
 }
 
 .faq__question::-webkit-details-marker {

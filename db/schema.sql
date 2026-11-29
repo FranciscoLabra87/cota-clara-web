@@ -40,6 +40,23 @@ CREATE TABLE IF NOT EXISTS sesiones (
 CREATE INDEX IF NOT EXISTS idx_sesiones_usuario ON sesiones(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_sesiones_expira ON sesiones(expira_en);
 
+-- El acceso de Ámbito conserva su propia sesión, ligada a una sesión de Cota Clara.
+CREATE TABLE IF NOT EXISTS ambito_codigos (
+  codigo_hash TEXT PRIMARY KEY,
+  desafio     TEXT NOT NULL,
+  sesion_cota TEXT NOT NULL REFERENCES sesiones(token) ON DELETE CASCADE,
+  expira_en   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ambito_codigos_sesion ON ambito_codigos(sesion_cota);
+CREATE INDEX IF NOT EXISTS idx_ambito_codigos_expira ON ambito_codigos(expira_en);
+
+CREATE TABLE IF NOT EXISTS ambito_sesiones (
+  token_hash TEXT PRIMARY KEY,
+  sesion_cota TEXT NOT NULL REFERENCES sesiones(token) ON DELETE CASCADE,
+  expira_en   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ambito_sesiones_cota ON ambito_sesiones(sesion_cota);
+
 -- Bitácora. El índice por (accion, ip, fecha) es el que usa el freno por IP
 -- del login, que cuenta los LOGIN_FAIL recientes de una misma conexión.
 CREATE TABLE IF NOT EXISTS log_eventos (
@@ -96,6 +113,8 @@ CREATE TABLE IF NOT EXISTS propiedades (
   caracteristicas  TEXT NOT NULL DEFAULT '[]',            -- JSON
   destacada        INTEGER NOT NULL DEFAULT 0,
   publicada        TEXT NOT NULL,                         -- fecha YYYY-MM-DD
+  disponibilidad_confirmada_en TEXT,                     -- fecha de revisión comercial, independiente de la publicación
+  entrega_estimada TEXT,                                  -- plazo informado para proyectos de inversión
   -- BORRADOR no aparece en el sitio público: permite dejar una ficha a medias.
   estado           TEXT NOT NULL DEFAULT 'BORRADOR' CHECK(estado IN ('BORRADOR','PUBLICADA')),
   -- nuevo = Proyectos de inversión, usado = Retail. Cada segmento tiene su página.
@@ -311,3 +330,85 @@ CREATE TABLE IF NOT EXISTS unidades (
 );
 CREATE INDEX IF NOT EXISTS idx_unidades_propiedad ON unidades(propiedad_id, estado, precio_uf);
 CREATE INDEX IF NOT EXISTS idx_unidades_tipologia ON unidades(tipologia_id, estado);
+
+-- Revisiones observadas al registrar acciones de difusión. Se conserva la
+-- referencia histórica si la ficha o su autor se eliminan del panel.
+CREATE TABLE IF NOT EXISTS gestion_difusion_revisiones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  propiedad_id INTEGER REFERENCES propiedades(id) ON DELETE SET NULL,
+  propiedad_ref INTEGER NOT NULL,
+  revision INTEGER NOT NULL CHECK(revision > 0),
+  huella TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (propiedad_ref, revision)
+);
+
+CREATE TABLE IF NOT EXISTS gestion_difusion_eventos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  revision_id INTEGER NOT NULL REFERENCES gestion_difusion_revisiones(id) ON DELETE CASCADE,
+  propiedad_ref INTEGER NOT NULL,
+  actor_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  solicitud TEXT NOT NULL,
+  intencion TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK(canal IN ('publica-propiedades','chilepropiedades','mercado-libre','facebook-marketplace')),
+  modo TEXT NOT NULL CHECK(modo IN ('SIMULADO','MANUAL')),
+  accion TEXT NOT NULL CHECK(accion IN ('publicar','actualizar','pausar','reactivar','retirar','registrar')),
+  estado TEXT NOT NULL CHECK(estado IN ('ACTIVO','PAUSADO','RETIRADO')),
+  url TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (solicitud, canal),
+  CHECK (
+    (modo = 'SIMULADO' AND canal <> 'facebook-marketplace' AND accion <> 'registrar' AND url IS NULL) OR
+    (modo = 'MANUAL' AND canal = 'facebook-marketplace' AND accion = 'registrar' AND (estado = 'RETIRADO' OR url IS NOT NULL))
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_difusion_eventos_canal ON gestion_difusion_eventos(propiedad_ref, canal, id DESC);
+CREATE INDEX IF NOT EXISTS idx_difusion_eventos_historial ON gestion_difusion_eventos(propiedad_ref, id DESC);
+
+-- Agenda editorial local. Los estados describen ensayos de Cota Clara.
+CREATE TABLE IF NOT EXISTS gestion_meta_contenidos (
+  id TEXT PRIMARY KEY NOT NULL,
+  propiedad_id INTEGER REFERENCES propiedades(id) ON DELETE SET NULL,
+  autor_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  titulo TEXT NOT NULL,
+  texto TEXT NOT NULL DEFAULT '',
+  formato TEXT NOT NULL CHECK(formato IN ('texto','enlace','foto','carrusel')),
+  enlace TEXT,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision > 0),
+  solicitud_hash TEXT NOT NULL CHECK(length(solicitud_hash) = 64),
+  mutacion_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  actualizado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_gestion_meta_contenidos_actualizado
+  ON gestion_meta_contenidos(actualizado_en DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_gestion_meta_contenidos_propiedad
+  ON gestion_meta_contenidos(propiedad_id, actualizado_en DESC);
+
+CREATE TABLE IF NOT EXISTS gestion_meta_fotos (
+  contenido_id TEXT NOT NULL REFERENCES gestion_meta_contenidos(id) ON DELETE CASCADE,
+  foto_id INTEGER REFERENCES propiedad_fotos(id) ON DELETE SET NULL,
+  orden INTEGER NOT NULL CHECK(orden >= 0),
+  PRIMARY KEY (contenido_id, orden),
+  UNIQUE (contenido_id, foto_id)
+);
+CREATE INDEX IF NOT EXISTS idx_gestion_meta_fotos_foto ON gestion_meta_fotos(foto_id);
+
+CREATE TABLE IF NOT EXISTS gestion_meta_destinos (
+  contenido_id TEXT NOT NULL REFERENCES gestion_meta_contenidos(id) ON DELETE CASCADE,
+  plataforma TEXT NOT NULL CHECK(plataforma IN ('facebook','instagram')),
+  estado TEXT NOT NULL DEFAULT 'BORRADOR'
+    CHECK(estado IN ('BORRADOR','PROGRAMADA','CANCELADA','ENSAYADA','REQUIERE_REVISION')),
+  programada_utc TEXT,
+  zona_horaria TEXT CHECK(zona_horaria IN ('America/Santiago')),
+  ensayada_en TEXT,
+  motivo_revision TEXT,
+  PRIMARY KEY (contenido_id, plataforma),
+  CHECK((programada_utc IS NULL) = (zona_horaria IS NULL)),
+  CHECK(estado NOT IN ('PROGRAMADA','CANCELADA','REQUIERE_REVISION') OR programada_utc IS NOT NULL),
+  CHECK((estado = 'ENSAYADA') = (ensayada_en IS NOT NULL)),
+  CHECK((estado = 'REQUIERE_REVISION') = (motivo_revision IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_gestion_meta_destinos_agenda
+  ON gestion_meta_destinos(estado, programada_utc, contenido_id, plataforma);

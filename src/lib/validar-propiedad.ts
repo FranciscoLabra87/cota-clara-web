@@ -1,5 +1,6 @@
 import type { DatosPropiedad, Estado } from './propiedades';
 import { slugificar } from './propiedades';
+import { fechaCalendario, hoyEnChile } from './fecha';
 import { parrafos } from './texto';
 
 const MAX_PARRAFOS = 40;
@@ -79,8 +80,6 @@ function listaTexto(v: unknown, maxItems: number, maxLargo: number): string[] {
     .slice(0, maxItems);
 }
 
-const esFecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
-
 export function validarPropiedad(body: Record<string, unknown>): Resultado {
   const tipo = texto(body.tipo, 20);
   if (!TIPOS.includes(tipo as (typeof TIPOS)[number])) return { ok: false, error: 'Elige el tipo de propiedad' };
@@ -118,7 +117,14 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
   if (!TONOS.includes(ilustracionTono as (typeof TONOS)[number])) return { ok: false, error: 'El tono de la ilustración no es válido' };
 
   const publicada = texto(body.publicada, 10);
-  if (!esFecha(publicada)) return { ok: false, error: 'Escribe la fecha de publicación como AAAA-MM-DD' };
+  if (!fechaCalendario(publicada)) return { ok: false, error: 'Escribe la fecha de publicación como AAAA-MM-DD' };
+
+  const disponibilidadConfirmadaEn = body.disponibilidadConfirmadaEn;
+  if (disponibilidadConfirmadaEn != null && disponibilidadConfirmadaEn !== '' && (
+    typeof disponibilidadConfirmadaEn !== 'string' || !fechaCalendario(disponibilidadConfirmadaEn) || disponibilidadConfirmadaEn > hoyEnChile()
+  )) {
+    return { ok: false, error: 'La fecha de revisión de disponibilidad debe ser válida y no puede ser futura' };
+  }
 
   // El slug es la URL pública: si no viene, se arma del tipo, la comuna y el sector.
   const slug = slugificar(texto(body.slug, 120) || `${tipo}-${comuna}-${texto(body.sector, 60)}`);
@@ -192,6 +198,8 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
       caracteristicas: listaTexto(body.caracteristicas, 40, 120),
       destacada: body.destacada === true || body.destacada === 'true' || body.destacada === 'on',
       publicada,
+      ...(disponibilidadConfirmadaEn !== undefined && { disponibilidadConfirmadaEn: disponibilidadConfirmadaEn || null }),
+      ...(body.entregaEstimada !== undefined && { entregaEstimada: texto(body.entregaEstimada, 100) || null }),
       estado: estado as Estado,
       ilustracionSeed: Number.isNaN(entero(body.ilustracionSeed, 999)) ? 1 : entero(body.ilustracionSeed, 999),
       ilustracionTono: ilustracionTono as 'dia' | 'atardecer',

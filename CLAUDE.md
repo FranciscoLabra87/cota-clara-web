@@ -64,14 +64,14 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - `src/app`:
   - `page.tsx`: home.
   - `propiedades/`: listado con filtros de todo el inventario, y la ficha en `[slug]`.
-  - `proyectos-de-inversion/` y `retail/`: el mismo listado, solo con las nuevas o solo con las usadas. Las tres páginas usan `ListadoPropiedades`.
+  - `proyectos-de-inversion/` y `propiedades-usadas/`: el mismo listado, solo con las nuevas o solo con las usadas. Las tres páginas usan `ListadoPropiedades`.
   - `servicios/[slug]`: corretaje, tasaciones, asesoria, gestion-patrimonial.
   - `contacto/` y `api/contacto/route.ts`.
-  - `acceso/`: ingreso corporativo. `panel/`: área interna, con `clave/`, `usuarios/`, `propiedades/`, `proyectos/`, `solicitudes/`, `fichas/`, `drive/`, `crm/` y `tareas/` (el seguimiento de cada propiedad está en `propiedades/<id>/seguimiento`, y el stock de un proyecto en `propiedades/<id>/unidades`).
+  - `acceso/`: ingreso corporativo. `panel/`: área interna, con `clave/`, `usuarios/`, `propiedades/`, `proyectos/`, `solicitudes/`, `drive/`, `crm/` y `tareas/` (el seguimiento de cada propiedad está en `propiedades/<id>/seguimiento`, el stock de un proyecto en `propiedades/<id>/unidades` y sus fichas en PDF en `propiedades/<id>/ficha` y `propiedades/<id>/ficha/comercial`; `fichas/` solo redirige a `propiedades/`, que ya lista las dos fichas de cada propiedad).
   - `api/auth/` (login, logout, cambiar-clave), `api/panel/usuarios/`, `api/panel/propiedades/` (con `<id>/unidades`, `<id>/unidades/importar` y `<id>/tipologias`), `api/panel/solicitudes/`, `api/panel/drive/`, `api/panel/crm/` y `api/panel/tareas/`.
   - `drive/`: subida de partes y descarga de archivos del Drive. En producción las atiende `worker.ts`; estas versiones son para `npm run dev`.
   - `fotos/[...clave]`: entrega las fotos desde R2. Va fuera de `api/` porque a esas rutas se les aplica una CSP con `sandbox` que rompe el visor del navegador.
-  - `sitemap.ts`, `robots.ts`, `not-found.tsx`, `icon.svg`.
+  - `sitemap.ts`, `robots.ts`, `not-found.tsx`, `icon.svg`, `favicon.ico` y `apple-icon.png` (el ícono del iPhone, a sangre: iOS redondea las esquinas solo).
 - `src/components`:
   - Layout: Header (transparente hasta hacer scroll, con menú móvil), Footer, WhatsAppButton, SectionHead, PageHero.
   - Panel: CrmTablero (kanban de interesados de una propiedad, con su historial en un `<dialog>`) y TareasTablero (kanban de tareas).
@@ -133,7 +133,7 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - Vive en D1, no en archivos. `src/data/properties.ts` quedó solo con los tipos y los helpers de presentación.
 - `src/lib/propiedades.ts` es la única puerta a la tabla. Los arreglos (etiquetas, descripción, características) se guardan como JSON en TEXT.
 - Dos estados: `BORRADOR` no se ve en el sitio, `PUBLICADA` sí. El sitio público filtra siempre por `estado = 'PUBLICADA'`.
-- **Dos segmentos**, en la columna `condicion`: `nuevo` son los **Proyectos de inversión** (`/proyectos-de-inversion`) y `usado` es **Retail** (`/retail`). Por defecto, usado; se elige en el panel. El menú lleva un enlace a cada uno, y la portada una vitrina por segmento (hasta 3, primero las destacadas) que se oculta si el segmento no tiene publicadas. `/propiedades` sigue con todo junto, fuera del menú: lo usan el buscador de la portada y los enlaces antiguos. Las fichas de los dos segmentos siguen en `/propiedades/<slug>`. Nombres y bajadas de cada segmento en `segmentos` (`src/data/properties.ts`).
+- **Dos segmentos**, en la columna `condicion`: `nuevo` son los **Proyectos de inversión** (`/proyectos-de-inversion`) y `usado` es **Retail** (`/propiedades-usadas`; la antigua `/retail` redirige con 308 desde `redirects()` en `next.config.ts`). Por defecto, usado; se elige en el panel. El menú lleva un enlace a cada uno, y la portada una vitrina por segmento (hasta 3, primero las destacadas) que se oculta si el segmento no tiene publicadas. `/propiedades` sigue con todo junto, fuera del menú: lo usan el buscador de la portada y los enlaces antiguos. Las fichas de los dos segmentos siguen en `/propiedades/<slug>`. Nombres y bajadas de cada segmento en `segmentos` (`src/data/properties.ts`).
 - **La portada, el listado, las fichas y el sitemap son `force-dynamic`.** Es el precio de que publicar desde el panel aparezca al tiro, sin pasar por un deploy. Si el tráfico lo pide, el camino es ISR con caché incremental en R2, no volver a los archivos.
 - `PropertyExplorer` filtra en el navegador sobre la lista completa. Sirve bien hasta unos cientos de propiedades; más que eso, los filtros tienen que pasar a SQL.
 - Las fotos van a R2 con una clave `propiedades/<id>/<timestamp>-<uuid>.<ext>` y se sirven por `/fotos/`. El bucket no es público.
@@ -244,6 +244,16 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - **Formulario de la ficha:** el propósito de cada ficha es que pidan información o agenden una reunión. La cabecera lleva los botones «Pedir información» (`#solicitar`) y «Agendar una reunión» (`#solicitar-reunion`, que además marca esa opción); los dos bajan al formulario «¿Te interesa esta propiedad?» de la columna, que tiene esas dos opciones (`motivosFicha` en `src/data/properties.ts`) y pide fecha solo para la reunión. Va con variante `visita` (por la CHECK de la tabla) y el motivo en `motivo`; el servidor deja como «Pedir información» cualquier motivo que no sea uno de los dos. El aviso a `contacto@` lleva el nombre, el precio y los enlaces a la ficha y a su seguimiento en el panel, leídos de la base con el slug (`publicadaParaAviso`), nunca de lo que mandó el navegador; la confirmación a la persona nombra la propiedad y enlaza la ficha. Si la propiedad no está publicada, el lead llega igual, solo con el slug.
 - **Leads:** `api/contacto` valida nombre, email, el consentimiento `acepto` y el honeypot `empresa`. **Primero guarda la solicitud en la tabla `solicitudes` y después intenta el aviso por correo** (`src/lib/leads.ts`, por Resend): el correo es solo el aviso, el registro es la base. Responde `ok` si quedó guardada o si el correo salió; recién si fallan las dos cosas responde 503 o 502. **Salen dos correos, en paralelo:** el aviso con todos los datos a `contacto@` (`LEADS_TO` o `site.email`), que es el respaldo, con Reply-To a la persona; y una confirmación a la persona («Tu solicitud fue ingresada con éxito»), desde `info@` con Reply-To a `contacto@` y `Auto-Submitted: auto-generated`. La confirmación solo sale si la solicitud quedó guardada, no repite nada de lo escrito salvo un primer nombre de solo letras (para que nadie use el formulario de relevo de spam hacia terceros), y se corta pasadas 3 solicitudes al mismo correo en 24 horas. Si falla, la persona igual recibe `ok`. Las solicitudes se ven, se responden con nota interna y se borran en `/panel/solicitudes`. El panel muestra cuántas esperan respuesta (estado `pendiente` o `error`): un contador junto a «Solicitudes» en la barra y un aviso en el inicio. Tope contra el abuso: 5 por conexión y 100 en total cada diez minutos; pasado eso responde 429 y no guarda. En el log van el id y el estado, nunca los datos de la persona. La ip de cada solicitud se borra pasado un día, aprovechando cada solicitud nueva. El correo necesita `RESEND_API_KEY` y `LEADS_FROM`: en `.env.local` para desarrollo y como secretos del Worker en producción.
 
+## SEO (cotaclara.cl)
+
+- Toda página pública nueva lleva: título único con la búsqueda principal y la comuna o ciudad (más " · Cota Clara"), meta description de 120 a 160 caracteres, canonical absoluta, un solo H1, alt descriptivo en las imágenes y BreadcrumbList JSON-LD si tiene migas de pan.
+- `<html lang="es-CL">`.
+- Nunca cambies una URL pública sin redirección permanente en next.config, y actualiza el sitemap y los enlaces internos en el mismo commit.
+- No inventes datos de propiedades ni del negocio: usa TODO(dueño).
+- /api, /acceso, /panel y /drive no se indexan y no se tocan.
+- Plan vigente: PLAN-SEO.md. Bitácora: docs/seo-cambios.md.
+- Verificación: subagente seo-verifier al cerrar cada cambio.
+
 ## Pendientes sugeridos
 
 1. **Aplicar `db/migrations/20261120_unidades.sql` a la D1 real antes de pushear el stock por unidades.** Si el deploy llega primero, las páginas que leen `unidades` responden 500.
@@ -254,3 +264,5 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 6. Confirmar que `robots.txt` permite indexar solo los dominios públicos y mantiene cerrado `workers.dev`.
 7. Honorarios de `services.ts`: confirmarlos con el cliente.
 8. Las pruebas cubren `src/lib` y los endpoints; los componentes y las páginas siguen verificándose a mano.
+9. **Revisar con un abogado `/privacidad` y `/terminos`** antes del 1 de diciembre de 2026, cuando entra en vigencia la Ley 21.719. Falta la razón social y el RUT del responsable, y definir un plazo concreto de conservación de las solicitudes.
+10. **Activar «Always Use HTTPS»** en Cloudflare (SSL/TLS → Edge Certificates). HSTS solo actúa desde la segunda visita por https; la primera por http no se redirige sola.

@@ -21,7 +21,7 @@
 
 .appraisal__title {
   font-size: var(--fs-2xl);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--color-blanco);
 }
@@ -97,8 +97,7 @@
   flex: 1 1 180px;
 }
 
-/* Destinos de los botones «Pedir información» y «Agendar reunión» de la
-   ficha: que el formulario no quede debajo de la cabecera fija. */
+/* El formulario queda debajo de la cabecera fija al seguir un enlace. */
 .lead-form {
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
@@ -109,7 +108,19 @@
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
-/* «¿Qué necesitas?» de la ficha: dos opciones como botones. */
+.lead-form__busqueda {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+}
+
+.lead-form__busqueda > legend {
+  padding-inline: var(--space-2);
+}
+
+/* Las opciones de «¿Qué necesitas?» se muestran como botones. */
 .lead-form__motivos {
   display: flex;
   flex-wrap: wrap;

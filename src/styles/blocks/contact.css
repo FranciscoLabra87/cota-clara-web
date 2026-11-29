@@ -17,6 +17,10 @@
   gap: var(--space-6);
 }
 
+.contact__info-title {
+  font-size: var(--fs-xl);
+}
+
 .contact__list {
   display: flex;
   flex-direction: column;

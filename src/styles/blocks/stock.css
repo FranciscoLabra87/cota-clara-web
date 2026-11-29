@@ -1,8 +1,61 @@
-/* Tabla de tipologías y unidades en la ficha pública de un proyecto. */
+/* Tipologías y detalle de unidades en la ficha pública de un proyecto. */
+
+.stock__tipologias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.stock__tipologia {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+}
+
+.stock__tipo-titulo,
+.stock__tipo-precio {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-petroleo);
+}
+
+.stock__tipo-titulo {
+  overflow-wrap: anywhere;
+}
+
+.stock__medidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.stock__medidas dt {
+  font-size: 0.8125rem;
+  color: var(--color-texto-suave);
+}
+
+.stock__medidas dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.stock__tipo-oferta {
+  margin-top: auto;
+}
+
+.stock__cotizar {
+  align-self: flex-start;
+}
 
 .stock__envoltorio {
   overflow-x: auto;
-  margin-bottom: var(--space-5);
   border: 1px solid var(--color-borde);
   border-radius: var(--radius-sm);
   background: var(--color-blanco);

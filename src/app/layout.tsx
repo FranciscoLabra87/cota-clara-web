@@ -3,6 +3,8 @@ import localFont from 'next/font/local';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
+import { CookieConsent } from '@/components/CookieConsent';
+import { SiteFrame } from '@/components/SiteFrame';
 import { site } from '@/data/site';
 import './globals.css';
 
@@ -29,19 +31,19 @@ const sourceSans = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: 'Cota Clara · Patrimonio Inmobiliario',
+    default: 'Corredora de propiedades y tasaciones en Santiago · Cota Clara',
     template: '%s · Cota Clara',
   },
   description:
-    'Corretaje, tasaciones, asesoría y gestión de patrimonio inmobiliario en Santiago. Decisiones sobre tu propiedad con precisión técnica y transparencia.',
+    'Corretaje, tasaciones y administración de arriendos en Santiago, Viña del Mar y Quilpué. Equipo con más de 10 años de experiencia. Escríbenos por WhatsApp.',
   openGraph: {
     type: 'website',
     locale: 'es_CL',
-    siteName: 'Cota Clara · Patrimonio Inmobiliario',
+    siteName: 'Cota Clara',
     // Sin esta imagen, Instagram y WhatsApp arman la vista previa con la primera
     // foto del HTML, que es un logo del carrusel de inmobiliarias.
     // Se genera con `node scripts/og-imagen.mjs`.
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Cota Clara · Patrimonio Inmobiliario' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Cota Clara' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -57,15 +59,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-CL" data-scroll-behavior="smooth" className={`${montserrat.variable} ${sourceSans.variable}`}>
       <body>
-        <a className="skip-link" href="#contenido">
-          Saltar al contenido
-        </a>
-        <Header />
-        <main id="contenido" className="site-main">
+        <SiteFrame cabecera={<Header />} pie={<><Footer /><WhatsAppButton /></>}>
           {children}
-        </main>
-        <Footer />
-        <WhatsAppButton />
+        </SiteFrame>
+        <CookieConsent measurementId={process.env.NEXT_PUBLIC_GA4_MANUAL_EVENTS === '1' ? process.env.NEXT_PUBLIC_GA4_ID : undefined} />
       </body>
     </html>
   );

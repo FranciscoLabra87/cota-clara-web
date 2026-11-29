@@ -1,28 +1,51 @@
-import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { LeadForm } from '@/components/LeadForm';
 import { PageHero } from '@/components/PageHero';
 import { mapaEmbed, mapaHref, site, whatsappHref } from '@/data/site';
+import { metadatosPagina } from '@/lib/metadata';
 
-export const metadata: Metadata = {
-  title: 'Contacto',
-  description: 'Agenda una reunión con Cota Clara para vender, arrendar, tasar o administrar tu propiedad.',
-};
+export const metadata = metadatosPagina(
+  'Contacto y oficina en Las Condes',
+  'Escríbenos para buscar, vender, arrendar, tasar o administrar una propiedad. Oficina en Av. Manquehue Norte 882, Las Condes, y atención por WhatsApp.',
+  '/contacto',
+);
 
-export default function ContactoPage() {
+type ParametrosContacto = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function ContactoPage({ searchParams }: { searchParams: ParametrosContacto }) {
+  const parametros = await searchParams;
+  const valor = (clave: string) => {
+    const dato = parametros[clave];
+    return Array.isArray(dato) ? dato[0] : dato;
+  };
+  const busqueda = valor('motivo') === 'busqueda' ? {
+    operacion: valor('operacion'),
+    comuna: valor('comuna'),
+    tipo: valor('tipo'),
+    precio: valor('precio'),
+  } : undefined;
+
   return (
     <>
       <PageHero
         migas={[{ href: '/', label: 'Inicio' }, { label: 'Contacto' }]}
-        title="¿Conversemos?"
-        lead="Cuéntanos qué necesitas: vender, arrendar, tasar o administrar. Te respondemos en un día hábil."
+        title={busqueda ? 'Cuéntanos qué propiedad buscas' : 'Contacta al equipo de Cota Clara'}
+        lead={busqueda ? 'Revisaremos tus criterios y te contactaremos para ayudarte a buscar.' : 'Conversemos sobre tu búsqueda, venta, arriendo, tasación o gestión patrimonial.'}
       />
       <section className="section section--after-hero section--tint">
         <div className="container contact">
           <div className="contact__form">
-            <LeadForm variante="contacto" titulo="Escríbenos" bajada="Todos los campos, salvo los opcionales, son necesarios." boton="Enviar mensaje" />
+            <LeadForm
+              variante="contacto"
+              titulo={busqueda ? 'Tu búsqueda' : 'Escríbenos'}
+              bajada={busqueda ? 'Revisa los criterios y agrega los detalles que te importan.' : undefined}
+              boton={busqueda ? 'Enviar mi búsqueda' : 'Enviar mensaje'}
+              busqueda={busqueda}
+            />
           </div>
-          <div className="contact__info">
+          <section className="contact__info" id="equipo" aria-labelledby="contacto-equipo-titulo">
+            <h2 className="contact__info-title" id="contacto-equipo-titulo">Equipo Cota Clara</h2>
             <ul className="contact__list">
               <li className="contact__item">
                 <Icon name="phone" className="contact__icon" />
@@ -79,11 +102,11 @@ export default function ContactoPage() {
             <div className="contact__privacy" id="privacidad">
               <p className="contact__label">Privacidad</p>
               <p className="contact__text">
-                Usamos tus datos solo para responder tu solicitud. No los compartimos con terceros sin tu autorización y puedes pedir que los
-                eliminemos escribiendo a {site.email}.
+                Usamos los datos del formulario para responder y dar seguimiento a tu solicitud. Conoce los proveedores que intervienen y cómo
+                solicitar acceso, corrección o eliminación en nuestra <Link href="/privacidad">política de privacidad</Link>.
               </p>
             </div>
-          </div>
+          </section>
         </div>
       </section>
 

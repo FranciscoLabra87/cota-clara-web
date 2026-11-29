@@ -1,7 +1,10 @@
 import Link from 'next/link';
+import { preload } from 'react-dom';
+import { EjemploInformeValor } from '@/components/EjemploInformeValor';
 import { Icon, type IconName } from '@/components/Icon';
 import { HeroStats } from '@/components/HeroStats';
 import { Illustration } from '@/components/Illustration';
+import { JsonLd } from '@/components/JsonLd';
 import { LeadForm } from '@/components/LeadForm';
 import { PartnersCarousel } from '@/components/PartnersCarousel';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -11,14 +14,22 @@ import { SectionHead } from '@/components/SectionHead';
 import { comunasDisponibles, segmentos, tituloPropiedad } from '@/data/properties';
 import { servicios } from '@/data/services';
 import { mapaHref, site, whatsappHref } from '@/data/site';
-import { opcionesPrecioDisponibles } from '@/lib/filters';
 import { formatPrecio } from '@/lib/format';
-import { jsonLd } from '@/lib/json-ld';
-import { propiedadesPublicadas, vitrina } from '@/lib/propiedades';
+import { metadatosPagina } from '@/lib/metadata';
+import { resumenesPublicados, vitrina } from '@/lib/propiedades';
 
 // La portada muestra una vitrina por segmento y cuenta propiedades por comuna, así que
 // también lee de D1 en cada visita.
 export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  ...metadatosPagina(
+    'Corredora de propiedades y tasaciones en Santiago · Cota Clara',
+    'Corretaje, tasaciones y administración de arriendos en Santiago, Viña del Mar y Quilpué. Equipo con más de 10 años de experiencia. Escríbenos por WhatsApp.',
+    '/',
+  ),
+  title: { absolute: 'Corredora de propiedades y tasaciones en Santiago · Cota Clara' },
+};
 
 const pilares: { icono: IconName; titulo: string; texto: string }[] = [
   { icono: 'target', titulo: 'Precisión técnica', texto: 'Valoramos con comparables reales y metodología, no con intuición.' },
@@ -53,14 +64,13 @@ const preguntas = [
   },
 ];
 
-// Ejemplo del informe de valor que se muestra en la portada.
-const informe = { bajo: 9400, base: 9640, alto: 9850, publicar: 9990, min: 9200, max: 10200 };
-const pos = (v: number) => `${((v - informe.min) / (informe.max - informe.min)) * 100}%`;
-
 export default async function HomePage() {
-  const propiedades = await propiedadesPublicadas();
+  // La foto del hero es un fondo CSS: sin esto el navegador la descubre recién al aplicar el CSS, y es la que define el LCP.
+  // Va antes de leer D1 para que React alcance a ponerla en el <head>.
+  preload('/images/santiago-hero.webp', { as: 'image', fetchPriority: 'high' });
+  const propiedades = await resumenesPublicados();
   // Una vitrina por segmento; la que no tiene propiedades publicadas no se muestra.
-  const vitrinas = (['nuevo', 'usado'] as const)
+  const vitrinas = (['usado', 'nuevo'] as const)
     .map((condicion) => ({ condicion, lista: vitrina(propiedades, condicion) }))
     .filter((v) => v.lista.length > 0);
   const comunasConPropiedades = comunasDisponibles(propiedades);
@@ -81,28 +91,46 @@ export default async function HomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          // Con jsonLd y no JSON.stringify: las comunas vienen de la base.
-          __html: jsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'RealEstateAgent',
-            name: 'Cota Clara · Patrimonio Inmobiliario',
-            url: site.url,
-            email: site.email,
-            telephone: site.telefono,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: `${site.calle}, ${site.edificio}`,
-              addressLocality: site.comuna,
-              addressRegion: 'Región Metropolitana',
-              addressCountry: 'CL',
+      {/* WebSite le dice a Google el nombre del sitio: «Cota Clara», no la bajada. */}
+      <JsonLd datos={{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.nombre, url: site.url }} />
+      <JsonLd
+        datos={{
+          '@context': 'https://schema.org',
+          '@type': 'RealEstateAgent',
+          // La marca es «Cota Clara». «Patrimonio Inmobiliario» es la bajada y además
+          // el nombre de otra inmobiliaria de Las Condes.
+          name: site.nombre,
+          url: site.url,
+          image: `${site.url}/og.png`,
+          logo: `${site.url}/icon.svg`,
+          email: site.email,
+          telephone: site.telefonoHref,
+          address: {
+            '@type': 'PostalAddress',
+            // TODO(dueño): agregar el número de oficina cuando esté confirmado.
+            streetAddress: site.calle,
+            addressLocality: site.comuna,
+            addressRegion: 'Región Metropolitana',
+            addressCountry: 'CL',
+          },
+          hasMap: mapaHref,
+          slogan: site.lema,
+          // El horario de site.ts: lunes a viernes de 9:00 a 18:30. Los sábados son con cita, sin horario fijo.
+          openingHoursSpecification: [
+            {
+              '@type': 'OpeningHoursSpecification',
+              dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+              opens: '09:00',
+              closes: '18:30',
             },
-            hasMap: mapaHref,
-            slogan: site.lema,
-            areaServed: comunasConPropiedades.map((c) => ({ '@type': 'City', name: c })),
-          }),
+          ],
+          areaServed: [
+            { '@type': 'AdministrativeArea', name: 'Región Metropolitana' },
+            { '@type': 'AdministrativeArea', name: 'Región de Valparaíso' },
+            { '@type': 'AdministrativeArea', name: 'Región de Coquimbo' },
+            ...comunasConPropiedades.map((c) => ({ '@type': 'City', name: c })),
+          ],
+          sameAs: [site.facebook, site.instagram],
         }}
       />
 
@@ -114,45 +142,83 @@ export default async function HomePage() {
         <div className="hero__overlay" aria-hidden="true" />
         <div className="hero__inner container">
           <div className="hero__content">
-            <span className="eyebrow eyebrow--light">Corretaje · Tasaciones · Asesoría · Gestión de patrimonio</span>
             <h1 className="hero__title" id="hero-titulo">
-              Tu patrimonio inmobiliario, <span className="hero__title-accent">con respaldo.</span>
+              Tu patrimonio inmobiliario, <span className="hero__title-emphasis">con respaldo.</span>
             </h1>
             <p className="hero__lead">
-              Combinamos precisión técnica, transparencia y experiencia para que cada decisión sobre tu propiedad parta de datos reales.
+              Encuentra una propiedad o conoce el valor de la tuya con comparables de mercado.
             </p>
-            <div className="hero__actions">
-              <Link className="button button--primary" href="/propiedades">
-                Ver propiedades
-                <Icon name="arrow" className="button__icon" />
-              </Link>
-              <Link className="button button--outline-light" href="/servicios/tasaciones">
-                Tasar mi propiedad
-              </Link>
-              <a className="hero__contact-link" href="#contacto">
-                Cuéntanos tu caso <Icon name="arrow" />
-              </a>
-            </div>
           </div>
-          <HeroStats />
-          <SearchBar
-            comunas={comunasConPropiedades}
-            opcionesPrecio={{
-              venta: opcionesPrecioDisponibles(propiedades, 'venta'),
-              arriendo: opcionesPrecioDisponibles(propiedades, 'arriendo'),
-            }}
-          />
-          <PartnersCarousel />
+          <div className="hero__search">
+            <SearchBar comunas={{
+              arriendo: comunasDisponibles(propiedades.filter((p) => p.operacion === 'arriendo')),
+              venta: comunasDisponibles(propiedades.filter((p) => p.operacion === 'venta')),
+            }} />
+            <Link className="button button--outline-light" href="/servicios/tasaciones">
+              Tasar mi propiedad
+              <Icon name="arrow" className="button__icon" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {vitrinas.map(({ condicion, lista }, i) => {
+        const segmento = segmentos[condicion];
+        return (
+          // La segunda va pegada a la primera: son dos vitrinas seguidas, no dos bandas.
+          <section key={condicion} className={i > 0 ? 'section section--vitrina section--flush' : 'section section--vitrina'} aria-labelledby={`vitrina-${condicion}-titulo`}>
+            <div className="container">
+              <SectionHead
+                id={`vitrina-${condicion}-titulo`}
+                title={segmento.label}
+                link={{ href: segmento.href, label: condicion === 'nuevo' ? 'Ver todos los proyectos' : 'Ver todas las propiedades usadas' }}
+              />
+              <ul className="properties">
+                {lista.map((p) => (
+                  <li key={p.slug} className="properties__item">
+                    <PropertyCard propiedad={p} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+      })}
+
+      <section className="section section--tint" aria-labelledby="informe-titulo">
+        <div className="container report">
+          <div className="report__copy">
+            <h2 className="report__title" id="informe-titulo">
+              Qué incluye una tasación de Cota Clara
+            </h2>
+            <p className="report__lead">
+              Seleccionamos operaciones comparables por sector y tipo de propiedad. Ajustamos el valor según superficie, estado y otras diferencias, y explicamos los supuestos en el informe.
+            </p>
+            <ul className="checklist">
+              {['Comparables verificados', 'Rango bajo, base y alto', 'Supuestos y limitaciones a la vista', 'Reunión para explicártelo'].map((t) => (
+                <li key={t} className="checklist__item">
+                  <Icon name="check" className="checklist__icon" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <Link className="button button--dark" href="/servicios/tasaciones#solicitud">
+              Solicitar tasación
+              <Icon name="arrow" className="button__icon" />
+            </Link>
+          </div>
+
+          <EjemploInformeValor />
         </div>
       </section>
 
       <section className="section" aria-labelledby="concepto-titulo">
         <div className="container intro">
           <div className="intro__statement">
-            <span className="eyebrow">Concepto de marca</span>
             <h2 className="intro__title" id="concepto-titulo">
-              {site.concepto}
+              Precisión técnica para tu patrimonio
             </h2>
+            <p className="intro__lead">{site.concepto}</p>
             <p className="intro__motto">{site.lema}</p>
           </div>
           <ul className="intro__pillars">
@@ -175,9 +241,7 @@ export default async function HomePage() {
         <div className="container">
           <SectionHead
             id="servicios-titulo"
-            eyebrow="Servicios"
-            title="Todo lo que tu propiedad necesita, con un mismo criterio"
-            lead="Vender, arrendar, tasar o administrar: cada servicio parte por entender el valor."
+            title="Servicios inmobiliarios"
           />
           <ul className="services">
             {servicios.map((s) => (
@@ -195,103 +259,6 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      {vitrinas.map(({ condicion, lista }, i) => {
-        const segmento = segmentos[condicion];
-        return (
-          // La segunda va pegada a la primera: son dos vitrinas seguidas, no dos bandas.
-          <section key={condicion} className={i > 0 ? 'section section--flush' : 'section'} aria-labelledby={`vitrina-${condicion}-titulo`}>
-            <div className="container">
-              <SectionHead
-                id={`vitrina-${condicion}-titulo`}
-                eyebrow={condicion === 'nuevo' ? 'Nuevos' : 'Usados'}
-                title={segmento.label}
-                lead={segmento.lead}
-                link={{ href: segmento.href, label: condicion === 'nuevo' ? 'Ver todos los proyectos' : 'Ver todas las propiedades usadas' }}
-              />
-              <ul className="properties">
-                {lista.map((p) => (
-                  <li key={p.slug} className="properties__item">
-                    <PropertyCard propiedad={p} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        );
-      })}
-
-      <section className="section section--tint" aria-labelledby="informe-titulo">
-        <div className="container report">
-          <div className="report__copy">
-            <span className="eyebrow">Informe de valor</span>
-            <h2 className="report__title" id="informe-titulo">
-              Así se ve una decisión informada
-            </h2>
-            <p className="report__lead">
-              No te decimos solo un número. Te mostramos el rango de mercado, los comparables que usamos y los que descartamos, el precio de
-              publicación que recomendamos y cuándo revisarlo.
-            </p>
-            <ul className="checklist">
-              {['Comparables verificados', 'Rango bajo, base y alto', 'Supuestos y limitaciones a la vista', 'Reunión para explicártelo'].map((t) => (
-                <li key={t} className="checklist__item">
-                  <Icon name="check" className="checklist__icon" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <Link className="button button--dark" href="/servicios/tasaciones">
-              Solicitar mi informe
-              <Icon name="arrow" className="button__icon" />
-            </Link>
-          </div>
-
-          <figure className="report__card" aria-label="Ejemplo de informe de valor">
-            <div className="report__head">
-              <span className="report__label">Departamento · Providencia · 96 m²</span>
-              <span className="report__date">Ejemplo · 11 nov 2026</span>
-            </div>
-            <p className="report__range-title">Rango de valor de mercado</p>
-            <p className="report__figure">
-              UF 9.400 <span className="report__dash">–</span> 9.850
-            </p>
-            <div className="range" aria-hidden="true">
-              <div className="range__track" />
-              <div className="range__band" style={{ left: pos(informe.bajo), width: `calc(${pos(informe.alto)} - ${pos(informe.bajo)})` }} />
-              <span className="range__mark range__mark--base" style={{ left: pos(informe.base) }}>
-                <span className="range__tag range__tag--base">Base 9.640</span>
-              </span>
-              <span className="range__mark range__mark--publicar" style={{ left: pos(informe.publicar) }}>
-                <span className="range__tag">Publicar 9.990</span>
-              </span>
-              <span className="range__end" style={{ left: pos(informe.bajo) }}>
-                9.400
-              </span>
-              <span className="range__end" style={{ left: pos(informe.alto) }}>
-                9.850
-              </span>
-            </div>
-            <dl className="report__stats">
-              <div className="report__stat">
-                <dt>Comparables</dt>
-                <dd>14 analizados</dd>
-              </div>
-              <div className="report__stat">
-                <dt>Evidencia</dt>
-                <dd>Cierres verificados</dd>
-              </div>
-              <div className="report__stat">
-                <dt>Revisión</dt>
-                <dd>En 21 días</dd>
-              </div>
-            </dl>
-            <figcaption className="report__note">
-              «Con la evidencia disponible hoy, estimamos un rango entre 9.400 y 9.850 UF. Recomendamos publicar en 9.990 UF y revisar la
-              respuesta en 21 días.»
-            </figcaption>
-          </figure>
         </div>
       </section>
 
@@ -318,7 +285,7 @@ export default async function HomePage() {
             </ul>
           </div>
           <div className="appraisal__form">
-            <LeadForm variante="tasacion" titulo="Solicita tu tasación" bajada="Sin compromiso. Respondemos en un día hábil." boton="Solicitar tasación" />
+            <LeadForm variante="tasacion" titulo="Solicita tu tasación" bajada="Te contactaremos para confirmar cobertura, alcance y plazo." boton="Solicitar tasación" />
           </div>
         </div>
       </section>
@@ -338,6 +305,16 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="section section--dark" aria-labelledby="equipo-titulo">
+        <div className="container home-evidence">
+          <SectionHead id="equipo-titulo" light title="El equipo que te acompaña" lead="Atendemos desde nuestra oficina en Las Condes. Coordinamos visitas, evaluamos el valor y hacemos seguimiento a tu operación." link={{ href: '/contacto#equipo', label: 'Hablar con el equipo' }} />
+          <div className="home-evidence__details">
+            <HeroStats />
+            <PartnersCarousel />
+          </div>
+        </div>
+      </section>
+
       {propiedadesMapa.length ? (
         <section className="section section--tint" aria-labelledby="comunas-titulo">
           <div className="container">
@@ -349,12 +326,12 @@ export default async function HomePage() {
 
       <section className="section" aria-labelledby="faq-titulo">
         <div className="container faq-layout">
-          <SectionHead id="faq-titulo" eyebrow="Preguntas frecuentes" title="Lo que más nos preguntan" />
+          <SectionHead id="faq-titulo" eyebrow="Lo que más nos preguntan" title="Preguntas frecuentes" />
           <div className="faq">
             {preguntas.map((q) => (
               <details key={q.pregunta} className="faq__item">
                 <summary className="faq__question">
-                  {q.pregunta}
+                  <h3 className="faq__question-text">{q.pregunta}</h3>
                   <Icon name="plus" className="faq__icon" />
                 </summary>
                 <p className="faq__answer">{q.respuesta}</p>

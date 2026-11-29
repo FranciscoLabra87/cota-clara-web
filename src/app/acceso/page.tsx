@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { AccesoForm } from '@/components/AccesoForm';
 import { Logo } from '@/components/Logo';
 import { sesionActual } from '@/lib/auth';
+import { callbackAmbito } from '@/lib/ambito-config';
+import { leerFlujoAmbito, rutaFlujoAmbito, type ParametrosAmbito } from '@/lib/ambito-flujo';
 import { siteKeyTurnstile } from '@/lib/turnstile';
 
 export const dynamic = 'force-dynamic';
@@ -12,9 +14,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AccesoPage() {
+export default async function AccesoPage({ searchParams }: { searchParams: Promise<ParametrosAmbito> }) {
+  const solicitudAmbito = leerFlujoAmbito(await searchParams);
+  const flujo = solicitudAmbito && (await callbackAmbito()) ? solicitudAmbito : null;
   const sesion = await sesionActual();
-  if (sesion) redirect(sesion.password_temporal ? '/panel/clave' : '/panel');
+  if (sesion) {
+    if (flujo) redirect(rutaFlujoAmbito(sesion.password_temporal ? '/panel/clave' : '/acceso/ambito/continuar', flujo));
+    redirect(sesion.password_temporal ? '/panel/clave' : '/panel');
+  }
 
   const turnstileSiteKey = await siteKeyTurnstile();
 
@@ -25,8 +32,10 @@ export default async function AccesoPage() {
           <Logo variant="color" />
         </div>
         <h1 className="acceso__title">Acceso Corporativo</h1>
-        <p className="acceso__intro">Uso interno de Cota Clara. Entra con tu RUT y tu contraseña.</p>
-        <AccesoForm turnstileSiteKey={turnstileSiteKey} />
+        <p className="acceso__intro">
+          {flujo ? 'Entra a Ámbito con tu RUT y tu contraseña de Cota Clara.' : 'Uso interno de Cota Clara. Entra con tu RUT y tu contraseña.'}
+        </p>
+        <AccesoForm turnstileSiteKey={turnstileSiteKey} flujoAmbito={flujo} />
       </div>
     </div>
   );

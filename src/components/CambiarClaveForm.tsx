@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
+import { rutaFlujoAmbito, type FlujoAmbito } from '@/lib/ambito-flujo';
 
-export function CambiarClaveForm({ obligatorio }: { obligatorio: boolean }) {
+export function CambiarClaveForm({ obligatorio, flujoAmbito }: { obligatorio: boolean; flujoAmbito: FlujoAmbito | null }) {
   const id = useId();
   const router = useRouter();
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'listo'>('inicial');
@@ -39,6 +40,10 @@ export function CambiarClaveForm({ obligatorio }: { obligatorio: boolean }) {
       }
 
       setEstado('listo');
+      if (flujoAmbito) {
+        window.location.replace(rutaFlujoAmbito('/acceso/ambito/continuar', flujoAmbito));
+        return;
+      }
       router.replace('/panel');
       router.refresh();
     } catch {

@@ -4,44 +4,26 @@
   inset: 0 0 auto;
   z-index: 50;
   height: var(--header-h);
-  background: rgb(255 255 255 / 0.97);
+  background: var(--color-blanco);
   border-bottom: 1px solid var(--color-borde);
-  box-shadow: 0 8px 24px -20px rgb(11 47 74 / 0.5);
+  box-shadow: var(--shadow-sm);
   transition:
     background-color 0.36s var(--ease),
     border-color 0.36s var(--ease),
     box-shadow 0.36s var(--ease);
 }
 
-@supports (backdrop-filter: blur(10px)) {
-  .site-header {
-    background: rgb(255 255 255 / 0.9);
-    backdrop-filter: saturate(160%) blur(12px);
-  }
-
-  .site-header--open {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-.site-header--transparent {
-  background: transparent;
-  border-bottom-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 .site-header--open {
   background: var(--color-petroleo);
   border-bottom-color: rgb(255 255 255 / 0.1);
+  box-shadow: none;
 }
 
 .site-header__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: clamp(1rem, 2vw, 1.5rem);
   height: 100%;
 }
 
@@ -75,7 +57,6 @@
     color 0.3s var(--ease);
 }
 
-.site-header--transparent .site-header__toggle,
 .site-header--open .site-header__toggle {
   border-color: rgb(255 255 255 / 0.45);
   background: rgb(255 255 255 / 0.08);
@@ -127,7 +108,7 @@
 .nav__list {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 1.6vw, 1.5rem);
+  gap: clamp(0.75rem, 1vw, 1rem);
 }
 
 .nav__link {
@@ -160,8 +141,24 @@
   transform: scaleX(1);
 }
 
-.site-header--transparent .nav__link {
+.nav__link--contacto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-terracota-600);
   color: var(--color-blanco);
+  font-weight: 600;
+}
+
+.nav__link--contacto::after {
+  content: none;
+}
+
+.nav__link--contacto:hover,
+.nav__link--contacto.nav__link--active {
+  background: var(--color-terracota-700);
 }
 
 .mobile-menu {
@@ -190,16 +187,6 @@
   visibility: visible;
   pointer-events: auto;
   transform: translateY(0);
-}
-
-.mobile-menu__eyebrow {
-  flex-shrink: 0;
-  font-family: var(--ff-display);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-terracota-claro);
 }
 
 .mobile-menu__list {
@@ -249,17 +236,9 @@
   color: var(--color-terracota-claro);
 }
 
-/* El menú tiene siete enlaces: bajo 1400 px se aprietan los espacios y bajo
-   1280 px pasa al menú móvil. Si se suma un enlace, hay que volver a medir
-   estos cortes. */
-@media (max-width: 1400px) {
-  .nav__list {
-    gap: 1rem;
-  }
-}
-
-@media (max-width: 1279px) {
-  .nav {
+@media (width < 1024px) {
+  .nav,
+  .site-header__actions .nav__link--acceso {
     display: none;
   }
 
@@ -268,41 +247,23 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .mobile-menu {
     display: none;
   }
 }
 
-@media (max-width: 480px) {
-  .site-header__cta {
-    display: none;
-  }
-}
-
-/* Acceso corporativo: no es navegación pública, así que va en terracota para
-   separarlo del resto del menú. */
 .nav__link--acceso {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  font-family: var(--ff-body);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--color-terracota-600);
+  color: var(--color-texto-suave);
 }
 
 .nav__link-icon {
   width: 1em;
   height: 1em;
-}
-
-/* Sobre el hero oscuro el terracota pierde contraste: se usa el tono claro. */
-.site-header--transparent .nav__link--acceso {
-  color: var(--color-terracota-claro);
-}
-
-.mobile-menu__link--acceso {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-terracota-claro);
 }

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
-import { mapaHref, site, whatsappHref } from '@/data/site';
+import { catalogosPorOperacion, mapaHref, site, whatsappHref } from '@/data/site';
 import { servicios } from '@/data/services';
+import { segmentos } from '@/data/properties';
+import { comunasVenta } from '@/data/comunas';
 
 export function Footer() {
   const anio = new Date().getFullYear();
@@ -14,11 +16,18 @@ export function Footer() {
             <Logo variant="negativo" />
             <p className="site-footer__concept">{site.concepto}</p>
             <p className="site-footer__motto">{site.lema}</p>
+            <nav aria-label="Redes sociales">
+              <ul className="site-footer__social">
+                <li><a className="site-footer__link" href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
+                <li><a className="site-footer__link" href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram</a></li>
+              </ul>
+            </nav>
           </div>
 
           <nav className="site-footer__col" aria-label="Servicios">
             <h2 className="site-footer__title">Servicios</h2>
             <ul className="site-footer__list">
+              <li><Link className="site-footer__link" href="/vender-y-tasar">Vender y tasar</Link></li>
               {servicios.map((s) => (
                 <li key={s.slug}>
                   <Link className="site-footer__link" href={`/servicios/${s.slug}`}>
@@ -26,17 +35,21 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li><Link className="site-footer__link" href="/servicios/tasaciones/las-condes">Tasación en Las Condes</Link></li>
             </ul>
           </nav>
 
           <nav className="site-footer__col" aria-label="Propiedades">
             <h2 className="site-footer__title">Propiedades</h2>
             <ul className="site-footer__list">
-              <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos de inversión</Link></li>
-              <li><Link className="site-footer__link" href="/retail">Retail</Link></li>
+              <li><Link className="site-footer__link" href={catalogosPorOperacion.arriendo}>Arriendos</Link></li>
+              <li><Link className="site-footer__link" href={catalogosPorOperacion.venta}>Comprar</Link></li>
+              <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos nuevos</Link></li>
+              <li><Link className="site-footer__link" href={segmentos.usado.href}>Propiedades usadas</Link></li>
+              {comunasVenta.map((c) => (
+                <li key={c.slug}><Link className="site-footer__link" href={`${catalogosPorOperacion.venta}/${c.slug}`}>En venta en {c.nombre}</Link></li>
+              ))}
               <li><Link className="site-footer__link" href="/propiedades">Ver todas</Link></li>
-              <li><Link className="site-footer__link" href="/propiedades?operacion=venta">En venta</Link></li>
-              <li><Link className="site-footer__link" href="/propiedades?operacion=arriendo">En arriendo</Link></li>
             </ul>
           </nav>
 
@@ -73,10 +86,13 @@ export function Footer() {
           </p>
           <ul className="site-footer__legal">
             <li>
-              <Link className="site-footer__link" href="/contacto">
+              <Link className="site-footer__link" href="/privacidad">
                 Política de privacidad
               </Link>
             </li>
+            <li><Link className="site-footer__link" href="/terminos">Términos de uso</Link></li>
+            <li><Link className="site-footer__link" href="/cookies">Cookies y preferencias</Link></li>
+            <li><Link className="site-footer__link" href="/acceso">Acceso corporativo</Link></li>
             <li>
               <Link className="site-footer__link" href="/servicios/corretaje#honorarios">
                 Qué cobramos y por qué
