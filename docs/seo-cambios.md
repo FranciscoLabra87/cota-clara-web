@@ -145,3 +145,50 @@ Todas responden 200 y tienen un solo H1.
 - Enlaces: `/comprar` nombra las páginas por comuna que tienen stock suficiente; `/servicios/tasaciones` enlaza «tasación de propiedades en Las Condes»; el pie suma «Tasación en Las Condes», «En venta en Ovalle» y «En venta en Quilpué».
 - `docs/seo-contenidos.md`: calendario de doce guías, dos al mes de diciembre de 2026 a mayo de 2027, con búsqueda principal, página a la que enlaza y esquema. Antes de la primera hay que crear la sección `/guias`. No se publica ninguna sin revisión del dueño.
 - Verificación local: título, descripción, canónica, H1 y `BreadcrumbList` OK en las tres páginas nuevas; las tres están en el sitemap; sin enlaces rotos en 41 rutas.
+
+## Fase 8: verificación final
+
+### Verificador (`seo-verifier`, build local)
+
+- **Sin fallas en las 19 rutas revisadas** (portada, 4 servicios, tasación en Las Condes, `/vender-y-tasar`, `/arriendos`, `/comprar`, `/comprar/ovalle`, `/comprar/quilpue`, `/propiedades-usadas`, `/proyectos-de-inversion`, `/propiedades`, `/contacto` y 4 fichas): `lang="es-CL"`, título y descripción en rango, canónica absoluta propia, un solo H1, `alt` en todas las imágenes de contenido y JSON-LD válido.
+- Ningún título, descripción ni canónica se repite en las 38 URLs del sitemap. Las 38 responden 200 sin redirección.
+- `/retail` responde 308 hacia `/propiedades-usadas` y conserva la consulta. Probado también en workerd, el runtime del deploy.
+- `robots.txt` abre con el host público y cierra con `localhost` y `…workers.dev`. Hay 39 enlaces internos únicos, todos 200. Las rutas inexistentes dan 404.
+- Observación que se corrigió: `/terminos`, `/privacidad` y `/cookies` estaban bajo los mínimos; ahora pasan.
+- Lighthouse en localhost: Rendimiento 81, Accesibilidad 100, SEO 69. El SEO baja solo porque `robots.txt` cierra el sitio fuera del dominio público, así que **no es comparable** con `docs/lighthouse-antes.json` (89/100/100, sitio en vivo). Por eso no se guardó un `lighthouse-despues.json`. TODO: repetirlo sobre https://www.cotaclara.cl después del deploy.
+
+### Auditor (`seo-auditor`, código)
+
+- **Puntaje: 79/100, contra 60/100 de la auditoría del 29-11.** Por categoría: técnico 88, on-page 76, contenido 68, rendimiento 78, móvil y accesibilidad 92.
+- Se corrigió en esta fase:
+  - La concordancia de los proyectos nuevos de casas u oficinas («Casas nuevas», «Oficina nueva»), con prueba.
+  - Las comunas se comparan sin tildes ni mayúsculas: «Quilpue» cuenta para Quilpué.
+  - JSON-LD `WebSite` en la portada, con el nombre «Cota Clara».
+  - Precarga de la foto del hero, que es lo que define el LCP: sale como cabecera `Link` con `fetchpriority="high"`.
+- **Recomendaciones que no se aplicaron**, porque cambian contenido visible o son decisión del dueño:
+  1. H1 con la búsqueda. Portada: el texto que está en vivo, «Propiedades y tasaciones con respaldo técnico», ya es mejor que el del código; se recupera con los cambios de Codex. Servicios: «Tasación de propiedades…», «Corretaje de propiedades…». Fichas: usar `tituloSeoPropiedad` como H1 y dejar el nombre del aviso como bajada.
+  2. `/propiedades` casi duplica a `/propiedades-usadas` (hoy solo las separa un proyecto) y no tiene texto. Opciones: `noindex, follow` y sacarla del sitemap, o darle un texto propio. La miga de las fichas podría apuntar a `/comprar` o `/arriendos` según la operación.
+  3. `/vender-y-tasar` sigue delgada. Opciones: orientar su título a «vender» o dejarla como página de paso con `noindex, follow`.
+  4. En la tarjeta, el enlace dice «Ver ficha». Poner el enlace en el título de la tarjeta, con el mismo `::after` que cubre toda la tarjeta, daría un texto de enlace descriptivo sin cambio visual. Hay que probarlo en el navegador.
+  5. Las descripciones de `/comprar`, `/arriendos`, `/propiedades-usadas` y la portada nombran comunas fijas. Se pueden armar desde el inventario con `generateMetadata`, como el texto bajo los listados.
+  6. `/proyectos-de-inversion` tiene un solo proyecto y una sola frase.
+  7. El sitemap usa la fecha de publicación como `lastModified`; `actualizado_en` sería más exacta.
+- **Hallazgo de alto impacto fuera del código:** las descripciones de los 20 avisos importados están copiadas de Corredora Palma Fuentes. Google suele atribuir ese texto al sitio original, así que esas fichas difícilmente posicionan. Hay que reescribirlas o publicar inventario propio, y confirmar la autorización.
+
+## Antes de publicar
+
+1. Recuperar los textos del sitio en vivo que no están en GitHub (cambios sin commit en Codex) y sumarlos a esta rama.
+2. Aplicar a la D1 real `20261126_video_propiedad.sql`, `20261128_gestion_difusion.sql`, `20261129_gestion_meta.sql` y `20261128_acceso_ambito.sql`.
+3. Unir la rama unificada en `main`. Cloudflare Workers Builds la despliega sola.
+
+## TODO(dueño), todos juntos
+
+- Número de oficina en Av. Manquehue Norte 882, para `streetAddress` y para el Perfil de Empresa en Google.
+- Decidir el lema del logo («Patrimonio Inmobiliario» como bajada visible).
+- Comprobar desde un computador que `http://cotaclara.cl/` redirige a `https://www.cotaclara.cl/`.
+- Confirmar los honorarios de `services.ts`, que se citan en la descripción de corretaje.
+- Corregir desde el panel el resumen cortado de «Departamental / Macul», la superficie de Mesa de Aragón (79 contra 78,59 m²) y los títulos sin tildes («Quilpue», «Valparaiso», «Peñalolen», «Jose Arrieta», «Cipres Cordillerano»).
+- Reescribir las descripciones copiadas de Palma Fuentes y confirmar la autorización para publicar esos avisos.
+- Medir los volúmenes de `docs/seo-keywords.md` en Search Console o en el Planificador de palabras clave.
+- Revisar los textos nuevos: listados, Las Condes, Ovalle y Quilpué.
+- Después del deploy: validar el JSON-LD en Rich Results Test y validator.schema.org, enviar el sitemap a Search Console y repetir Lighthouse.

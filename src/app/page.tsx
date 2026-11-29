@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { preload } from 'react-dom';
 import { EjemploInformeValor } from '@/components/EjemploInformeValor';
 import { Icon, type IconName } from '@/components/Icon';
 import { HeroStats } from '@/components/HeroStats';
@@ -64,6 +65,9 @@ const preguntas = [
 ];
 
 export default async function HomePage() {
+  // La foto del hero es un fondo CSS: sin esto el navegador la descubre recién al aplicar el CSS, y es la que define el LCP.
+  // Va antes de leer D1 para que React alcance a ponerla en el <head>.
+  preload('/images/santiago-hero.webp', { as: 'image', fetchPriority: 'high' });
   const propiedades = await resumenesPublicados();
   // Una vitrina por segmento; la que no tiene propiedades publicadas no se muestra.
   const vitrinas = (['usado', 'nuevo'] as const)
@@ -87,6 +91,8 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* WebSite le dice a Google el nombre del sitio: «Cota Clara», no la bajada. */}
+      <JsonLd datos={{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.nombre, url: site.url }} />
       <JsonLd
         datos={{
           '@context': 'https://schema.org',

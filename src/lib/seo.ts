@@ -10,6 +10,13 @@ const plural = (n: number, singular: string, varios: string) => `${formatNumero(
 
 const metros = (m2: number) => `${formatMetros(m2)}²`;
 
+/** «Departamento nuevo», «Casas nuevas»: el adjetivo concuerda con el tipo. */
+const NUEVO: Record<Base['tipo'], { uno: string; varios: string }> = {
+  departamento: { uno: 'Departamento nuevo', varios: 'Departamentos nuevos' },
+  casa: { uno: 'Casa nueva', varios: 'Casas nuevas' },
+  oficina: { uno: 'Oficina nueva', varios: 'Oficinas nuevas' },
+};
+
 /** Corta en la última palabra que cabe y agrega «…». */
 export function recortar(texto: string, max: number): string {
   const limpio = texto.replace(/\s+/g, ' ').trim();
@@ -22,7 +29,7 @@ export function recortar(texto: string, max: number): string {
 /** «Departamento en venta en Viña del Mar»; en un proyecto, «Departamentos nuevos en venta en …». */
 function encabezado(p: Base): string {
   const tipo = nombreTipo(p.tipo);
-  if (p.condicion === 'nuevo') return `${tipo}s nuevos en ${p.operacion} en ${p.comuna}`;
+  if (p.condicion === 'nuevo') return `${NUEVO[p.tipo].varios} en ${p.operacion} en ${p.comuna}`;
   return `${tipo} en ${p.operacion} en ${p.comuna}`;
 }
 
@@ -70,7 +77,7 @@ export function descripcionSeoPropiedad(p: Base & Pick<Propiedad, 'precio' | 're
 
 /** Texto alternativo de la foto de portada: «Departamento en venta en Viña del Mar, sector Gómez Carreño». */
 export function altPropiedad(p: Pick<Base, 'tipo' | 'operacion' | 'condicion' | 'comuna' | 'sector'>): string {
-  const base = `${nombreTipo(p.tipo)}${p.condicion === 'nuevo' ? ' nuevo' : ''} en ${p.operacion} en ${p.comuna}`;
+  const base = `${p.condicion === 'nuevo' ? NUEVO[p.tipo].uno : nombreTipo(p.tipo)} en ${p.operacion} en ${p.comuna}`;
   return p.sector ? `${base}, sector ${p.sector}` : base;
 }
 

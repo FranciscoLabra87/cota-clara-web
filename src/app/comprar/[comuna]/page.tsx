@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ListadoPropiedades } from '@/components/ListadoPropiedades';
-import { buscarComunaVenta, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
+import { buscarComunaVenta, mismaComuna, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
 import { catalogosPorOperacion } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 import { resumenesPublicados } from '@/lib/propiedades';
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ comuna: string }> };
 // Lee el inventario de D1 en cada visita, igual que el listado de venta.
 export const dynamic = 'force-dynamic';
 
-const enVenta = cache(async (nombre: string) => (await resumenesPublicados({ operacion: 'venta' })).filter((p) => p.comuna.trim() === nombre).length);
+const enVenta = cache(async (nombre: string) => (await resumenesPublicados({ operacion: 'venta' })).filter((p) => mismaComuna(p.comuna, nombre)).length);
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { comuna } = await params;

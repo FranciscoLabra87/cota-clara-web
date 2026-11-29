@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import type { Condicion, Operacion, PropiedadResumen } from '@/data/properties';
-import { comunasVenta, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
+import { comunasVenta, mismaComuna, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
 import { resumenesPublicados } from '@/lib/propiedades';
 import { PageHero } from './PageHero';
 import { PropertyExplorer } from './PropertyExplorer';
@@ -47,10 +47,10 @@ export async function ListadoPropiedades({ title, lead, miga = title, migas, ope
   // El inventario vendido o publicado en el panel cambia entre peticiones.
   await connection();
   const todas = await resumenesPublicados({ operacion, condicion });
-  const propiedades = comuna ? todas.filter((p) => p.comuna.trim() === comuna) : todas;
+  const propiedades = comuna ? todas.filter((p) => mismaComuna(p.comuna, comuna)) : todas;
   const comunas = comunasPorCantidad(propiedades);
   // Las páginas por comuna que tienen stock suficiente, para enlazarlas desde el listado de venta.
-  const paginasComuna = operacion === 'venta' && !comuna ? comunasVenta.filter((c) => todas.filter((p) => p.comuna.trim() === c.nombre).length >= MINIMO_PROPIEDADES_COMUNA) : [];
+  const paginasComuna = operacion === 'venta' && !comuna ? comunasVenta.filter((c) => todas.filter((p) => mismaComuna(p.comuna, c.nombre)).length >= MINIMO_PROPIEDADES_COMUNA) : [];
 
   return (
     <>

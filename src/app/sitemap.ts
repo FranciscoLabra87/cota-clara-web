@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { resumenesPublicados, slugsPublicados } from '@/lib/propiedades';
-import { comunasVenta, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
+import { comunasVenta, mismaComuna, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
 import { servicios } from '@/data/services';
 import { segmentos } from '@/data/properties';
 import { catalogosPorOperacion, site } from '@/data/site';
@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = site.url;
   const [propiedades, enVenta] = await Promise.all([slugsPublicados(), resumenesPublicados({ operacion: 'venta' })]);
   // Las páginas por comuna entran solo mientras tengan stock suficiente; con menos van con noindex.
-  const comunas = comunasVenta.filter((c) => enVenta.filter((p) => p.comuna.trim() === c.nombre).length >= MINIMO_PROPIEDADES_COMUNA);
+  const comunas = comunasVenta.filter((c) => enVenta.filter((p) => mismaComuna(p.comuna, c.nombre)).length >= MINIMO_PROPIEDADES_COMUNA);
 
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },

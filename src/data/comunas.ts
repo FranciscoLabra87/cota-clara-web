@@ -51,3 +51,8 @@ export const comunasVenta: PaginaComuna[] = [
 ];
 
 export const buscarComunaVenta = (slug: string) => comunasVenta.find((c) => c.slug === slug);
+
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+/** «Quilpue» y «Quilpué» son la misma comuna: así una tilde olvidada en el panel no saca la propiedad de su página. */
+export const mismaComuna = (a: string, b: string) => normalizar(a) === normalizar(b);

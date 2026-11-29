@@ -56,6 +56,15 @@ describe('descripción para buscadores', () => {
   });
 });
 
+describe('proyectos nuevos de casas u oficinas', () => {
+  it('concuerda el adjetivo con el tipo', () => {
+    const nueva = { ...depto, tipo: 'casa' as const, condicion: 'nuevo' as const, comuna: 'Colina', dormitorios: 0, superficieUtil: 0 };
+    expect(tituloSeoPropiedad(nueva)).toBe('Casas nuevas en venta en Colina');
+    expect(altPropiedad(nueva)).toBe('Casa nueva en venta en Colina');
+    expect(altPropiedad({ ...nueva, tipo: 'oficina' })).toBe('Oficina nueva en venta en Colina');
+  });
+});
+
 describe('texto alternativo de la portada', () => {
   it('describe tipo, operación, comuna y sector', () => {
     expect(altPropiedad({ ...depto, sector: 'Gómez Carreño' })).toBe('Departamento en venta en Viña del Mar, sector Gómez Carreño');
