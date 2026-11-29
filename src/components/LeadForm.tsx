@@ -22,6 +22,8 @@ type Props = {
   busqueda?: { operacion?: string; comuna?: string; tipo?: string; precio?: string };
   motivoTasacion?: (typeof MOTIVOS_TASACION)[number];
   captacion?: boolean;
+  /** Comuna ya elegida en el formulario de tasación (las páginas por comuna). */
+  comunaTasacion?: string;
 };
 
 const CONFIRMACION_GENERAL = {
@@ -50,7 +52,7 @@ function tipoDeSolicitud(variante: VarianteLead, motivo: string) {
   return variante;
 }
 
-export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, ancla, tipologias, busqueda, motivoTasacion, captacion }: Props) {
+export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, ancla, tipologias, busqueda, motivoTasacion, captacion, comunaTasacion }: Props) {
   const id = useId();
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'listo' | 'error'>('inicial');
   const [errores, setErrores] = useState<ErroresLead>({});
@@ -230,7 +232,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
             <label className="field__label" htmlFor={`${id}-comuna`}>
               Comuna
             </label>
-            <select className="field__control field__control--select" defaultValue="" required onChange={(event) => setOtraComuna(event.target.value === 'Otra')} {...campo('comuna')}>
+            <select className="field__control field__control--select" defaultValue={comunaTasacion && comunas.includes(comunaTasacion) ? comunaTasacion : ''} required onChange={(event) => setOtraComuna(event.target.value === 'Otra')} {...campo('comuna')}>
               <option value="">Elige una opción</option>
               {comunas.map((c) => (
                 <option key={c} value={c}>

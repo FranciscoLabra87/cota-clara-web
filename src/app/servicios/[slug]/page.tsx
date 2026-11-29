@@ -60,7 +60,8 @@ export default async function ServicioPage({ params }: Params) {
               {/* Las mismas comunas del formulario de tasación (site.ts). */}
               <p>
                 Tasamos casas, departamentos y oficinas en {comunas.slice(0, -1).join(', ')} y {comunas[comunas.length - 1]}. Si tu propiedad está en otra comuna,
-                escríbenos y te confirmamos la cobertura.
+                escríbenos y te confirmamos la cobertura. Si está en Las Condes, revisa cómo hacemos la{' '}
+                <Link href="/servicios/tasaciones/las-condes">tasación de propiedades en Las Condes</Link>.
               </p>
               <a className="button button--dark" href="#incluye-titulo">Ver alcance y honorarios</a>
             </div>

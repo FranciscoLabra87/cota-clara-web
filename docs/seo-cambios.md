@@ -136,3 +136,12 @@ Todas responden 200 y tienen un solo H1.
 - Reglas de redacción del plan: oraciones de menos de 25 palabras, salvo la lista de comunas cuando hay muchas, y máximo tres oraciones por párrafo.
 - Verificación local: OK en `/arriendos`, `/comprar`, `/propiedades-usadas`, los dos servicios y las fichas. Captura en escritorio y celular sin scroll horizontal.
 - TODO(dueño): revisar el tono de los textos nuevos antes del merge.
+
+## Fase 7: páginas locales
+
+- `docs/seo-keywords.md`: mapa de búsquedas por intención, con una sola página por grupo. Sin volúmenes medidos: las herramientas de palabras clave no conectaron en la sesión. TODO(dueño): medirlos en Search Console o en el Planificador de palabras clave.
+- `/servicios/tasaciones/las-condes`: texto propio de 317 palabras, armado con lo que ya ofrece el servicio (comparables, rango bajo/base/alto, avalúo fiscal, para qué sirve, tarifa fija). Nombra sectores conocidos de la comuna y la oficina de Av. Manquehue Norte, sin cifras ni plazos. Formulario de tasación con Las Condes ya elegida (prop nueva `comunaTasacion` en `LeadForm`), migas con `BreadcrumbList` y entrada en el sitemap. No se crearon otras comunas: cada una necesita su propio texto.
+- `/comprar/[comuna]`: registro en `src/data/comunas.ts` con texto propio para Ovalle (4 en venta) y Quilpué (3 en venta), las dos comunas que hoy llegan a 3. Cada página muestra solo las propiedades de su comuna, con título, descripción, migas y entrada en el sitemap. Si una comuna baja de 3 publicadas, la página queda con `noindex` y sale del sitemap, pero sigue abierta para quien tenga el enlace. Una comuna fuera del registro responde 404.
+- Enlaces: `/comprar` nombra las páginas por comuna que tienen stock suficiente; `/servicios/tasaciones` enlaza «tasación de propiedades en Las Condes»; el pie suma «Tasación en Las Condes», «En venta en Ovalle» y «En venta en Quilpué».
+- `docs/seo-contenidos.md`: calendario de doce guías, dos al mes de diciembre de 2026 a mayo de 2027, con búsqueda principal, página a la que enlaza y esquema. Antes de la primera hay que crear la sección `/guias`. No se publica ninguna sin revisión del dueño.
+- Verificación local: título, descripción, canónica, H1 y `BreadcrumbList` OK en las tres páginas nuevas; las tres están en el sitemap; sin enlaces rotos en 41 rutas.

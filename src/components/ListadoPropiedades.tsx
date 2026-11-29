@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import type { Condicion, Operacion, PropiedadResumen } from '@/data/properties';
+import { comunasVenta, MINIMO_PROPIEDADES_COMUNA } from '@/data/comunas';
 import { resumenesPublicados } from '@/lib/propiedades';
 import { PageHero } from './PageHero';
 import { PropertyExplorer } from './PropertyExplorer';
@@ -47,6 +49,8 @@ export async function ListadoPropiedades({ title, lead, miga = title, migas, ope
   const todas = await resumenesPublicados({ operacion, condicion });
   const propiedades = comuna ? todas.filter((p) => p.comuna.trim() === comuna) : todas;
   const comunas = comunasPorCantidad(propiedades);
+  // Las páginas por comuna que tienen stock suficiente, para enlazarlas desde el listado de venta.
+  const paginasComuna = operacion === 'venta' && !comuna ? comunasVenta.filter((c) => todas.filter((p) => p.comuna.trim() === c.nombre).length >= MINIMO_PROPIEDADES_COMUNA) : [];
 
   return (
     <>
@@ -67,6 +71,18 @@ export async function ListadoPropiedades({ title, lead, miga = title, migas, ope
               <p className="catalog-intro__text">
                 Hoy tenemos {propiedades.length === 1 ? `1 ${intro.queHay.replace(/^propiedades/, 'propiedad')}` : `${propiedades.length} ${intro.queHay}`} {propiedades.length === 1 ? 'publicada' : 'publicadas'}.
                 {comunas.length === 1 ? ` Están en ${comunas[0]}.` : ` Las encuentras en ${enumerar(comunas)}.`}
+                {paginasComuna.length ? (
+                  <>
+                    {' '}También puedes ver solo las{' '}
+                    {paginasComuna.map((c, i) => (
+                      <span key={c.slug}>
+                        {i > 0 ? (i === paginasComuna.length - 1 ? ' y las ' : ', las ') : null}
+                        <Link href={`/comprar/${c.slug}`}>propiedades en venta en {c.nombre}</Link>
+                      </span>
+                    ))}
+                    .
+                  </>
+                ) : null}
               </p>
             ) : null}
             {intro.despues.map((parrafo, i) => (

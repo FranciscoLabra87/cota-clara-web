@@ -4,6 +4,7 @@ import { Logo } from './Logo';
 import { catalogosPorOperacion, mapaHref, site, whatsappHref } from '@/data/site';
 import { servicios } from '@/data/services';
 import { segmentos } from '@/data/properties';
+import { comunasVenta } from '@/data/comunas';
 
 export function Footer() {
   const anio = new Date().getFullYear();
@@ -34,6 +35,7 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li><Link className="site-footer__link" href="/servicios/tasaciones/las-condes">Tasación en Las Condes</Link></li>
             </ul>
           </nav>
 
@@ -44,6 +46,9 @@ export function Footer() {
               <li><Link className="site-footer__link" href={catalogosPorOperacion.venta}>Comprar</Link></li>
               <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos nuevos</Link></li>
               <li><Link className="site-footer__link" href={segmentos.usado.href}>Propiedades usadas</Link></li>
+              {comunasVenta.map((c) => (
+                <li key={c.slug}><Link className="site-footer__link" href={`${catalogosPorOperacion.venta}/${c.slug}`}>En venta en {c.nombre}</Link></li>
+              ))}
               <li><Link className="site-footer__link" href="/propiedades">Ver todas</Link></li>
             </ul>
           </nav>
