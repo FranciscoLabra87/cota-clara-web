@@ -82,7 +82,7 @@ export default async function ServicioPage({ params }: Params) {
           </div>
           <div className="split__aside">
             <div className="fees" id="honorarios">
-              <h3 className="fees__title">Qué cobramos y por qué</h3>
+              <h2 className="fees__title">Qué cobramos y por qué</h2>
               <dl className="fees__list">
                 {s.honorarios.map((h) => (
                   <div key={h.concepto} className="fees__item">
@@ -115,12 +115,12 @@ export default async function ServicioPage({ params }: Params) {
       <section className="section" aria-labelledby="solicitud-titulo" id={paraPropietarios ? undefined : 'solicitud'}>
         <div className="container split split--center">
           <div className="split__main">
-            <SectionHead id="solicitud-titulo" eyebrow="Preguntas frecuentes" title="Antes de empezar" />
+            <SectionHead id="solicitud-titulo" eyebrow="Antes de empezar" title="Preguntas frecuentes" />
             <div className="faq">
               {s.preguntas.map((q) => (
                 <details key={q.pregunta} className="faq__item">
                   <summary className="faq__question">
-                    {q.pregunta}
+                    <h3 className="faq__question-text">{q.pregunta}</h3>
                     <Icon name="plus" className="faq__icon" />
                   </summary>
                   <p className="faq__answer">{q.respuesta}</p>

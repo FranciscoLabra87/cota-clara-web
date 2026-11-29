@@ -320,12 +320,12 @@ export default async function HomePage() {
 
       <section className="section" aria-labelledby="faq-titulo">
         <div className="container faq-layout">
-          <SectionHead id="faq-titulo" eyebrow="Preguntas frecuentes" title="Lo que más nos preguntan" />
+          <SectionHead id="faq-titulo" eyebrow="Lo que más nos preguntan" title="Preguntas frecuentes" />
           <div className="faq">
             {preguntas.map((q) => (
               <details key={q.pregunta} className="faq__item">
                 <summary className="faq__question">
-                  {q.pregunta}
+                  <h3 className="faq__question-text">{q.pregunta}</h3>
                   <Icon name="plus" className="faq__icon" />
                 </summary>
                 <p className="faq__answer">{q.respuesta}</p>

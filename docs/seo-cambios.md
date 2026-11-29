@@ -108,3 +108,12 @@ Todas responden 200 y tienen un solo H1.
 - Verificado en el HTML del build: los bloques se parsean como JSON y tienen el `@type` correcto.
 - TODO(dueño): número de oficina para `streetAddress`.
 - TODO(dueño): después del deploy, validar en https://search.google.com/test/rich-results y https://validator.schema.org
+
+## Fase 4: imágenes y encabezados
+
+- Tarjetas: la portada lleva `alt` armado con los datos de la ficha, por ejemplo «Departamento en venta en Viña del Mar» o «…, sector Metro Mirador» (`altPropiedad` en `src/lib/seo.ts`). Cubre la portada, los listados y «Propiedades similares».
+- Carrusel de logos: el set repetido ya iba con `aria-hidden="true"` y `alt=""`. Sin cambios.
+- La frase de marca de la portada ya no es H2 en el código unificado (es un `<p class="intro__lead">`). En el sitio en vivo todavía lo es, porque ahí corre la versión que no está en GitHub.
+- Preguntas frecuentes de la portada y de los servicios: la sección se titula «Preguntas frecuentes» (H2) y cada pregunta es un `<h3>` dentro de su `<summary>`. «Qué cobramos y por qué» pasa de H3 a H2 con la misma clase.
+- Sin cambio visual: capturas de `/servicios/tasaciones` antes y después idénticas píxel a píxel (la pregunta sigue en Montserrat 17 px 600).
+- Verificación local: un solo H1 y ninguna imagen de contenido sin `alt` en las 12 páginas fijas y en las fichas revisadas.

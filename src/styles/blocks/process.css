@@ -166,6 +166,12 @@
   cursor: pointer;
 }
 
+/* La pregunta va como h3 para los buscadores, con la misma letra del summary. */
+.faq__question-text {
+  font: inherit;
+  color: inherit;
+}
+
 .faq__question::-webkit-details-marker {
   display: none;
 }
