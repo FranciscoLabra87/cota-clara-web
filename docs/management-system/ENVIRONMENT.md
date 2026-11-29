@@ -23,4 +23,4 @@ $env:GESTION_META_HABILITADA = 'true'
 npm run dev
 ```
 
-El inventario del trabajo previo requiere su propia migración de disponibilidad al abrir una base que todavía carezca de esos campos. En una base nueva y vacía, crear un administrador local con el procedimiento de acceso descrito en el repositorio. Iniciar sesión en `/acceso`, cambiar la clave temporal y entrar a los módulos desde el panel.
+El inventario del trabajo previo requiere su propia migración de disponibilidad al abrir una base que todavía carezca de esos campos. En una base nueva y vacía, crear un administrador local con el procedimiento de acceso descrito en el repositorio. Iniciar sesión en `/acceso`, cambiar la clave temporal y abrir **Publicaciones** en el panel. Esa sección muestra la disponibilidad de Difusión y Meta en el entorno actual.

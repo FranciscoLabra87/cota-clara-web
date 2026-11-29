@@ -4,6 +4,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { CookieConsent } from '@/components/CookieConsent';
+import { SiteFrame } from '@/components/SiteFrame';
 import { site } from '@/data/site';
 import './globals.css';
 
@@ -58,15 +59,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-CL" data-scroll-behavior="smooth" className={`${montserrat.variable} ${sourceSans.variable}`}>
       <body>
-        <a className="skip-link" href="#contenido">
-          Saltar al contenido
-        </a>
-        <Header />
-        <main id="contenido" className="site-main">
+        <SiteFrame cabecera={<Header />} pie={<><Footer /><WhatsAppButton /></>}>
           {children}
-        </main>
-        <Footer />
-        <WhatsAppButton />
+        </SiteFrame>
         <CookieConsent measurementId={process.env.NEXT_PUBLIC_GA4_MANUAL_EVENTS === '1' ? process.env.NEXT_PUBLIC_GA4_ID : undefined} />
       </body>
     </html>
