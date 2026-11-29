@@ -85,6 +85,13 @@ const nextConfig: NextConfig = {
     maximumRedirects: 0,
   },
 
+  // URLs públicas que cambiaron de nombre. Permanente responde 308 y conserva
+  // la consulta (?comuna=…). Nunca se borra una línea de acá: hay enlaces
+  // guardados y resultados de buscadores que todavía apuntan a la URL vieja.
+  async redirects() {
+    return [{ source: '/retail', destination: '/propiedades-usadas', permanent: true }];
+  },
+
   async headers() {
     return [
       {

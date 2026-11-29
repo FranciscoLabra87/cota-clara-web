@@ -149,7 +149,7 @@ export const segmentos: Record<Condicion, { label: string; corto: string; href: 
   usado: {
     label: 'Propiedades usadas',
     corto: 'Usado',
-    href: '/retail',
+    href: '/propiedades-usadas',
     lead: 'Propiedades usadas en venta y arriendo.',
   },
 };

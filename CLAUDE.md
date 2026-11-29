@@ -64,7 +64,7 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - `src/app`:
   - `page.tsx`: home.
   - `propiedades/`: listado con filtros de todo el inventario, y la ficha en `[slug]`.
-  - `proyectos-de-inversion/` y `retail/`: el mismo listado, solo con las nuevas o solo con las usadas. Las tres páginas usan `ListadoPropiedades`.
+  - `proyectos-de-inversion/` y `propiedades-usadas/`: el mismo listado, solo con las nuevas o solo con las usadas. Las tres páginas usan `ListadoPropiedades`.
   - `servicios/[slug]`: corretaje, tasaciones, asesoria, gestion-patrimonial.
   - `contacto/` y `api/contacto/route.ts`.
   - `acceso/`: ingreso corporativo. `panel/`: área interna, con `clave/`, `usuarios/`, `propiedades/`, `proyectos/`, `solicitudes/`, `fichas/`, `drive/`, `crm/` y `tareas/` (el seguimiento de cada propiedad está en `propiedades/<id>/seguimiento`, y el stock de un proyecto en `propiedades/<id>/unidades`).
@@ -133,7 +133,7 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - Vive en D1, no en archivos. `src/data/properties.ts` quedó solo con los tipos y los helpers de presentación.
 - `src/lib/propiedades.ts` es la única puerta a la tabla. Los arreglos (etiquetas, descripción, características) se guardan como JSON en TEXT.
 - Dos estados: `BORRADOR` no se ve en el sitio, `PUBLICADA` sí. El sitio público filtra siempre por `estado = 'PUBLICADA'`.
-- **Dos segmentos**, en la columna `condicion`: `nuevo` son los **Proyectos de inversión** (`/proyectos-de-inversion`) y `usado` es **Retail** (`/retail`). Por defecto, usado; se elige en el panel. El menú lleva un enlace a cada uno, y la portada una vitrina por segmento (hasta 3, primero las destacadas) que se oculta si el segmento no tiene publicadas. `/propiedades` sigue con todo junto, fuera del menú: lo usan el buscador de la portada y los enlaces antiguos. Las fichas de los dos segmentos siguen en `/propiedades/<slug>`. Nombres y bajadas de cada segmento en `segmentos` (`src/data/properties.ts`).
+- **Dos segmentos**, en la columna `condicion`: `nuevo` son los **Proyectos de inversión** (`/proyectos-de-inversion`) y `usado` es **Retail** (`/propiedades-usadas`; la antigua `/retail` redirige con 308 desde `redirects()` en `next.config.ts`). Por defecto, usado; se elige en el panel. El menú lleva un enlace a cada uno, y la portada una vitrina por segmento (hasta 3, primero las destacadas) que se oculta si el segmento no tiene publicadas. `/propiedades` sigue con todo junto, fuera del menú: lo usan el buscador de la portada y los enlaces antiguos. Las fichas de los dos segmentos siguen en `/propiedades/<slug>`. Nombres y bajadas de cada segmento en `segmentos` (`src/data/properties.ts`).
 - **La portada, el listado, las fichas y el sitemap son `force-dynamic`.** Es el precio de que publicar desde el panel aparezca al tiro, sin pasar por un deploy. Si el tráfico lo pide, el camino es ISR con caché incremental en R2, no volver a los archivos.
 - `PropertyExplorer` filtra en el navegador sobre la lista completa. Sirve bien hasta unos cientos de propiedades; más que eso, los filtros tienen que pasar a SQL.
 - Las fotos van a R2 con una clave `propiedades/<id>/<timestamp>-<uuid>.<ext>` y se sirven por `/fotos/`. El bucket no es público.

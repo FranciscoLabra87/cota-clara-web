@@ -49,6 +49,13 @@
   color: rgb(255 255 255 / 0.84);
 }
 
+/* Un enlace dentro de la bajada: el color de enlace por defecto no se lee sobre el fondo oscuro. */
+.page-hero__lead a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .page-hero__actions {
   display: flex;
   flex-wrap: wrap;

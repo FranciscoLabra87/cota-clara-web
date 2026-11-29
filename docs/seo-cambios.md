@@ -117,3 +117,11 @@ Todas responden 200 y tienen un solo H1.
 - Preguntas frecuentes de la portada y de los servicios: la sección se titula «Preguntas frecuentes» (H2) y cada pregunta es un `<h3>` dentro de su `<summary>`. «Qué cobramos y por qué» pasa de H3 a H2 con la misma clase.
 - Sin cambio visual: capturas de `/servicios/tasaciones` antes y después idénticas píxel a píxel (la pregunta sigue en Montserrat 17 px 600).
 - Verificación local: un solo H1 y ninguna imagen de contenido sin `alt` en las 12 páginas fijas y en las fichas revisadas.
+
+## Fase 5: URLs y enlaces internos
+
+- `/retail` pasa a `/propiedades-usadas`. `redirects()` en `next.config.ts` responde 308 y conserva la consulta (`/retail?comuna=Ovalle` → `/propiedades-usadas?comuna=Ovalle`). En el mismo commit cambian `segmentos.usado.href`, el enlace del pie, el sitemap y `CLAUDE.md`. Las menciones internas a «retail» del panel y de las pruebas son el nombre del segmento, no la URL, y no se tocaron.
+- `/vender-y-tasar` enlaza «tasación de propiedades» a `/servicios/tasaciones`, que queda como la página principal de esa búsqueda. El enlace de la bajada hereda el color del texto, porque el color de enlace por defecto no se lee sobre el fondo oscuro.
+- Enlaces rotos: ninguno. Se recorrieron 38 rutas del build local y 47 del sitio en vivo, siguiendo todos los enlaces internos desde la portada.
+- El sitemap ya no tiene `/retail` ni otras URLs redirigidas.
+- TODO(dueño): títulos sin tildes en la base, que se corrigen desde el panel: «Hermosa Casa / Teniente Serrano / Quilpue», «Hermosa Casa / Sector del Sol / Quilpue», «Departamento / Valparaiso», «Jose Arrieta / Peñalolen» y «Cipres Cordillerano / La Florida». Desde la fase 2 ya no salen en el `<title>`, pero sí en el H1 y en las tarjetas.

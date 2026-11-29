@@ -16,7 +16,7 @@ export default function VenderYTasarPage() {
       <PageHero
         migas={[{ href: '/', label: 'Inicio' }, { label: 'Vender y tasar' }]}
         title="Vende o tasa tu propiedad"
-        lead="Conoce qué incluye el corretaje y qué información recibirás en una tasación."
+        lead={<>Conoce qué incluye el corretaje y qué información recibirás en una <Link href="/servicios/tasaciones">tasación de propiedades</Link>.</>}
       />
 
       <section className="section section--after-hero section--tint" aria-label="Servicios para propietarios">

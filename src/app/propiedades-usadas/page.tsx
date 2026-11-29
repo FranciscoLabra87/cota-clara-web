@@ -8,7 +8,7 @@ export const metadata = metadatosPagina(
   segmentos.usado.href,
 );
 
-export default function RetailPage() {
+export default function PropiedadesUsadasPage() {
   return (
     <ListadoPropiedades
       title={segmentos.usado.label}
