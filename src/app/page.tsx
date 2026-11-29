@@ -3,6 +3,7 @@ import { EjemploInformeValor } from '@/components/EjemploInformeValor';
 import { Icon, type IconName } from '@/components/Icon';
 import { HeroStats } from '@/components/HeroStats';
 import { Illustration } from '@/components/Illustration';
+import { JsonLd } from '@/components/JsonLd';
 import { LeadForm } from '@/components/LeadForm';
 import { PartnersCarousel } from '@/components/PartnersCarousel';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -13,7 +14,6 @@ import { comunasDisponibles, segmentos, tituloPropiedad } from '@/data/propertie
 import { servicios } from '@/data/services';
 import { mapaHref, site, whatsappHref } from '@/data/site';
 import { formatPrecio } from '@/lib/format';
-import { jsonLd } from '@/lib/json-ld';
 import { metadatosPagina } from '@/lib/metadata';
 import { resumenesPublicados, vitrina } from '@/lib/propiedades';
 
@@ -87,28 +87,44 @@ export default async function HomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          // Con jsonLd y no JSON.stringify: las comunas vienen de la base.
-          __html: jsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'RealEstateAgent',
-            name: 'Cota Clara · Patrimonio Inmobiliario',
-            url: site.url,
-            email: site.email,
-            telephone: site.telefono,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: `${site.calle}, ${site.edificio}`,
-              addressLocality: site.comuna,
-              addressRegion: 'Región Metropolitana',
-              addressCountry: 'CL',
+      <JsonLd
+        datos={{
+          '@context': 'https://schema.org',
+          '@type': 'RealEstateAgent',
+          // La marca es «Cota Clara». «Patrimonio Inmobiliario» es la bajada y además
+          // el nombre de otra inmobiliaria de Las Condes.
+          name: site.nombre,
+          url: site.url,
+          image: `${site.url}/og.png`,
+          logo: `${site.url}/icon.svg`,
+          email: site.email,
+          telephone: site.telefonoHref,
+          address: {
+            '@type': 'PostalAddress',
+            // TODO(dueño): agregar el número de oficina cuando esté confirmado.
+            streetAddress: site.calle,
+            addressLocality: site.comuna,
+            addressRegion: 'Región Metropolitana',
+            addressCountry: 'CL',
+          },
+          hasMap: mapaHref,
+          slogan: site.lema,
+          // El horario de site.ts: lunes a viernes de 9:00 a 18:30. Los sábados son con cita, sin horario fijo.
+          openingHoursSpecification: [
+            {
+              '@type': 'OpeningHoursSpecification',
+              dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+              opens: '09:00',
+              closes: '18:30',
             },
-            hasMap: mapaHref,
-            slogan: site.lema,
-            areaServed: comunasConPropiedades.map((c) => ({ '@type': 'City', name: c })),
-          }),
+          ],
+          areaServed: [
+            { '@type': 'AdministrativeArea', name: 'Región Metropolitana' },
+            { '@type': 'AdministrativeArea', name: 'Región de Valparaíso' },
+            { '@type': 'AdministrativeArea', name: 'Región de Coquimbo' },
+            ...comunasConPropiedades.map((c) => ({ '@type': 'City', name: c })),
+          ],
+          sameAs: [site.facebook, site.instagram],
         }}
       />
 

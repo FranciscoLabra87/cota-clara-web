@@ -98,3 +98,13 @@ Todas responden 200 y tienen un solo H1.
 - Verificación local (`next start` sobre el build): título, descripción y canónica OK en las 12 páginas fijas. Las fichas con comuna larga llegan a 74 caracteres, que el verificador acepta.
 - TODO(dueño): el resumen de la ficha «Departamental / Macul» termina en «ubicado en Av.» (viene cortado desde la importación). Se corrige desde el panel.
 - TODO(dueño): los honorarios que menciona la descripción de corretaje son los publicados en `services.ts`, que siguen marcados como referenciales.
+
+## Fase 3: datos estructurados
+
+- `src/components/JsonLd.tsx`: componente reutilizable que serializa con `jsonLd()` (escapa `<`, `>` y `&`, más estricto que el `replace(/</g…)` del plan).
+- Portada: se mejoró el `RealEstateAgent` que ya existía, en vez de agregar otro. Nombre «Cota Clara» (antes «Cota Clara · Patrimonio Inmobiliario»), teléfono en formato internacional, imagen `og.png`, logo `icon.svg`, horario de lunes a viernes de 9:00 a 18:30, regiones más las comunas con propiedades publicadas en `areaServed`, y Facebook e Instagram en `sameAs`. La calle va sin el edificio, como en el plan.
+- `BreadcrumbList` en `PageHero`, armado con las mismas migas que se ven: lo publican las fichas, los servicios, los listados, `/vender-y-tasar`, `/contacto`, las páginas legales y cualquier página nueva que use `PageHero`. La última miga va sin `item`.
+- No se agregaron `aggregateRating`, reseñas ni `FAQPage`.
+- Verificado en el HTML del build: los bloques se parsean como JSON y tienen el `@type` correcto.
+- TODO(dueño): número de oficina para `streetAddress`.
+- TODO(dueño): después del deploy, validar en https://search.google.com/test/rich-results y https://validator.schema.org
