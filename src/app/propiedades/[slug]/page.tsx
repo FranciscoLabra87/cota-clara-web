@@ -17,7 +17,7 @@ import { site, whatsappHref } from '@/data/site';
 import { fechaPublica } from '@/lib/fecha';
 import { formatMetros, formatNumero, formatPrecio, periodoPrecio, totalMensualArriendo } from '@/lib/format';
 import { propiedadPorSlug, propiedadesRelacionadas } from '@/lib/propiedades';
-import { descripcionSeoPropiedad, tituloSeoPropiedad } from '@/lib/seo';
+import { descripcionSeoPropiedad, resumenEnProsa, tituloSeoPropiedad } from '@/lib/seo';
 import { stockPublicoPorSlug } from '@/lib/unidades';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -243,6 +243,8 @@ export default async function PropiedadPage({ params }: Params) {
               <div className="property__block">
                 <h2 className="property__title">Descripción</h2>
                 <div className="property__text">
+                  {/* Los datos de la ficha en prosa, antes del texto del aviso. No agrega nada que la ficha no tenga. */}
+                  <p>{resumenEnProsa(p)}</p>
                   {/* La posición como clave: dos párrafos pueden empezar igual. */}
                   {p.descripcion.map((parrafo, i) => (
                     <p key={i}>{parrafo}</p>

@@ -125,3 +125,14 @@ Todas responden 200 y tienen un solo H1.
 - Enlaces rotos: ninguno. Se recorrieron 38 rutas del build local y 47 del sitio en vivo, siguiendo todos los enlaces internos desde la portada.
 - El sitemap ya no tiene `/retail` ni otras URLs redirigidas.
 - TODO(dueño): títulos sin tildes en la base, que se corrigen desde el panel: «Hermosa Casa / Teniente Serrano / Quilpue», «Hermosa Casa / Sector del Sol / Quilpue», «Departamento / Valparaiso», «Jose Arrieta / Peñalolen» y «Cipres Cordillerano / La Florida». Desde la fase 2 ya no salen en el `<title>`, pero sí en el H1 y en las tarjetas.
+
+## Fase 6: textos de páginas existentes
+
+- `/arriendos`, `/comprar` y `/propiedades-usadas`: texto de 120 a 140 palabras en una sección bajo el listado («Departamentos, casas y oficinas en arriendo», etc.). Va abajo y no arriba para no empujar las propiedades fuera de la primera pantalla. Los párrafos fijos dicen solo lo que el sitio hace (canon, gastos comunes y total mensual en la ficha, pesos o UF, simulador de dividendo en las propiedades en UF) y enlazan a corretaje, tasaciones y administración de arriendos.
+- La frase con las comunas se arma en cada visita con lo publicado («Hoy tenemos 14 propiedades en arriendo publicadas. Las encuentras en …»), ordenadas de más a menos propiedades. Así no queda vieja cuando cambia el inventario. Bloque nuevo `catalog-intro.css`.
+- `/servicios/gestion-patrimonial`: H1 «Administración de arriendos: tu propiedad, bien administrada»; el primer párrafo dice «arriendo administrado» y el resumen de la tarjeta, «Administración de propiedades en arriendo». El nombre «Gestión de Patrimonio» se mantiene.
+- `/servicios/tasaciones`: párrafo con las seis comunas del formulario de tasación, leídas de `site.ts`, y la invitación a consultar por otras comunas.
+- Fichas: primer párrafo de la descripción con los datos de la ficha en prosa (`resumenEnProsa`), por ejemplo «Departamento en arriendo en Macul, de 55 m² útiles, con 2 dormitorios, 2 baños y 1 estacionamiento. Precio: $600.000 al mes.».
+- Reglas de redacción del plan: oraciones de menos de 25 palabras, salvo la lista de comunas cuando hay muchas, y máximo tres oraciones por párrafo.
+- Verificación local: OK en `/arriendos`, `/comprar`, `/propiedades-usadas`, los dos servicios y las fichas. Captura en escritorio y celular sin scroll horizontal.
+- TODO(dueño): revisar el tono de los textos nuevos antes del merge.

@@ -163,10 +163,10 @@ export const servicios: Servicio[] = [
     slug: 'gestion-patrimonial',
     nombre: 'Gestión de Patrimonio',
     icono: 'building',
-    resumen: 'Administramos tus propiedades en arriendo: arrendatarios, cobranza, mantención e informes mensuales.',
-    titular: 'Tu propiedad en arriendo, bien administrada',
+    resumen: 'Administración de propiedades en arriendo: arrendatarios, cobranza, mantención e informes mensuales.',
+    titular: 'Administración de arriendos: tu propiedad, bien administrada',
     bajada:
-      'Nos hacemos cargo del día a día de tus arriendos y te entregamos cada mes un informe claro de ingresos, gastos y rentabilidad.',
+      'Con el arriendo administrado nos hacemos cargo del día a día de tu propiedad: arrendatarios, cobranza y mantenciones. Cada mes recibes un informe claro de ingresos, gastos y rentabilidad.',
     incluye: [
       'Búsqueda y evaluación de arrendatarios',
       'Contratos, garantías e inventario',

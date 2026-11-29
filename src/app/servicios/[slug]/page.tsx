@@ -7,6 +7,7 @@ import { LeadForm } from '@/components/LeadForm';
 import { PageHero } from '@/components/PageHero';
 import { SectionHead } from '@/components/SectionHead';
 import { buscarServicio, servicios } from '@/data/services';
+import { comunas } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 import '@/styles/blocks/owner-services.css';
 
@@ -56,6 +57,11 @@ export default async function ServicioPage({ params }: Params) {
               <h2 className="report__title" id="informe-titulo">Así se lee un informe de tasación</h2>
               <p className="report__lead">El rango se estima a partir de comparables del sector, con ajustes por superficie, estado y características del inmueble.</p>
               <p>El precio sugerido es una recomendación para salir al mercado. El equipo te explica los supuestos del análisis y cómo se llegó a ese precio.</p>
+              {/* Las mismas comunas del formulario de tasación (site.ts). */}
+              <p>
+                Tasamos casas, departamentos y oficinas en {comunas.slice(0, -1).join(', ')} y {comunas[comunas.length - 1]}. Si tu propiedad está en otra comuna,
+                escríbenos y te confirmamos la cobertura.
+              </p>
               <a className="button button--dark" href="#incluye-titulo">Ver alcance y honorarios</a>
             </div>
             <EjemploInformeValor />
