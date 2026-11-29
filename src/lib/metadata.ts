@@ -12,11 +12,11 @@ export function metadatosPagina(titulo: string, descripcion: string, ruta: strin
     openGraph: {
       type: 'website',
       locale: 'es_CL',
-      siteName: `${site.nombre} · ${site.bajada}`,
+      siteName: site.nombre,
       title: titulo,
       description: descripcion,
       url: ruta,
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: `${site.nombre} · ${site.bajada}` }],
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: site.nombre }],
     },
     twitter: {
       card: 'summary_large_image',

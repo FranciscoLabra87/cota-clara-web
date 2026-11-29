@@ -3,8 +3,8 @@ import { segmentos } from '@/data/properties';
 import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
-  segmentos.nuevo.label,
-  'Proyectos inmobiliarios nuevos para invertir o para vivir: departamentos y casas a estrenar.',
+  'Proyectos inmobiliarios nuevos para invertir o vivir',
+  'Proyectos inmobiliarios nuevos para invertir o para vivir: departamentos y casas a estrenar, con tipologías, unidades disponibles y precio desde en UF.',
   segmentos.nuevo.href,
 );
 

@@ -85,3 +85,16 @@ Todas responden 200 y tienen un solo H1.
 - Número de oficina en Av. Manquehue Norte 882 (para `streetAddress` y el Perfil de Empresa en Google).
 - Lema del logo: si se mantiene «Patrimonio Inmobiliario» como bajada visible.
 - Comprobar desde un computador que `http://cotaclara.cl/` redirige a `https://www.cotaclara.cl/`.
+
+## Fase 2: títulos y descripciones
+
+- Títulos y descripciones de la tabla del plan en `/`, `/servicios/tasaciones`, `/servicios/corretaje`, `/servicios/gestion-patrimonial`, `/arriendos`, `/comprar` y `/vender-y-tasar`. Las comunas de `/arriendos` y `/comprar` se cotejaron con las 31 propiedades publicadas el 29-11.
+- La portada dice «Equipo con más de 10 años de experiencia» y no «Más de 10 años de experiencia»: la cifra de `HeroStats` es del equipo, no de la firma.
+- Fuera de la tabla del plan, mismo criterio (búsqueda + lugar, 120 a 160 caracteres, sin datos nuevos): `/servicios/asesoria`, `/retail`, `/proyectos-de-inversion`, `/propiedades` y `/contacto`.
+- Los servicios llevan `seo.titulo` y `seo.descripcion` en `src/data/services.ts`; el nombre visible («Gestión de Patrimonio», etc.) no cambia.
+- Fichas: `src/lib/seo.ts` (con pruebas en `tests/seo.test.ts`) arma «[Tipo] en [operación] en [comuna], [N] dormitorios y [M] m²». Los m² no estaban en el patrón del plan, pero sin ellos había títulos repetidos: dos casas de 4 dormitorios en Ovalle, dos en Quilpué y dos oficinas en Providencia. Con los m², los 31 títulos publicados son únicos. Los proyectos dicen «Departamentos nuevos en venta en [comuna], de 1 a 3 dormitorios», con el rango de sus tipologías.
+- La descripción de la ficha empieza con tipo, comuna y precio, sigue con dormitorios, baños y m², y cierra con el resumen del aviso, en 160 caracteres como máximo.
+- `og:site_name` pasa a «Cota Clara» en todo el sitio. El lema del logo no se tocó.
+- Verificación local (`next start` sobre el build): título, descripción y canónica OK en las 12 páginas fijas. Las fichas con comuna larga llegan a 74 caracteres, que el verificador acepta.
+- TODO(dueño): el resumen de la ficha «Departamental / Macul» termina en «ubicado en Av.» (viene cortado desde la importación). Se corrige desde el panel.
+- TODO(dueño): los honorarios que menciona la descripción de corretaje son los publicados en `services.ts`, que siguen marcados como referenciales.

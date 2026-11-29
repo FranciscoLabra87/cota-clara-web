@@ -5,8 +5,8 @@ import { catalogosPorOperacion } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata: Metadata = metadatosPagina(
-  'Propiedades en venta y arriendo',
-  'Departamentos, casas y oficinas en venta y arriendo en las regiones Metropolitana, de Valparaíso y de Coquimbo.',
+  'Propiedades en venta y arriendo en Santiago y regiones',
+  'Departamentos, casas y oficinas en venta y arriendo en las regiones Metropolitana, de Valparaíso y de Coquimbo. Filtra por comuna, tipo y presupuesto.',
   '/propiedades',
 );
 

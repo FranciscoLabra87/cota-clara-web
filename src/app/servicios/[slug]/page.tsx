@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const s = buscarServicio(slug);
   if (!s) return { title: 'Servicio no encontrado' };
-  return metadatosPagina(s.nombre, s.bajada, `/servicios/${s.slug}`);
+  return metadatosPagina(s.seo.titulo, s.seo.descripcion, `/servicios/${s.slug}`);
 }
 
 export default async function ServicioPage({ params }: Params) {

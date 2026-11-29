@@ -31,19 +31,19 @@ const sourceSans = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: 'Cota Clara · Patrimonio Inmobiliario',
+    default: 'Corredora de propiedades y tasaciones en Santiago · Cota Clara',
     template: '%s · Cota Clara',
   },
   description:
-    'Corretaje, tasaciones, asesoría y gestión de patrimonio inmobiliario en Santiago. Decisiones sobre tu propiedad con precisión técnica y transparencia.',
+    'Corretaje, tasaciones y administración de arriendos en Santiago, Viña del Mar y Quilpué. Equipo con más de 10 años de experiencia. Escríbenos por WhatsApp.',
   openGraph: {
     type: 'website',
     locale: 'es_CL',
-    siteName: 'Cota Clara · Patrimonio Inmobiliario',
+    siteName: 'Cota Clara',
     // Sin esta imagen, Instagram y WhatsApp arman la vista previa con la primera
     // foto del HTML, que es un logo del carrusel de inmobiliarias.
     // Se genera con `node scripts/og-imagen.mjs`.
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Cota Clara · Patrimonio Inmobiliario' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Cota Clara' }],
   },
   twitter: {
     card: 'summary_large_image',

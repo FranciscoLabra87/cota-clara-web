@@ -3,8 +3,8 @@ import { segmentos } from '@/data/properties';
 import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
-  segmentos.usado.label,
-  'Departamentos, casas y oficinas usados en venta y arriendo.',
+  'Propiedades usadas en venta y arriendo',
+  'Departamentos, casas y oficinas usados en venta y arriendo en Santiago, Viña del Mar, Quilpué, Ovalle y otras comunas de tres regiones de Chile.',
   segmentos.usado.href,
 );
 

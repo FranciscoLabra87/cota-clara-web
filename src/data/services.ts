@@ -12,6 +12,8 @@ export type Servicio = {
   honorarios: { concepto: string; detalle: string }[];
   preguntas: { pregunta: string; respuesta: string }[];
   formulario: 'tasacion' | 'contacto';
+  /** Título y descripción para buscadores: el nombre del servicio no dice qué hace ni dónde. */
+  seo: { titulo: string; descripcion: string };
 };
 
 // Los honorarios son referenciales: confirmar antes de publicar.
@@ -60,6 +62,11 @@ export const servicios: Servicio[] = [
       },
     ],
     formulario: 'tasacion',
+    seo: {
+      titulo: 'Venta y arriendo de propiedades en Santiago',
+      descripcion:
+        'Vendemos o arrendamos tu propiedad con un precio basado en evidencia y reporte semanal. Honorarios: 2% + IVA en venta y medio canon + IVA en arriendo.',
+    },
   },
   {
     slug: 'tasaciones',
@@ -103,6 +110,11 @@ export const servicios: Servicio[] = [
       },
     ],
     formulario: 'tasacion',
+    seo: {
+      titulo: 'Tasación de propiedades en Santiago',
+      descripcion:
+        'Tasación comercial de casas, departamentos y oficinas en Las Condes, Providencia, Vitacura, Ñuñoa, La Reina y Lo Barnechea, con comparables reales.',
+    },
   },
   {
     slug: 'asesoria',
@@ -141,6 +153,11 @@ export const servicios: Servicio[] = [
       },
     ],
     formulario: 'contacto',
+    seo: {
+      titulo: 'Asesoría inmobiliaria para comprar, heredar o invertir',
+      descripcion:
+        'Te ayudamos a decidir con datos: evaluar si el precio de una compra es razonable, comparar vender o arrendar, resolver herencias o analizar una inversión.',
+    },
   },
   {
     slug: 'gestion-patrimonial',
@@ -179,6 +196,11 @@ export const servicios: Servicio[] = [
       },
     ],
     formulario: 'contacto',
+    seo: {
+      titulo: 'Administración de arriendos en Santiago',
+      descripcion:
+        'Administramos tu propiedad en arriendo: evaluamos arrendatarios, cobramos y te enviamos cada mes un informe de ingresos, gastos y rentabilidad.',
+    },
   },
 ];
 

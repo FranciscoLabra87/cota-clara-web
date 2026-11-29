@@ -23,11 +23,11 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   ...metadatosPagina(
-    'Cota Clara · Patrimonio Inmobiliario',
-    'Corretaje, tasaciones, asesoría y gestión de patrimonio inmobiliario en Santiago. Decisiones sobre tu propiedad con precisión técnica y transparencia.',
+    'Corredora de propiedades y tasaciones en Santiago · Cota Clara',
+    'Corretaje, tasaciones y administración de arriendos en Santiago, Viña del Mar y Quilpué. Equipo con más de 10 años de experiencia. Escríbenos por WhatsApp.',
     '/',
   ),
-  title: { absolute: 'Cota Clara · Patrimonio Inmobiliario' },
+  title: { absolute: 'Corredora de propiedades y tasaciones en Santiago · Cota Clara' },
 };
 
 const pilares: { icono: IconName; titulo: string; texto: string }[] = [

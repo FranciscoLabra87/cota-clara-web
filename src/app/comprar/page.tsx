@@ -3,9 +3,12 @@ import { catalogosPorOperacion } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 
 const titulo = 'Propiedades en venta';
-const descripcion = 'Explora departamentos, casas y oficinas en venta. Filtra por comuna, tipo y presupuesto.';
 
-export const metadata = metadatosPagina(titulo, descripcion, catalogosPorOperacion.venta);
+export const metadata = metadatosPagina(
+  'Casas y departamentos en venta en Santiago y Viña',
+  'Propiedades en venta en Viña del Mar, Quilpué, Providencia, Peñalolén, La Florida y Ovalle. Filtra por comuna, tipo y presupuesto.',
+  catalogosPorOperacion.venta,
+);
 
 export default function ComprarPage() {
   return (

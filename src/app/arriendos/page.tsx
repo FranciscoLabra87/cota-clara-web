@@ -3,9 +3,12 @@ import { catalogosPorOperacion } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 
 const titulo = 'Propiedades en arriendo';
-const descripcion = 'Encuentra departamentos, casas y oficinas en arriendo. Filtra por comuna, tipo y presupuesto mensual.';
 
-export const metadata = metadatosPagina(titulo, descripcion, catalogosPorOperacion.arriendo);
+export const metadata = metadatosPagina(
+  'Arriendo de departamentos y casas en Santiago',
+  'Departamentos, casas y oficinas en arriendo en La Florida, Ñuñoa, Providencia, Santiago Centro, Viña del Mar y más comunas.',
+  catalogosPorOperacion.arriendo,
+);
 
 export default function ArriendosPage() {
   return (

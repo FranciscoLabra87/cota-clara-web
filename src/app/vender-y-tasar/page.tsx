@@ -5,8 +5,8 @@ import { metadatosPagina } from '@/lib/metadata';
 import '@/styles/blocks/owner-services.css';
 
 export const metadata = metadatosPagina(
-  'Vender y tasar tu propiedad',
-  'Conoce cómo Cota Clara te ayuda a vender tu propiedad o determinar su valor de mercado con un informe de tasación.',
+  'Vende o tasa tu propiedad en Santiago',
+  'Te ayudamos a vender tu propiedad en Santiago o a conocer su valor de mercado con un informe de tasación con comparables reales.',
   '/vender-y-tasar',
 );
 

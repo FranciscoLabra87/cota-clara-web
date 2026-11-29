@@ -6,8 +6,8 @@ import { mapaEmbed, mapaHref, site, whatsappHref } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
-  'Contacto',
-  'Contacta a Cota Clara para buscar, vender, arrendar, tasar o administrar una propiedad.',
+  'Contacto y oficina en Las Condes',
+  'Escríbenos para buscar, vender, arrendar, tasar o administrar una propiedad. Oficina en Av. Manquehue Norte 882, Las Condes, y atención por WhatsApp.',
   '/contacto',
 );
 

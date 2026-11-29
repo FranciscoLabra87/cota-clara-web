@@ -17,6 +17,7 @@ import { site, whatsappHref } from '@/data/site';
 import { fechaPublica } from '@/lib/fecha';
 import { formatMetros, formatNumero, formatPrecio, periodoPrecio, totalMensualArriendo } from '@/lib/format';
 import { propiedadPorSlug, propiedadesRelacionadas } from '@/lib/propiedades';
+import { descripcionSeoPropiedad, tituloSeoPropiedad } from '@/lib/seo';
 import { stockPublicoPorSlug } from '@/lib/unidades';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -32,7 +33,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await cargarPropiedad(slug);
   if (!p) return { title: 'Propiedad no encontrada' };
 
-  const titulo = `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}`;
+  // Tipo, operación, comuna, dormitorios y m²: lo que se busca, no el nombre interno del aviso.
+  const titulo = tituloSeoPropiedad(p);
+  const descripcion = descripcionSeoPropiedad(p);
 
   // La portada es la vista previa al compartir la ficha por WhatsApp o redes.
   // Su URL se arma con el host que recibió la visita y no con site.url: hasta
@@ -46,7 +49,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   return {
     title: titulo,
-    description: p.resumen,
+    description: descripcion,
     // La canónica sí va al dominio propio (metadataBase): es la que deben
     // guardar los buscadores, aunque la ficha se abra desde otra dirección.
     alternates: { canonical: `/propiedades/${p.slug}` },
@@ -55,16 +58,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     openGraph: {
       type: 'website',
       locale: 'es_CL',
-      siteName: 'Cota Clara · Patrimonio Inmobiliario',
+      siteName: site.nombre,
       title: titulo,
-      description: p.resumen,
+      description: descripcion,
       url: `/propiedades/${p.slug}`,
       images: [{ url: vistaPrevia, alt: tituloPropiedad(p) }],
     },
     twitter: {
       card: 'summary_large_image',
       title: titulo,
-      description: p.resumen,
+      description: descripcion,
       images: [vistaPrevia],
     },
   };
