@@ -93,6 +93,11 @@ describe('lo que acepta', () => {
     expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '2024-02-30' })).toMatch(/disponibilidad/i);
     expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '9999-01-01' })).toMatch(/disponibilidad/i);
   });
+
+  it('conserva precios UF con hasta dos decimales, escritos con punto o coma', () => {
+    expect(datosDe({ ...base(), precioValor: '8.17' }).precioValor).toBe(8.17);
+    expect(datosDe({ ...base(), precioValor: '8,17' }).precioValor).toBe(8.17);
+  });
 });
 
 describe('lo que corta', () => {
@@ -121,6 +126,12 @@ describe('lo que rechaza', () => {
     for (const precio of ['0', '-100', 'mucho', '', '9999999999']) {
       expect(errorDe({ ...base(), precioValor: precio })).toMatch(/precio/i);
     }
+  });
+
+  it('limita UF a centésimas y mantiene los precios CLP enteros', () => {
+    expect(errorDe({ ...base(), precioValor: '8.175' })).toMatch(/precio/i);
+    expect(errorDe({ ...base(), precioMoneda: 'CLP', precioValor: '750000.50' })).toMatch(/precio/i);
+    expect(datosDe({ ...base(), precioMoneda: 'CLP', precioValor: '750000' }).precioValor).toBe(750000);
   });
 
   it('exige la fecha como AAAA-MM-DD', () => {

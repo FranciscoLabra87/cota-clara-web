@@ -36,6 +36,7 @@ type FilaBase = {
 };
 
 type Fila = FilaBase & {
+  video_clave: string | null;
   bodegas: number;
   superficie_total: number;
   terreno: number | null;
@@ -59,7 +60,7 @@ const COLUMNAS_BASE = `id, slug, titulo, tipo, operacion, condicion, comuna, sec
   gastos_comunes, etiquetas, destacada, publicada, ilustracion_seed, ilustracion_tono`;
 
 const COLUMNAS = `${COLUMNAS_BASE}, bodegas, superficie_total, terreno, frente, fondo, piso,
-  orientacion, anio, resumen, descripcion, caracteristicas, disponibilidad_confirmada_en, entrega_estimada, estado`;
+  orientacion, anio, resumen, descripcion, caracteristicas, disponibilidad_confirmada_en, entrega_estimada, estado, video_clave`;
 
 // Las columnas JSON las escribe siempre esta capa, pero si alguna quedara
 // malformada vale más una lista vacía que una ficha caída.
@@ -75,6 +76,11 @@ function lista(json: string): string[] {
 // Fuera de /api/ a propósito: a esas rutas se les aplica una CSP con `sandbox`
 // que rompe el visor de imágenes del navegador al abrir la foto directamente.
 export const urlFoto = (clave: string) => `/fotos/${clave}`;
+
+const SLUG_PUBLICO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CLAVE_VIDEO = /^videos-propiedades\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{12}\.mp4$/;
+
+export const urlVideoPropiedad = (slug: string) => `/videos-propiedades/${slug}`;
 
 function datosComunes(f: FilaBase, stock?: ResumenStock): Omit<PropiedadResumen, 'portada'> {
   return {
@@ -107,6 +113,7 @@ function datosComunes(f: FilaBase, stock?: ResumenStock): Omit<PropiedadResumen,
 function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAdmin {
   return {
     ...datosComunes(f, stock),
+    ...(f.video_clave && CLAVE_VIDEO.test(f.video_clave) ? { video: urlVideoPropiedad(f.slug) } : {}),
     id: f.id,
     estado: f.estado,
     bodegas: f.bodegas,
@@ -237,6 +244,22 @@ export async function propiedadPorSlug(slug: string): Promise<Propiedad | null> 
     .first<Fila>();
   if (!fila) return null;
   return (await hidratar([fila]))[0];
+}
+
+/**
+ * Resuelve la clave privada únicamente para una propiedad que sigue publicada.
+ * La ruta de video llama esto en cada petición, así despublicar corta también
+ * el acceso directo a un enlace que alguien haya guardado.
+ */
+export async function videoPublicadoPorSlug(slug: string): Promise<string | null> {
+  if (!SLUG_PUBLICO.test(slug)) return null;
+  const db = await obtenerDB();
+  const fila = await db
+    .prepare(`SELECT video_clave FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA'`)
+    .bind(slug)
+    .first<{ video_clave: string | null }>();
+  const clave = fila?.video_clave?.trim();
+  return clave && CLAVE_VIDEO.test(clave) ? clave : null;
 }
 
 /** La propiedad publicada que alguien consultó desde su ficha, para armar el aviso del lead. Sin fotos. */
