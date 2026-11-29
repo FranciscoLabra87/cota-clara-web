@@ -4,9 +4,11 @@ import Script from 'next/script';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 
-type Props = { turnstileSiteKey: string | null };
+import { rutaFlujoAmbito, type FlujoAmbito } from '@/lib/ambito-flujo';
 
-export function AccesoForm({ turnstileSiteKey }: Props) {
+type Props = { turnstileSiteKey: string | null; flujoAmbito: FlujoAmbito | null };
+
+export function AccesoForm({ turnstileSiteKey, flujoAmbito }: Props) {
   const id = useId();
   const router = useRouter();
   const [estado, setEstado] = useState<'inicial' | 'enviando'>('inicial');
@@ -47,6 +49,10 @@ export function AccesoForm({ turnstileSiteKey }: Props) {
         return;
       }
 
+      if (flujoAmbito) {
+        window.location.replace(rutaFlujoAmbito(cuerpo.debe_cambiar_clave ? '/panel/clave' : '/acceso/ambito/continuar', flujoAmbito));
+        return;
+      }
       router.replace(cuerpo.debe_cambiar_clave ? '/panel/clave' : '/panel');
       router.refresh();
     } catch {

@@ -84,3 +84,11 @@ El Worker redirige con 308 el dominio público a `https://www.cotaclara.cl`, con
 Las fotografías de R2 usan tamaños adaptados y AVIF/WebP con el binding `IMAGES`. El Worker atiende esas optimizaciones desde R2 porque las rutas `/fotos/…` no son assets estáticos. Si el optimizador no está disponible se entrega el original con caché breve, sin ocultar la fotografía. Las imágenes originales y los documentos privados no se modifican.
 
 Los secretos de Resend, SMTP y Turnstile permanecen en el servidor. `.env.example` sólo contiene nombres y ejemplos; los archivos `.env*` y `.dev.vars*` locales se excluyen de Git. El identificador de GA4 no reemplaza las credenciales de correo ni verifica la entrega real de mensajes.
+
+## Acceso corporativo de Ámbito
+
+Ámbito autentica con la cuenta corporativa de Cota Clara. El acceso usa el RUT, la contraseña y las políticas vigentes de ese sitio. La sesión de Ámbito se revoca cuando termina la sesión de Cota Clara que la inició. Salir de Ámbito cierra solamente su sesión.
+
+Para habilitar la integración, aplica la migración `db/migrations/20261128_acceso_ambito.sql` a la D1 de Cota Clara y configura `AMBITO_CALLBACK_URL` con la URL exacta de retorno de Ámbito. El Worker de Ámbito se conecta a `AmbitoIdentity` en la misma cuenta de Cloudflare. Cota Clara conserva el binding de la base de datos.
+
+En local, usa la base inicializada con `npm run db:local-schema` y define `AMBITO_CALLBACK_URL` al ejecutar Wrangler. Los pasos para levantar ambos Workers están en el [repositorio de Ámbito](https://github.com/FranciscoLabra87/ambito-web).
