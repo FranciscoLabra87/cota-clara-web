@@ -8,50 +8,37 @@ import { formatNumero } from '@/lib/format';
 type Props = { tipologias: TipologiaConStock[]; unidades: Unidad[] };
 
 export function TablaTipologias({ tipologias, unidades }: Props) {
-  const conStock = tipologias.filter((t) => t.total > 0);
-  if (!conStock.length && !unidades.length) {
-    return <p className="property__text">Por ahora no quedan unidades disponibles en este proyecto.</p>;
-  }
-
   return (
     <>
-      {conStock.length ? (
-        <div className="stock__envoltorio">
-          <table className="stock__tabla">
-            <caption className="visually-hidden">Tipologías del proyecto</caption>
-            <thead>
-              <tr>
-                <th scope="col">Tipología</th>
-                <th scope="col">Dormitorios</th>
-                <th scope="col">Baños</th>
-                <th scope="col">Superficie útil</th>
-                <th scope="col">Disponibles</th>
-                <th scope="col">Desde</th>
-              </tr>
-            </thead>
-            <tbody>
-              {conStock.map((t) => (
-                <tr key={t.id}>
-                  <th scope="row">{t.codigo}</th>
-                  <td>{t.dormitorios || '—'}</td>
-                  <td>{t.banos || '—'}</td>
-                  <td>
-                    {t.superficieUtil ? `${formatNumero(t.superficieUtil, 2)} m²` : '—'}
-                    {t.superficieTerraza ? (
-                      <span className="stock__detalle"> + {formatNumero(t.superficieTerraza, 2)} m² de terraza</span>
-                    ) : null}
-                  </td>
-                  <td>{t.disponibles}</td>
-                  <td>{t.desdeUF ? `UF ${formatNumero(t.desdeUF)}` : 'Sin stock'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {tipologias.length ? (
+        <ul className="stock__tipologias" aria-label="Tipologías del proyecto">
+          {tipologias.map((t) => (
+            <li key={t.id} className="stock__tipologia">
+              <h3 className="stock__tipo-titulo">{t.codigo}</h3>
+              <dl className="stock__medidas">
+                {t.dormitorios ? <div><dt>Dormitorios</dt><dd>{t.dormitorios}</dd></div> : null}
+                {t.banos ? <div><dt>Baños</dt><dd>{t.banos}</dd></div> : null}
+                {t.superficieUtil ? <div><dt>Superficie útil</dt><dd>{formatNumero(t.superficieUtil, 2)} m²</dd></div> : null}
+                {t.superficieTerraza ? <div><dt>Terraza</dt><dd>{formatNumero(t.superficieTerraza, 2)} m²</dd></div> : null}
+              </dl>
+              <div className="stock__tipo-oferta">
+                <p className="stock__tipo-precio">{t.desdeUF != null ? `Desde UF ${formatNumero(t.desdeUF)}` : 'Precio por confirmar'}</p>
+                <p className="stock__detalle">
+                  {t.disponibles ? `${formatNumero(t.disponibles)} ${t.disponibles === 1 ? 'unidad publicada como disponible' : 'unidades publicadas como disponibles'}` : 'Sin unidades disponibles publicadas'}
+                </p>
+              </div>
+              {t.disponibles > 0 ? (
+                <a className="button button--outline button--sm stock__cotizar" href={`#solicitar-tipologia=${encodeURIComponent(t.codigo)}`} aria-label={`Cotizar esta tipología: ${t.codigo}`}>
+                  Cotizar esta tipología
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {unidades.length ? (
-        <div className="stock__envoltorio">
+        <div className="stock__envoltorio" role="region" aria-label="Detalle de unidades publicadas" tabIndex={0}>
           <table className="stock__tabla">
             <caption className="stock__caption">Unidades publicadas</caption>
             <thead>

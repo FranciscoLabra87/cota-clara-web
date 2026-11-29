@@ -27,14 +27,14 @@ export const mapaHref = `https://www.google.com/maps/search/?api=1&query=${encod
 /** El mapa embebido de /contacto. Su origen va en frame-src de la CSP (next.config.ts). */
 export const mapaEmbed = `https://www.google.com/maps?q=${encodeURIComponent(direccionMapa)}&z=16&output=embed`;
 
+export const catalogosPorOperacion = { arriendo: '/arriendos', venta: '/comprar' } as const;
+
 export const navegacion = [
-  { href: '/propiedades?operacion=arriendo', label: 'Arriendos' },
-  { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
-  { href: '/retail', label: 'Retail' },
-  { href: '/servicios/corretaje', label: 'Vender' },
-  { href: '/servicios/tasaciones', label: 'Tasaciones' },
-  { href: '/servicios/asesoria', label: 'Asesoría' },
-  { href: '/servicios/gestion-patrimonial', label: 'Gestión patrimonial' },
+  { href: catalogosPorOperacion.arriendo, label: 'Arriendos' },
+  { href: catalogosPorOperacion.venta, label: 'Comprar' },
+  { href: '/proyectos-de-inversion', label: 'Proyectos nuevos' },
+  { href: '/vender-y-tasar', label: 'Vender y tasar' },
+  { href: '/contacto', label: 'Contacto' },
 ];
 
 export const comunas = ['Providencia', 'Las Condes', 'Vitacura', 'Ñuñoa', 'La Reina', 'Lo Barnechea'];

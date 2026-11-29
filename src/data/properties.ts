@@ -41,6 +41,8 @@ export type Propiedad = {
   caracteristicas: string[];
   destacada: boolean;
   publicada: string;
+  disponibilidadConfirmadaEn?: string;
+  entregaEstimada?: string;
   /** Semilla y tono de la ilustración de reemplazo mientras no haya fotos reales. */
   ilustracion: { seed: number; tono: 'dia' | 'atardecer' };
   /** Fotos servidas desde R2 en /fotos/. Si existen, reemplazan a las ilustraciones. */
@@ -48,6 +50,13 @@ export type Propiedad = {
   /** Resumen del stock, solo en los proyectos (condicion 'nuevo') que tienen unidades cargadas. */
   stock?: ResumenStock;
 };
+
+/** Datos públicos que comparten las tarjetas, los filtros y el mapa. */
+export type PropiedadResumen = Pick<Propiedad,
+  'slug' | 'titulo' | 'tipo' | 'operacion' | 'condicion' | 'comuna' | 'sector' | 'latitud' | 'longitud' |
+  'precio' | 'dormitorios' | 'banos' | 'estacionamientos' | 'superficieUtil' | 'gastosComunes' | 'etiquetas' |
+  'destacada' | 'publicada' | 'ilustracion' | 'stock'
+> & { portada?: string };
 
 /** En qué está cada unidad de un proyecto. Solo 'disponible' y 'reservada' se muestran en el sitio. */
 export type EstadoUnidad = 'disponible' | 'reservada' | 'vendida' | 'bloqueada';
@@ -122,19 +131,21 @@ export const tipos: { value: TipoPropiedad; label: string }[] = [
  * en `motivo`: el aviso, el panel y el CRM lo muestran sin traducir. Las
  * solicitudes de la ficha tienen variante `visita` por historia de la base.
  */
-export const motivosFicha = ['Pedir información', 'Agendar una reunión'] as const;
-export const MOTIVO_REUNION = motivosFicha[1];
+export const MOTIVO_VISITA = 'Solicitar visita';
+export const MOTIVO_COTIZACION = 'Cotizar una tipología';
+export const MOTIVO_REUNION = 'Agendar una reunión';
+export const motivosFicha = ['Pedir información', MOTIVO_VISITA] as const;
 
 /** Los dos segmentos del inventario, cada uno con su página pública. */
 export const segmentos: Record<Condicion, { label: string; corto: string; href: string; lead: string }> = {
   nuevo: {
-    label: 'Proyectos de inversión',
+    label: 'Proyectos nuevos',
     corto: 'Nuevo',
     href: '/proyectos-de-inversion',
     lead: 'Proyectos nuevos para invertir o para vivir: departamentos y casas a estrenar.',
   },
   usado: {
-    label: 'Retail',
+    label: 'Propiedades usadas',
     corto: 'Usado',
     href: '/retail',
     lead: 'Propiedades usadas en venta y arriendo.',
@@ -145,7 +156,7 @@ export const nombreTipo =(tipo: TipoPropiedad) => tipos.find((t) => t.value === 
 
 export const tituloPropiedad = (p: Pick<Propiedad, 'titulo' | 'tipo' | 'comuna'>) => p.titulo?.trim() || `${nombreTipo(p.tipo)} · ${p.comuna}`;
 
-export const comunasDisponibles = (propiedades: Propiedad[]) =>
+export const comunasDisponibles = (propiedades: readonly Pick<Propiedad, 'comuna'>[]) =>
   [...new Set(propiedades.map((p) => p.comuna.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es-CL'));
 
 // El inventario vive en D1, no acá: ver src/lib/propiedades.ts. Este archivo

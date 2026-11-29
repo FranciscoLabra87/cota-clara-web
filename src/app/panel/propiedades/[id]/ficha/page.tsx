@@ -6,6 +6,7 @@ import { propiedadPorId } from '@/lib/propiedades';
 import { fichaDe } from '@/lib/ficha-tecnica';
 import { idDeRuta } from '@/lib/panel-api';
 import { tituloPropiedad } from '@/data/properties';
+import '@/styles/blocks/ficha-tecnica.css';
 
 export const dynamic = 'force-dynamic';
 

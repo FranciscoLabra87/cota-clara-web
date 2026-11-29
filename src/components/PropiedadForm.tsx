@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { tipos } from '@/data/properties';
+import { hoyEnChile } from '@/lib/fecha';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 import { lineas, parrafos } from '@/lib/texto';
 
@@ -14,14 +15,13 @@ type Props = {
   comunas: string[];
 };
 
-const hoy = () => new Date().toISOString().slice(0, 10);
-
 export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
   const id = useId();
   const router = useRouter();
   const editando = !!propiedad;
 
   const [estado, setEstado] = useState<'inicial' | 'guardando'>('inicial');
+  const [condicion, setCondicion] = useState(propiedad?.condicion ?? 'usado');
   const [alerta, setAlerta] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [listaFotos, setListaFotos] = useState<Foto[]>(fotos);
@@ -62,6 +62,8 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
       caracteristicas: lineas(String(datos.get('caracteristicas') ?? '')),
       destacada: datos.get('destacada') === 'on',
       publicada: datos.get('publicada'),
+      disponibilidadConfirmadaEn: datos.get('disponibilidadConfirmadaEn'),
+      entregaEstimada: datos.get('entregaEstimada'),
       estado: datos.get('estado'),
       ilustracionSeed: datos.get('ilustracionSeed'),
       ilustracionTono: datos.get('ilustracionTono'),
@@ -219,7 +221,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
               <label className="field__label" htmlFor={`${id}-condicion`}>
                 Segmento
               </label>
-              <select className="field__control field__control--select" defaultValue={propiedad?.condicion ?? 'usado'} {...campo('condicion')}>
+              <select className="field__control field__control--select" value={condicion} onChange={(e) => setCondicion(e.target.value === 'nuevo' ? 'nuevo' : 'usado')} {...campo('condicion')}>
                 <option value="nuevo">Proyecto de inversión (nuevo)</option>
                 <option value="usado">Retail (usado)</option>
               </select>
@@ -384,10 +386,26 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
           <div className="panel__rejilla">
             <div className="field">
               <label className="field__label" htmlFor={`${id}-publicada`}>
-                Fecha
+                Fecha de publicación
               </label>
-              <input className="field__control" type="date" defaultValue={propiedad?.publicada ?? hoy()} required {...campo('publicada')} />
+              <input className="field__control" type="date" defaultValue={propiedad?.publicada ?? hoyEnChile()} required {...campo('publicada')} />
             </div>
+            <div className="field">
+              <label className="field__label" htmlFor={`${id}-disponibilidadConfirmadaEn`}>
+                Fecha de revisión de disponibilidad <span className="field__optional">(opcional)</span>
+              </label>
+              <input className="field__control" type="date" max={hoyEnChile()} defaultValue={propiedad?.disponibilidadConfirmadaEn ?? ''} {...campo('disponibilidadConfirmadaEn')} />
+              <span className="field__hint">Registra la fecha después de verificar la disponibilidad con el propietario o la inmobiliaria.</span>
+            </div>
+            {condicion === 'nuevo' ? (
+              <div className="field">
+                <label className="field__label" htmlFor={`${id}-entregaEstimada`}>
+                  Entrega estimada <span className="field__optional">(opcional)</span>
+                </label>
+                <input className="field__control" maxLength={100} defaultValue={propiedad?.entregaEstimada ?? ''} {...campo('entregaEstimada')} />
+                <span className="field__hint">Usa el plazo informado por la inmobiliaria, por ejemplo «Segundo semestre de 2027».</span>
+              </div>
+            ) : null}
             <div className="field">
               <label className="field__label" htmlFor={`${id}-estado`}>
                 Estado

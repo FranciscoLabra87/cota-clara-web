@@ -1,31 +1,23 @@
-import { Suspense } from 'react';
+import { connection } from 'next/server';
+import type { Condicion, Operacion } from '@/data/properties';
+import { resumenesPublicados } from '@/lib/propiedades';
 import { PageHero } from './PageHero';
 import { PropertyExplorer } from './PropertyExplorer';
-import type { Propiedad } from '@/data/properties';
 
-// El explorador corre en el navegador y recibe la lista completa. La tarjeta
-// muestra solo la portada y los datos cortos: mandar además la descripción,
-// las características y la galería entera de cada propiedad engordaba la
-// página con texto y direcciones de fotos que nadie llegaba a ver acá.
-const paraListado = (p: Propiedad): Propiedad => ({
-  ...p,
-  descripcion: [],
-  caracteristicas: [],
-  ...(p.imagenes?.length ? { imagenes: p.imagenes.slice(0, 1) } : {}),
-});
-
-type Props = { title: string; lead: string; propiedades: Propiedad[]; miga?: string };
+type Props = { title: string; lead: string; miga?: string; operacion?: Operacion; condicion?: Condicion };
 
 /** El listado con filtros: lo comparten /propiedades y las páginas de cada segmento. */
-export function ListadoPropiedades({ title, lead, propiedades, miga = title }: Props) {
+export async function ListadoPropiedades({ title, lead, miga = title, operacion, condicion }: Props) {
+  // El inventario vendido o publicado en el panel cambia entre peticiones.
+  await connection();
+  const propiedades = await resumenesPublicados({ operacion, condicion });
+
   return (
     <>
-      <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: miga }]} title={title} lead={lead} />
-      <section className="section section--tint section--after-hero">
+      <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: miga }]} title={title} lead={lead} variant="catalog" />
+      <section className="section section--tint section--catalog">
         <div className="container">
-          <Suspense fallback={<p className="explorer__count">Cargando propiedades…</p>}>
-            <PropertyExplorer propiedades={propiedades.map(paraListado)} />
-          </Suspense>
+          <PropertyExplorer propiedades={propiedades} operacionFija={operacion} />
         </div>
       </section>
     </>

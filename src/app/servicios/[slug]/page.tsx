@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { EjemploInformeValor } from '@/components/EjemploInformeValor';
 import { Icon } from '@/components/Icon';
 import { LeadForm } from '@/components/LeadForm';
 import { PageHero } from '@/components/PageHero';
 import { SectionHead } from '@/components/SectionHead';
 import { buscarServicio, servicios } from '@/data/services';
 import { metadatosPagina } from '@/lib/metadata';
+import '@/styles/blocks/owner-services.css';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -26,22 +28,49 @@ export default async function ServicioPage({ params }: Params) {
   const s = buscarServicio(slug);
   if (!s) notFound();
   const otros = servicios.filter((o) => o.slug !== s.slug);
+  const esCorretaje = s.slug === 'corretaje';
+  const esTasacion = s.slug === 'tasaciones';
+  const paraPropietarios = esCorretaje || esTasacion;
+  const accion = esCorretaje ? 'Quiero vender' : esTasacion ? 'Solicitar tasación' : 'Enviar consulta';
 
   return (
-    <>
-      <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: s.nombre }]} title={s.titular} lead={s.bajada}>
+    <div className={paraPropietarios ? 'owner-service' : undefined}>
+      <PageHero
+        migas={[{ href: '/', label: 'Inicio' }, ...(paraPropietarios ? [{ href: '/vender-y-tasar', label: 'Vender y tasar' }] : []), { label: s.nombre }]}
+        title={esTasacion ? 'Conoce el valor de mercado de tu propiedad' : s.titular}
+        lead={esTasacion ? 'Recibe un rango de valor respaldado por comparables y un precio recomendado para publicar.' : s.bajada}
+      >
         <div className="page-hero__actions">
           <a className="button button--primary" href="#solicitud">
-            {s.formulario === 'tasacion' ? 'Solicitar tasación' : 'Conversemos'}
+            {accion}
             <Icon name="arrow" className="button__icon" />
           </a>
+          {esTasacion ? <a className="button button--outline-light" href="#informe-titulo">Ver informe de ejemplo</a> : null}
         </div>
       </PageHero>
 
-      <section className="section section--after-hero" aria-labelledby="incluye-titulo">
+      {esTasacion ? (
+        <section className="section section--after-hero section--tint owner-service__report" aria-labelledby="informe-titulo">
+          <div className="container report">
+            <div className="report__copy">
+              <h2 className="report__title" id="informe-titulo">Así se lee un informe de tasación</h2>
+              <p className="report__lead">El rango se estima a partir de comparables del sector, con ajustes por superficie, estado y características del inmueble.</p>
+              <p>El precio sugerido es una recomendación para salir al mercado. El equipo te explica los supuestos del análisis y cómo se llegó a ese precio.</p>
+              <a className="button button--dark" href="#incluye-titulo">Ver alcance y honorarios</a>
+            </div>
+            <EjemploInformeValor />
+          </div>
+        </section>
+      ) : null}
+
+      <section className={esTasacion ? 'section' : 'section section--after-hero'} aria-labelledby="incluye-titulo">
         <div className="container split">
           <div className="split__main">
-            <SectionHead id="incluye-titulo" eyebrow={s.nombre} title="Qué incluye" />
+            <SectionHead
+              id="incluye-titulo"
+              eyebrow={paraPropietarios ? undefined : s.nombre}
+              title={esTasacion ? 'Qué incluye la tasación' : esCorretaje ? 'Qué incluye el corretaje' : 'Qué incluye'}
+            />
             <ul className="checklist checklist--grid">
               {s.incluye.map((item) => (
                 <li key={item} className="checklist__item">
@@ -53,7 +82,7 @@ export default async function ServicioPage({ params }: Params) {
           </div>
           <div className="split__aside">
             <div className="fees" id="honorarios">
-              <p className="fees__title">Qué cobramos y por qué</p>
+              <h3 className="fees__title">Qué cobramos y por qué</h3>
               <dl className="fees__list">
                 {s.honorarios.map((h) => (
                   <div key={h.concepto} className="fees__item">
@@ -83,7 +112,7 @@ export default async function ServicioPage({ params }: Params) {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="solicitud-titulo" id="solicitud">
+      <section className="section" aria-labelledby="solicitud-titulo" id={paraPropietarios ? undefined : 'solicitud'}>
         <div className="container split split--center">
           <div className="split__main">
             <SectionHead id="solicitud-titulo" eyebrow="Preguntas frecuentes" title="Antes de empezar" />
@@ -99,12 +128,14 @@ export default async function ServicioPage({ params }: Params) {
               ))}
             </div>
           </div>
-          <div className="split__aside">
+          <div className="split__aside" id={paraPropietarios ? 'solicitud' : undefined}>
             <LeadForm
               variante={s.formulario}
-              titulo={s.formulario === 'tasacion' ? 'Solicita tu tasación' : `Conversemos sobre ${s.nombre.toLowerCase()}`}
-              bajada="Sin compromiso. Respondemos en un día hábil."
-              boton={s.formulario === 'tasacion' ? 'Solicitar tasación' : 'Enviar consulta'}
+              titulo={esCorretaje ? 'Cuéntanos qué propiedad quieres vender' : esTasacion ? 'Solicita tu tasación' : `Conversemos sobre ${s.nombre.toLowerCase()}`}
+              bajada={paraPropietarios ? 'Te contactaremos para confirmar el alcance del servicio en tu comuna.' : 'Te contactaremos para revisar tu solicitud.'}
+              boton={esCorretaje ? 'Enviar solicitud de venta' : accion}
+              motivoTasacion={esCorretaje ? 'Vender' : undefined}
+              captacion={esCorretaje}
             />
           </div>
         </div>
@@ -131,6 +162,6 @@ export default async function ServicioPage({ params }: Params) {
           </ul>
         </div>
       </section>
-    </>
+    </div>
   );
 }

@@ -19,8 +19,8 @@ export type GalleryItem =
       etiqueta?: string;
     };
 
-function Media({ item, className, sizes }: { item: GalleryItem; className: string; sizes: string }) {
-  if (item.kind === 'foto') return <Image src={item.src} alt={item.alt ?? item.label} fill sizes={sizes} className={className} />;
+function Media({ item, className, sizes, eager = false }: { item: GalleryItem; className: string; sizes: string; eager?: boolean }) {
+  if (item.kind === 'foto') return <Image src={item.src} alt={item.alt ?? item.label} fill sizes={sizes} className={className} loading={eager ? 'eager' : undefined} />;
   const { kind, label, ...props } = item;
   void kind;
   return <Illustration {...props} label={label} className={className} />;
@@ -50,7 +50,7 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
   return (
     <div className="gallery">
       <div className="gallery__stage">
-        <Media item={item} className="gallery__media" sizes="(max-width: 900px) 100vw, 66vw" />
+        <Media item={item} className="gallery__media" sizes="(max-width: 900px) 100vw, (max-width: 1320px) 65vw, 850px" eager={actual === 0} />
         <button type="button" className="gallery__nav gallery__nav--prev" onClick={() => ir(-1)} aria-label="Imagen anterior">
           <Icon name="chevronLeft" />
         </button>

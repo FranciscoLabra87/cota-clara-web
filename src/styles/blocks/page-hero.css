@@ -85,13 +85,65 @@
   text-decoration: underline;
 }
 
-.property-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-8);
+.page-hero--catalog {
+  padding-top: calc(var(--header-h) + clamp(1.25rem, 3vw, 2.75rem));
+  padding-bottom: clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.page-hero--catalog .page-hero__inner {
+  gap: var(--space-3);
+}
+
+.page-hero--catalog .page-hero__lead {
+  font-size: var(--fs-base);
+  line-height: 1.45;
+}
+
+.page-hero--property {
+  padding: calc(var(--header-h) + clamp(1rem, 2.4vw, 2rem)) 0 clamp(1rem, 2.4vw, 1.75rem);
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-blanco);
+  color: var(--color-texto);
+}
+
+.page-hero--property .page-hero__inner {
+  gap: var(--space-3);
+}
+
+.page-hero--property .page-hero__title {
+  max-width: 43ch;
+  font-size: var(--fs-2xl);
+  line-height: 1.12;
+  color: var(--color-petroleo);
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+}
+
+.page-hero--property .page-hero__inner > nav {
   width: 100%;
+}
+
+.page-hero--property .breadcrumb {
+  flex-wrap: nowrap;
+  color: var(--color-texto-suave);
+}
+
+.page-hero--property .breadcrumb__item:last-child {
+  min-width: 0;
+}
+
+.page-hero--property .breadcrumb__item + .breadcrumb__item::before {
+  color: var(--color-borde-control);
+}
+
+.page-hero--property .breadcrumb__link {
+  color: var(--color-petroleo);
+}
+
+.page-hero--property .breadcrumb__item [aria-current='page'] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .property-head__meta {
@@ -105,59 +157,117 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: rgb(255 255 255 / 0.85);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--color-texto-suave);
 }
 
 .property-head__location .icon {
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
-  color: var(--color-terracota-claro);
+  color: var(--color-terracota-600);
+}
+
+.property-head__tag {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--color-texto-suave);
 }
 
 .property-head__cierre {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  flex: 0 0 var(--property-aside-width);
   gap: var(--space-4);
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-petroleo);
+  border-radius: var(--radius-md);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
 }
 
 .property-head__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
+}
+
+.property-head__acciones .button {
+  flex: 1 1 auto;
+  padding-inline: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.property-head__unidades {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-block: calc(-1 * var(--space-2));
 }
 
 .property-head__price {
   font-family: var(--ff-display);
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  font-size: var(--fs-2xl);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.01em;
-  color: var(--color-blanco);
+  color: var(--color-petroleo);
 }
 
 .property-head__period {
   font-size: 1rem;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.75);
+  color: var(--color-texto-suave);
 }
 
 .property-head__costs {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  font-size: 0.9375rem;
-  color: rgb(255 255 255 / 0.84);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--color-texto-suave);
 }
 
 .property-head__total {
   font-weight: 600;
-  color: var(--color-blanco);
+  color: var(--color-petroleo);
+}
+
+.property-head__vigencia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-borde);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+
+.property-head__disponibilidad {
+  font-weight: 600;
+  color: var(--color-petroleo);
 }
 
 /* "Desde" del precio de un proyecto: la unidad disponible más barata. */
 .property-head__desde {
+  display: block;
   font-family: var(--ff-body);
   font-size: 1rem;
   font-weight: 600;
-  color: rgb(255 255 255 / 0.75);
+  line-height: 1.35;
+  color: var(--color-texto-suave);
+}
+
+@media (max-width: 900px) {
+  .property-head__cierre {
+    flex: 0 1 auto;
+    width: 100%;
+  }
 }

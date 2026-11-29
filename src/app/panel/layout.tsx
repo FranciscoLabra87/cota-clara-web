@@ -5,6 +5,13 @@ import { esAdmin } from '@/lib/auth';
 import { modulosGestion } from '@/lib/gestion/acceso';
 import { exigirSesionBasica } from '@/lib/guardias';
 import { solicitudesSinResponder } from '@/lib/solicitudes';
+import '@/styles/blocks/panel.css';
+import '@/styles/blocks/unidades.css';
+import '@/styles/blocks/capacidad.css';
+import '@/styles/blocks/drive.css';
+import '@/styles/blocks/crm.css';
+import '@/styles/blocks/tareas.css';
+import '@/styles/blocks/ficha-comercial.css';
 
 export const dynamic = 'force-dynamic';
 

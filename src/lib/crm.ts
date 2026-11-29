@@ -1,12 +1,18 @@
 import type { Sesion } from './auth';
 import type { Etapa, TipoActividad, TipoManual } from './crm-etapas';
 import { obtenerDB } from './db';
-import { MOTIVO_REUNION } from '@/data/properties';
+import { MOTIVO_COTIZACION, MOTIVO_REUNION, MOTIVO_VISITA } from '@/data/properties';
 import type { Lead } from './leads';
 
 // CRM del panel: los interesados de cada propiedad, la etapa en que va cada
 // uno (las columnas del kanban) y su historial de llamadas, visitas físicas,
 // mensajes y notas. Es interno: el sitio público nunca lee estas tablas.
+
+const MOTIVOS_NOTA = new Map([
+  [MOTIVO_REUNION, 'Pidió una reunión desde el sitio.'],
+  [MOTIVO_VISITA, 'Pidió una visita desde el sitio.'],
+  [MOTIVO_COTIZACION, 'Pidió una cotización desde el sitio.'],
+]);
 
 export {
   ETAPAS,
@@ -323,7 +329,7 @@ export async function interesadoDesdeSolicitud(solicitudId: number, lead: Lead):
     .first<{ id: number }>();
   if (!fila) return null;
 
-  const partes = [lead.motivo === MOTIVO_REUNION ? 'Pidió una reunión desde el sitio.' : 'Pidió información desde el sitio.'];
+  const partes = [MOTIVOS_NOTA.get(lead.motivo) ?? 'Pidió información desde el sitio.'];
   if (lead.fecha) partes.push(`Fecha preferida: ${lead.fecha}.`);
   if (lead.mensaje) partes.push(lead.mensaje);
   await db

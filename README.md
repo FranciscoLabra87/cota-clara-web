@@ -7,20 +7,23 @@ Next.js 16 (App Router) + TypeScript, Cloudflare D1 para el inventario y R2 para
 ## Cómo correrlo
 
 ```bash
-npm install
-npm run dev      # http://localhost:3000
-npm run build && npm start   # producción
+npm ci
+npm run dev                    # http://localhost:3000
+npm run build                  # compila y empaqueta el Worker
+npx opennextjs-cloudflare preview  # prueba local del Worker compilado
 ```
 
-Requiere Node 20.9 o superior.
+Usa Node.js 24, la misma versión principal que utiliza CI.
 
 ## Páginas
 
 | Ruta | Contenido |
 | --- | --- |
-| `/` | Portada: buscador, servicios, propiedades destacadas, informe de valor, tasación, proceso, comunas, preguntas y contacto |
-| `/propiedades` | Listado con filtros (operación, tipo, comuna, dormitorios, precio y orden), sincronizados con la URL |
-| `/propiedades/[slug]` | Ficha: galería con visor, características, ubicación, simulador de dividendo para ventas en UF y formulario de visita |
+| `/` | Portada: búsqueda por operación y comuna, acceso a tasación y propiedades destacadas |
+| `/arriendos` y `/comprar` | Catálogos por operación, con filtros persistentes y solicitud de búsqueda si no hay resultados |
+| `/propiedades`, `/proyectos-de-inversion` y `/retail` | Catálogo general, proyectos nuevos y propiedades usadas. Los antiguos enlaces con `operacion` en `/propiedades` redirigen preservando los filtros |
+| `/propiedades/[slug]` | Ficha con galería, gastos de arriendo cuando se conocen, vigencia, ubicación referencial, solicitud de visita y cotización por tipología de proyecto |
+| `/vender-y-tasar` | Acceso a corretaje para propietarios y tasaciones con ejemplo de informe |
 | `/servicios/[slug]` | Corretaje, tasaciones, asesoría y gestión patrimonial |
 | `/contacto` | Formulario, canales y privacidad |
 
@@ -31,12 +34,16 @@ src/
   app/            páginas, layout, API de contacto, sitemap y robots
   components/     componentes React (Header, PropertyCard, Gallery, LeadForm…)
   data/           contenido de marca, tipos y servicios
-  lib/            consultas a D1, fotos R2, formato de precios y filtros
+  lib/            consultas a D1, recepción de solicitudes, fotos R2, precios y filtros
   styles/
     tokens.css    colores, tipografías y espacios de la guía de identidad
     base.css      reset y utilidades mínimas
     blocks/       un archivo por bloque BEM
 ```
+
+El catálogo y la portada leen resúmenes de propiedades publicadas con una foto por tarjeta. Las fichas leen su galería completa, y la lectura se comparte con sus metadatos durante la misma petición. El panel usa las consultas de administración.
+
+La ruta de contacto valida y convierte la petición HTTP. `src/lib/recibir-solicitud.ts` coordina la escritura en D1, el registro en CRM y los avisos por correo.
 
 ## BEM
 
@@ -57,6 +64,8 @@ El 12 de noviembre de 2026 se capturaron 20 avisos públicos de [Corredora Palma
 Para una base nueva, ejecuta `npm run db:local-schema` o `npm run db:schema`. En una base anterior, aplica una vez `db/migrations/20261112_titulo.sql`. Después de subir las fotos al bucket R2 `cota-clara-fotos` con las claves del manifiesto, ejecuta `npm run db:local-seed` o `npm run db:seed`. La importación elimina los ocho avisos ficticios iniciales, es repetible y conserva los cambios posteriores de las fichas importadas.
 
 Las direcciones del origen están truncadas; se publica la comuna sin inventar un sector. El aviso 202039 mezcla Valparaíso en el título y descripción con Concón en el texto de dirección. El proyecto 201760 ofrece varias tipologías y no tiene un programa único; los campos ausentes quedan sin mostrar. Verifica la vigencia y disponibilidad de cada aviso antes de operar con clientes.
+
+Para una base D1 existente, aplica `db/migrations/20261127_disponibilidad_comercial.sql` antes de publicar esta versión. La migración agrega la fecha de revisión de disponibilidad y la entrega estimada del proyecto. El panel permite ingresarlas cuando el equipo confirma los datos. Una base nueva ya incluye ambos campos en `db/schema.sql`.
 
 Antes de usar el sitio para captar solicitudes, revisa el contacto y los honorarios en `src/data/site.ts` y `src/data/services.ts`, configura los secretos `RESEND_API_KEY` y `LEADS_FROM` para el envío de formularios y activa el dominio final. El valor actual de `site.url` apunta a `www.cotaclara.cl`.
 

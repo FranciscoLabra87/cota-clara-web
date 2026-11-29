@@ -1,7 +1,8 @@
 /* Bloques: site-footer, wa-float */
 .site-footer {
   padding: clamp(3.5rem, 7vw, 5.5rem) 0 var(--space-8);
-  background: var(--color-petroleo-900);
+  border-top: 3px solid var(--color-terracota);
+  background: var(--color-petroleo);
   font-size: 0.9375rem;
   color: rgb(255 255 255 / 0.74);
 }
@@ -121,8 +122,9 @@
   gap: 0.6rem;
   height: 56px;
   padding: 0 1.25rem 0 1rem;
+  border: 1px solid var(--color-petroleo);
   border-radius: 999px;
-  background: var(--color-whatsapp);
+  background: var(--color-blanco);
   font-family: var(--ff-display);
   font-size: 0.875rem;
   font-weight: 600;
@@ -131,11 +133,13 @@
   box-shadow: var(--shadow-lg);
   transition:
     transform 0.24s var(--ease),
-    background-color 0.24s var(--ease);
+    background-color 0.24s var(--ease),
+    color 0.24s var(--ease);
 }
 
 .wa-float:hover {
-  background: var(--color-whatsapp-hover);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
   transform: translateY(-2px);
 }
 

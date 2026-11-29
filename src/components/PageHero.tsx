@@ -7,14 +7,17 @@ type Props = {
   title: ReactNode;
   lead?: ReactNode;
   children?: ReactNode;
+  variant?: 'property' | 'catalog';
 };
 
-export function PageHero({ migas, title, lead, children }: Props) {
+export function PageHero({ migas, title, lead, children, variant }: Props) {
   return (
-    <section className="page-hero">
-      <div className="page-hero__media" aria-hidden="true">
-        <Illustration variant="skyline" seed={4} tono="atardecer" className="page-hero__art" />
-      </div>
+    <section className={`page-hero${variant ? ` page-hero--${variant}` : ''}`}>
+      {variant === 'property' ? null : (
+        <div className="page-hero__media" aria-hidden="true">
+          <Illustration variant="skyline" seed={4} tono="atardecer" className="page-hero__art" />
+        </div>
+      )}
       <div className="page-hero__inner container">
         <nav aria-label="Ruta de navegación">
           <ol className="breadcrumb">

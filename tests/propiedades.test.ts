@@ -23,11 +23,14 @@ const {
   propiedadesDelPanel,
   propiedadesDestacadas,
   propiedadesPublicadas,
+  propiedadesRelacionadas,
+  resumenesPublicados,
   slugEnUso,
   slugificar,
   slugsPublicados,
   vitrina,
 } = await import('@/lib/propiedades');
+const { crearTipologia, crearUnidad } = await import('@/lib/unidades');
 
 const datos = (p: Partial<DatosPropiedad> = {}): DatosPropiedad => ({
   slug: 'departamento-providencia',
@@ -88,6 +91,20 @@ describe('crear y leer', () => {
   it('guarda el título propio cuando el aviso lo tiene', async () => {
     const otro = await crearPropiedad(datos({ slug: 'casa-pena-blanca', titulo: 'Casa en Peña Blanca' }));
     expect((await propiedadPorId(otro))!.titulo).toBe('Casa en Peña Blanca');
+  });
+
+  it('conserva la revisión comercial en ediciones de clientes anteriores y permite borrarla', async () => {
+    const proyecto = datos({ slug: 'proyecto-con-disponibilidad', condicion: 'nuevo', estado: 'PUBLICADA' });
+    const disponibilidadConfirmadaEn = '2026-11-25';
+    const entregaEstimada = 'Segundo semestre de 2027';
+    const otro = await crearPropiedad({ ...proyecto, disponibilidadConfirmadaEn, entregaEstimada });
+    await actualizarPropiedad(otro, proyecto);
+    expect(await propiedadPorSlug(proyecto.slug)).toMatchObject({ disponibilidadConfirmadaEn, entregaEstimada, publicada: proyecto.publicada });
+
+    await actualizarPropiedad(otro, { ...proyecto, disponibilidadConfirmadaEn: null, entregaEstimada: null });
+    const actualizado = await propiedadPorSlug(proyecto.slug);
+    expect(actualizado).not.toHaveProperty('disponibilidadConfirmadaEn');
+    expect(actualizado).not.toHaveProperty('entregaEstimada');
   });
 
   it('deriva el periodo mensual del arriendo, no se pide', async () => {
@@ -179,6 +196,87 @@ describe('orden de las fotos', () => {
     const porSlug = Object.fromEntries((await propiedadesPublicadas()).map((p) => [p.slug, p.imagenes]));
     expect(porSlug['departamento-providencia']).toEqual(['/fotos/propiedades/1/100-a.png']);
     expect(porSlug['casa-con-fotos']).toEqual(['/fotos/propiedades/2/100-z.png']);
+  });
+});
+
+describe('resúmenes públicos', () => {
+  it('trae solo la portada según orden e id y deja la galería completa en la ficha', async () => {
+    await cambiarEstado(id, 'PUBLICADA');
+    await agregarFoto(id, 'propiedades/1/final.png', 7);
+    await agregarFoto(id, 'propiedades/1/portada con espacios.avif', 1);
+    await agregarFoto(id, 'propiedades/1/empate.png', 1);
+    await crearPropiedad(datos({ slug: 'sin-portada', estado: 'PUBLICADA' }));
+
+    const [sinPortada, conPortada] = await resumenesPublicados();
+    expect(sinPortada).toMatchObject({ slug: 'sin-portada', ilustracion: { seed: 4, tono: 'dia' } });
+    expect(sinPortada).not.toHaveProperty('portada');
+    expect(conPortada).toMatchObject({
+      slug: 'departamento-providencia',
+      portada: '/fotos/propiedades/1/portada con espacios.avif',
+      etiquetas: ['Con informe de valor'],
+      precio: { valor: 7890, moneda: 'UF' },
+      gastosComunes: 185000,
+    });
+    for (const campo of ['id', 'estado', 'imagenes', 'descripcion', 'caracteristicas', 'resumen', 'entregaEstimada']) {
+      expect(conPortada).not.toHaveProperty(campo);
+    }
+    expect((await propiedadPorSlug('departamento-providencia'))?.imagenes).toEqual([
+      '/fotos/propiedades/1/portada con espacios.avif',
+      '/fotos/propiedades/1/empate.png',
+      '/fotos/propiedades/1/final.png',
+    ]);
+  });
+
+  it('combina operación y condición y conserva el precio calculado desde el stock', async () => {
+    const estado = 'PUBLICADA';
+    await crearPropiedad(datos({ slug: 'venta-usada', estado }));
+    await crearPropiedad(datos({ slug: 'arriendo-usado', operacion: 'arriendo', estado }));
+    await crearPropiedad(datos({ slug: 'proyecto-borrador', condicion: 'nuevo' }));
+    const proyecto = await crearPropiedad(datos({ slug: 'proyecto-en-venta', condicion: 'nuevo', estado }));
+    const tipologiaId = await crearTipologia(proyecto, { codigo: 'B', dormitorios: 2, banos: 1, superficieUtil: 60, superficieTerraza: 4, orden: 0 });
+    const unidad = { tipologiaId, piso: 4, orientacion: '', superficieUtil: 60, superficieTotal: 64, descuentoPct: 0, estacionamientos: 0, bodegas: 0 };
+    await crearUnidad(proyecto, { ...unidad, numero: '401', precioUF: 5000, estado: 'disponible' });
+    await crearUnidad(proyecto, { ...unidad, numero: '402', precioUF: 4000, estado: 'reservada' });
+
+    expect((await resumenesPublicados({ operacion: 'venta' })).map((p) => p.slug)).toEqual(['proyecto-en-venta', 'venta-usada']);
+    expect((await resumenesPublicados({ condicion: 'usado' })).map((p) => p.slug)).toEqual(['arriendo-usado', 'venta-usada']);
+    expect(await resumenesPublicados({ operacion: 'arriendo', condicion: 'nuevo' })).toEqual([]);
+    const [resumen] = await resumenesPublicados({ operacion: 'venta', condicion: 'nuevo' });
+    expect(resumen).toMatchObject({
+      slug: 'proyecto-en-venta',
+      precio: { valor: 5000, moneda: 'UF' },
+      stock: { total: 2, disponibles: 1, desdeUF: 5000, dormitoriosMin: 2, dormitoriosMax: 2, superficieMin: 60, superficieMax: 60 },
+    });
+  });
+
+  it('supera cien proyectos sin superar el máximo de parámetros por consulta de stock', async () => {
+    await env.DB.batch(Array.from({ length: 101 }, (_, i) => env.DB.prepare(
+      `INSERT INTO propiedades (slug, tipo, operacion, comuna, precio_valor, precio_moneda, publicada, estado, condicion)
+       VALUES (?, 'departamento', 'venta', 'Ñuñoa', 5000, 'UF', '2026-11-12', 'PUBLICADA', 'nuevo')`,
+    ).bind(`proyecto-${i}`)));
+    await env.DB.prepare(
+      `INSERT INTO unidades (propiedad_id, numero, precio_uf)
+       SELECT id, '101', 4200 FROM propiedades WHERE slug = 'proyecto-0'`,
+    ).run();
+
+    const resultados = await resumenesPublicados({ condicion: 'nuevo' });
+    expect(resultados).toHaveLength(101);
+    expect(resultados.at(-1)).toMatchObject({ slug: 'proyecto-0', stock: { total: 1, disponibles: 1, desdeUF: 4200 } });
+  });
+
+  it('limita las relacionadas conservando la coincidencia por comuna u operación y el orden', async () => {
+    await cambiarEstado(id, 'PUBLICADA');
+    const estado = 'PUBLICADA';
+    await crearPropiedad(datos({ slug: 'solo-misma-comuna', operacion: 'arriendo', estado }));
+    await crearPropiedad(datos({ slug: 'solo-misma-operacion', comuna: 'Vitacura', estado }));
+    await crearPropiedad(datos({ slug: 'coincide-en-ambas', publicada: '2026-11-15', estado }));
+    await crearPropiedad(datos({ slug: 'coincidencia-antigua', publicada: '2026-11-10', estado }));
+    await crearPropiedad(datos({ slug: 'no-coincide', comuna: 'Vitacura', operacion: 'arriendo', publicada: '2026-11-16', estado }));
+    await crearPropiedad(datos({ slug: 'coincide-pero-borrador', publicada: '2026-11-17' }));
+
+    const relacionadas = await propiedadesRelacionadas({ slug: 'departamento-providencia', comuna: 'Providencia', operacion: 'venta' });
+    expect(relacionadas.map((p) => p.slug)).toEqual(['coincide-en-ambas', 'solo-misma-operacion', 'solo-misma-comuna']);
+    expect(relacionadas.every((p) => !('descripcion' in p))).toBe(true);
   });
 });
 
@@ -279,7 +377,7 @@ describe('segmentos: proyectos de inversión y retail', () => {
       { slug: 'n2', condicion: 'nuevo', destacada: true },
       { slug: 'n3', condicion: 'nuevo', destacada: false },
       { slug: 'n4', condicion: 'nuevo', destacada: false },
-    ] as Parameters<typeof vitrina>[0];
+    ] as const;
 
     expect(vitrina(lista, 'nuevo').map((p) => p.slug)).toEqual(['n2', 'n1', 'n3']);
     expect(vitrina(lista, 'usado').map((p) => p.slug)).toEqual(['u1']);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Propiedad } from '@/data/properties';
-import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, rangosPrecio } from '@/lib/filters';
+import { etiquetaPrecioFiltro, filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, rangosPrecio } from '@/lib/filters';
 
 const propiedad = (p: Partial<Propiedad> & { slug: string }): Propiedad => ({
   tipo: 'departamento',
@@ -105,6 +105,26 @@ describe('filtros', () => {
     expect(filtrar('arriendo', '1500000')).toEqual(['arriendo-oficina']);
     expect(opcionesPrecioDisponibles(mixto, 'venta').some((r) => r.value === 'CLP:125000000')).toBe(true);
     expect(opcionesPrecioDisponibles(mixto, 'arriendo').some((r) => r.value === 'UF:35')).toBe(true);
+  });
+
+  it('aplica los topes en UF con decimales ofrecidos por el selector', () => {
+    const mixto = [
+      ...inventario,
+      propiedad({ slug: 'arriendo-elegido', operacion: 'arriendo', precio: { valor: 32.5, moneda: 'UF', periodo: 'mes' } }),
+      propiedad({ slug: 'arriendo-mayor', operacion: 'arriendo', precio: { valor: 35, moneda: 'UF', periodo: 'mes' } }),
+    ];
+    const precio = opcionesPrecioDisponibles(mixto, 'arriendo').find(({ label }) => label === 'Hasta UF 32,5')?.value;
+    expect(precio).toBe('UF:32.5');
+    const resultados = filtrarPropiedades(mixto, { ...filtrosVacios, operacion: 'arriendo', precio: precio! });
+    expect(resultados.map((p) => p.slug)).toEqual(['arriendo-elegido']);
+  });
+
+  it('traduce valores guardados a un presupuesto legible para contacto', () => {
+    expect(etiquetaPrecioFiltro('1000000', 'arriendo')).toBe('Hasta $1.000.000');
+    expect(etiquetaPrecioFiltro('UF:32.75', 'arriendo')).toBe('Hasta UF 32,75');
+    expect(etiquetaPrecioFiltro('CLP', 'venta')).toBe('Solo pesos (sin límite)');
+    expect(etiquetaPrecioFiltro('500000', '')).toBeNull();
+    expect(etiquetaPrecioFiltro('UF:invalido', 'arriendo')).toBeNull();
   });
 });
 

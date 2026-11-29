@@ -28,10 +28,18 @@
 @media(max-width:850px) { .ficha-tool__workspace {grid-template-columns:1fr;} .ficha-tool__export {position:static;} }
 @media(max-width:540px) { .ficha-tool__fields {grid-template-columns:1fr;} .ficha-document {padding:1.1rem;} .ficha-document__header {flex-wrap:wrap;} .ficha-document__header>div {text-align:left;} .ficha-document__section dl>div {grid-template-columns:1fr;gap:.15rem;} .ficha-document__photo {height:190px;} }
 @media print {
-  @page { size:A4; margin:14mm; }
-  html,body,.panel,.panel__body,.site-main { background:white!important; padding:0!important; margin:0!important; min-height:0!important; }
-  body>.site-header,body>.skip-link,body>footer,.site-footer,.wa-float,.panel__bar,.ficha-tool__heading,.ficha-tool__workspace { display:none!important; }
-  .panel__body.container { max-width:none; width:auto; }
+  @page ficha-tecnica { size:A4; margin:14mm; }
+  html:has(.ficha-document) { page:ficha-tecnica; }
+  html:has(.ficha-document),
+  body:has(.ficha-document),
+  body:has(.ficha-document) :is(.panel,.panel__body,.site-main) {
+    background:white!important; padding:0!important; margin:0!important; min-height:0!important;
+  }
+  body:has(.ficha-document) > footer,
+  body:has(.ficha-document) :is(.site-header,.skip-link,.site-footer,.wa-float,.panel__bar,.ficha-tool__heading,.ficha-tool__workspace) {
+    display:none!important;
+  }
+  body:has(.ficha-document) .panel__body.container { max-width:none; width:auto; }
   .ficha-document { max-width:none; box-shadow:none; padding:0; font-size:9pt; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   .ficha-document__title {font-size:18pt;}
   .ficha-document__photo {height:55mm; break-inside:avoid;}

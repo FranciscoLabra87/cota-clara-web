@@ -196,7 +196,29 @@ describe('lo que no se guarda', () => {
       expect((await enviar(formulario(dato))).status).toBe(422);
     }
     expect(await filas()).toHaveLength(0);
-    expect((await enviar(formulario({ telefono: '', comuna: 'Otra' }))).status).toBe(200);
+    const sinComuna = await enviar(formulario({ comuna: 'Otra' }));
+    expect(sinComuna.status).toBe(422);
+    expect(await sinComuna.json()).toMatchObject({ errores: { comunaOtra: expect.any(String) } });
+    expect((await enviar(formulario({ comuna: 'Otra', comunaOtra: '123' }))).status).toBe(422);
+    expect((await enviar(formulario({ telefono: '', comuna: 'Otra', comunaOtra: '  Padre Las Casas  ' }))).status).toBe(200);
+    expect((await filas())[0].comuna).toBe('Padre Las Casas');
+  });
+
+  it('conserva los criterios editables de búsqueda junto con el mensaje', async () => {
+    const busqueda = formulario({ variante: 'contacto', motivo: 'Búsqueda de propiedad', tipo: 'casa', comuna: 'La Reina', precio: 'UF 8.000', mensaje: 'Con patio.', operacion: 'venta' });
+    expect((await enviar({ ...busqueda, operacion: 'inventada' })).status).toBe(422);
+    expect((await enviar(busqueda)).status).toBe(200);
+    expect((await filas())[0]).toMatchObject({
+      variante: 'contacto', motivo: 'Búsqueda de propiedad', tipo: 'casa', comuna: 'La Reina',
+      mensaje: 'Operación: Comprar\nPresupuesto: UF 8.000\nCon patio.',
+    });
+    expect(mundo.avisos[0].lead.mensaje).toContain('Presupuesto: UF 8.000');
+  });
+
+  it('distingue la solicitud de venta de una tasación que también menciona vender', async () => {
+    expect((await enviar(formulario({ motivo: 'Vender' }))).status).toBe(200);
+    expect((await enviar(formulario({ motivo: 'Vender', captacion: 'si' }))).status).toBe(200);
+    expect((await filas()).map((s) => s.motivo)).toEqual(['Vender', 'Vender con corretaje']);
   });
 
   it('no acepta tipos JSON distintos de los campos de texto', async () => {
@@ -503,6 +525,46 @@ describe('formulario de la ficha de una propiedad', () => {
     expect(await filas()).toHaveLength(0);
     expect((await enviar(desdeLaFicha({ fecha: '2028-02-29' }))).status).toBe(200);
     expect((await filas())[0].fecha).toBe('2028-02-29');
+  });
+
+  it('registra la visita como solicitud en el panel y en el CRM', async () => {
+    await publicar('casa-quilpue');
+    expect((await enviar(desdeLaFicha({ motivo: 'Solicitar visita', fecha: '2028-02-29' }))).status).toBe(200);
+    expect((await filas())[0]).toMatchObject({ motivo: 'Solicitar visita', fecha: '2028-02-29' });
+    const actividad = await env.DB.prepare('SELECT detalle FROM crm_actividades').first<string>('detalle');
+    expect(actividad).toContain('Pidió una visita desde el sitio. Fecha preferida: 2028-02-29.');
+  });
+
+  it('cotiza solo tipologías del proyecto publicado con stock y conserva el código en el CRM', async () => {
+    const id = await publicar('casa-quilpue');
+    await env.DB.prepare(`UPDATE propiedades SET condicion = 'nuevo' WHERE id = ?`).bind(id).run();
+    const tipologia = await env.DB.prepare(`INSERT INTO tipologias (propiedad_id, codigo) VALUES (?, '2D/2B') RETURNING id`).bind(id).first<number>('id');
+    const cotizacion = desdeLaFicha({ motivo: 'Cotizar una tipología', tipologia: '2D/2B' });
+
+    await env.DB.prepare(`INSERT INTO unidades (propiedad_id, tipologia_id, numero, precio_uf, estado) VALUES (?, ?, '203', 5000, 'reservada')`).bind(id, tipologia).run();
+    expect((await enviar(cotizacion)).status).toBe(422);
+    await env.DB.prepare(`UPDATE unidades SET estado = 'disponible' WHERE propiedad_id = ?`).bind(id).run();
+    expect((await enviar({ ...cotizacion, tipologia: '1D/1B' })).status).toBe(422);
+    expect((await enviar(cotizacion)).status).toBe(200);
+    expect((await filas())[0]).toMatchObject({ motivo: 'Cotizar una tipología', mensaje: 'Tipología solicitada: 2D/2B' });
+    expect(mundo.avisos[0].lead.mensaje).toBe('Tipología solicitada: 2D/2B');
+    const actividad = await env.DB.prepare('SELECT detalle FROM crm_actividades').first<string>('detalle');
+    expect(actividad).toBe('Pidió una cotización desde el sitio. Tipología solicitada: 2D/2B');
+  });
+
+  it('si no puede verificar el stock, no aplica el respaldo por correo a una cotización', async () => {
+    mundo.baseCaida = true;
+    mundo.correo = { estado: 'enviado', id: 'aviso-prueba' };
+
+    const res = await enviar(desdeLaFicha({ motivo: 'Cotizar una tipología', tipologia: '2D/2B' }));
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: 'No pudimos revisar la disponibilidad de la tipología. Intenta nuevamente.',
+    });
+    expect(mundo.avisos).toEqual([]);
+    expect(mundo.confirmaciones).toEqual([]);
   });
 
   it('una propiedad en borrador o que no existe no entra al aviso, pero el lead llega igual', async () => {

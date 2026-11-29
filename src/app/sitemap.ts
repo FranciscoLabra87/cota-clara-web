@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { slugsPublicados } from '@/lib/propiedades';
 import { servicios } from '@/data/services';
-import { site } from '@/data/site';
+import { catalogosPorOperacion, site } from '@/data/site';
 
 // Lee el inventario de D1, así que se arma en cada petición.
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}${catalogosPorOperacion.arriendo}`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}${catalogosPorOperacion.venta}`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/proyectos-de-inversion`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}/vender-y-tasar`, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${base}/retail`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/propiedades`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/contacto`, changeFrequency: 'yearly', priority: 0.5 },

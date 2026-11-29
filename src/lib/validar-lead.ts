@@ -1,9 +1,8 @@
-import { motivosFicha, tipos } from '@/data/properties';
+import { MOTIVO_COTIZACION, MOTIVO_REUNION, motivosFicha, tipos } from '@/data/properties';
 import { comunas } from '@/data/site';
 import type { Lead } from './leads';
 
 export type VarianteLead = 'tasacion' | 'contacto' | 'visita';
-export type ErroresLead = Partial<Record<keyof Lead | 'acepto', string>>;
 
 export const LIMITES_LEAD = {
   variante: 20,
@@ -16,12 +15,21 @@ export const LIMITES_LEAD = {
   fecha: 20,
   mensaje: 2000,
   propiedad: 120,
+  comunaOtra: 60,
+  operacion: 20,
+  precio: 60,
+  tipologia: 20,
 } as const;
 
+export type ErroresLead = Partial<Record<keyof typeof LIMITES_LEAD | 'acepto', string>>;
+
 export const MOTIVOS_TASACION = ['Vender', 'Arrendar', 'Herencia o partición', 'Comprar con respaldo', 'Otro'] as const;
+export const MOTIVO_BUSQUEDA = 'Búsqueda de propiedad';
+export const MOTIVO_CAPTACION = 'Vender con corretaje';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const COMUNAS_TASACION = [...comunas, 'Otra'];
+const COMUNA_ESCRITA = /^[\p{L}\p{M}][\p{L}\p{M} .’'-]*[\p{L}\p{M}]$/u;
+const MOTIVOS_FICHA = [...motivosFicha, MOTIVO_REUNION, MOTIVO_COTIZACION];
 
 /** Comprueba el calendario, sin convertir una fecha imposible al mes siguiente. */
 export function fechaLeadValida(valor: string): boolean {
@@ -32,10 +40,10 @@ export function fechaLeadValida(valor: string): boolean {
 
 /** La misma validación en el formulario y en la API: no recorta datos en silencio. */
 export function validarLead(body: Record<string, unknown>):
-  | { ok: true; lead: Lead & { variante: VarianteLead } }
+  | { ok: true; lead: Lead & { variante: VarianteLead }; contexto: { operacion: string; precio: string; tipologia: string } }
   | { ok: false; errores: ErroresLead } {
   const errores: ErroresLead = {};
-  const lead = {} as Lead;
+  const campos = {} as Record<keyof typeof LIMITES_LEAD, string>;
 
   for (const clave of Object.keys(LIMITES_LEAD) as Array<keyof typeof LIMITES_LEAD>) {
     const valor = body[clave];
@@ -43,7 +51,7 @@ export function validarLead(body: Record<string, unknown>):
       errores[clave] = 'Revisa este dato.';
     }
     const texto = typeof valor === 'string' ? valor.trim() : '';
-    lead[clave] = texto;
+    campos[clave] = texto;
     if (texto.length > LIMITES_LEAD[clave]) {
       errores[clave] = `Usa como máximo ${LIMITES_LEAD[clave]} caracteres.`;
     } else if (clave === 'mensaje' ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(texto) : /[\u0000-\u001f\u007f]/.test(texto)) {
@@ -51,6 +59,7 @@ export function validarLead(body: Record<string, unknown>):
     }
   }
 
+  const { comunaOtra, operacion, precio, tipologia, ...lead } = campos;
   // Compatibilidad con solicitudes antiguas: una variante desconocida es contacto,
   // y debe pasar también sus requisitos (incluido el mensaje).
   const variante: VarianteLead = lead.variante === 'tasacion' || lead.variante === 'visita' ? lead.variante : 'contacto';
@@ -69,20 +78,44 @@ export function validarLead(body: Record<string, unknown>):
   if (tipo) lead.tipo = tipo.value;
   if (variante === 'tasacion') {
     if (!tipo) errores.tipo = 'Elige el tipo de propiedad.';
-    if (!COMUNAS_TASACION.includes(lead.comuna)) errores.comuna = 'Elige la comuna.';
+    if (lead.comuna === 'Otra') {
+      if (!errores.comunaOtra && (comunaOtra.toLowerCase() === 'otra' || !COMUNA_ESCRITA.test(comunaOtra))) {
+        errores.comunaOtra = 'Escribe el nombre de la comuna.';
+      }
+      lead.comuna = comunaOtra;
+    } else if (!comunas.includes(lead.comuna)) {
+      errores.comuna = 'Elige la comuna.';
+    }
     if (lead.motivo && !(MOTIVOS_TASACION as readonly string[]).includes(lead.motivo)) {
       errores.motivo = 'Elige un motivo válido.';
     }
+    if (body.captacion === 'si' && lead.motivo === 'Vender') lead.motivo = MOTIVO_CAPTACION;
   }
   if (variante === 'visita') {
     if (!lead.motivo) lead.motivo = motivosFicha[0];
-    else if (!(motivosFicha as readonly string[]).includes(lead.motivo)) errores.motivo = 'Elige un motivo válido.';
+    else if (!MOTIVOS_FICHA.some((motivo) => motivo === lead.motivo)) errores.motivo = 'Elige un motivo válido.';
   }
+  const esCotizacion = variante === 'visita' && lead.motivo === MOTIVO_COTIZACION;
+  if (esCotizacion && !tipologia) errores.tipologia = 'Elige la tipología que quieres cotizar.';
+  if (esCotizacion && !lead.propiedad) errores.propiedad = 'Vuelve a abrir la ficha del proyecto para cotizar.';
   if (lead.fecha && !fechaLeadValida(lead.fecha)) errores.fecha = 'Elige una fecha válida.';
-  if (variante === 'contacto' && lead.mensaje.length < 10) {
+  const esBusqueda = variante === 'contacto' && lead.motivo === MOTIVO_BUSQUEDA;
+  if (esBusqueda) {
+    if (operacion && operacion !== 'venta' && operacion !== 'arriendo') errores.operacion = 'Elige comprar o arrendar.';
+    if (lead.tipo && !tipo) errores.tipo = 'Elige un tipo de propiedad válido.';
+    if (lead.comuna && !errores.comuna && !COMUNA_ESCRITA.test(lead.comuna)) errores.comuna = 'Escribe el nombre de la comuna.';
+    if (!operacion && !lead.tipo && !lead.comuna && !precio && lead.mensaje.length < 10) {
+      errores.mensaje = 'Completa un criterio o cuéntanos qué buscas (al menos 10 caracteres).';
+    }
+  } else if (variante === 'contacto' && lead.mensaje.length < 10) {
     errores.mensaje = 'Cuéntanos brevemente qué necesitas (al menos 10 caracteres).';
   }
   if (body.acepto !== 'si') errores.acepto = 'Necesitamos tu autorización para contactarte.';
 
-  return Object.keys(errores).length ? { ok: false, errores } : { ok: true, lead: { ...lead, variante } };
+  if (Object.keys(errores).length) return { ok: false, errores };
+  return {
+    ok: true,
+    lead: { ...lead, variante },
+    contexto: { operacion: esBusqueda ? operacion : '', precio: esBusqueda ? precio : '', tipologia: esCotizacion ? tipologia : '' },
+  };
 }

@@ -67,8 +67,10 @@ export function registrarPagina(ruta: string) {
   });
 }
 
-export function registrarSolicitudEnviada(variante: 'contacto' | 'tasacion' | 'visita') {
-  if (typeof window === 'undefined' || !window.cotaMedicion?.permitida || !esPaginaMedible(location.pathname)) return;
+const TIPOS_SOLICITUD = ['contacto', 'tasacion', 'visita', 'consulta_propiedad', 'busqueda', 'cotizacion', 'captacion'] as const;
+
+export function registrarSolicitudEnviada(variante: (typeof TIPOS_SOLICITUD)[number]) {
+  if (typeof window === 'undefined' || !window.cotaMedicion?.permitida || !esPaginaMedible(location.pathname) || !TIPOS_SOLICITUD.includes(variante)) return;
   window.gtag?.('event', 'generate_lead', { send_to: window.cotaMedicion.id, tipo_solicitud: variante, ...contextoPagina() });
 }
 

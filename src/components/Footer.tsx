@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
-import { mapaHref, site, whatsappHref } from '@/data/site';
+import { catalogosPorOperacion, mapaHref, site, whatsappHref } from '@/data/site';
 import { servicios } from '@/data/services';
 
 export function Footer() {
@@ -25,6 +25,7 @@ export function Footer() {
           <nav className="site-footer__col" aria-label="Servicios">
             <h2 className="site-footer__title">Servicios</h2>
             <ul className="site-footer__list">
+              <li><Link className="site-footer__link" href="/vender-y-tasar">Vender y tasar</Link></li>
               {servicios.map((s) => (
                 <li key={s.slug}>
                   <Link className="site-footer__link" href={`/servicios/${s.slug}`}>
@@ -38,11 +39,11 @@ export function Footer() {
           <nav className="site-footer__col" aria-label="Propiedades">
             <h2 className="site-footer__title">Propiedades</h2>
             <ul className="site-footer__list">
-              <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos de inversión</Link></li>
-              <li><Link className="site-footer__link" href="/retail">Retail</Link></li>
+              <li><Link className="site-footer__link" href={catalogosPorOperacion.arriendo}>Arriendos</Link></li>
+              <li><Link className="site-footer__link" href={catalogosPorOperacion.venta}>Comprar</Link></li>
+              <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos nuevos</Link></li>
+              <li><Link className="site-footer__link" href="/retail">Propiedades usadas</Link></li>
               <li><Link className="site-footer__link" href="/propiedades">Ver todas</Link></li>
-              <li><Link className="site-footer__link" href="/propiedades?operacion=venta">En venta</Link></li>
-              <li><Link className="site-footer__link" href="/propiedades?operacion=arriendo">En arriendo</Link></li>
             </ul>
           </nav>
 
@@ -85,6 +86,7 @@ export function Footer() {
             </li>
             <li><Link className="site-footer__link" href="/terminos">Términos de uso</Link></li>
             <li><Link className="site-footer__link" href="/cookies">Cookies y preferencias</Link></li>
+            <li><Link className="site-footer__link" href="/acceso">Acceso corporativo</Link></li>
             <li>
               <Link className="site-footer__link" href="/servicios/corretaje#honorarios">
                 Qué cobramos y por qué

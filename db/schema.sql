@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS propiedades (
   caracteristicas  TEXT NOT NULL DEFAULT '[]',            -- JSON
   destacada        INTEGER NOT NULL DEFAULT 0,
   publicada        TEXT NOT NULL,                         -- fecha YYYY-MM-DD
+  disponibilidad_confirmada_en TEXT,                     -- fecha de revisión comercial, independiente de la publicación
+  entrega_estimada TEXT,                                  -- plazo informado para proyectos de inversión
   -- BORRADOR no aparece en el sitio público: permite dejar una ficha a medias.
   estado           TEXT NOT NULL DEFAULT 'BORRADOR' CHECK(estado IN ('BORRADOR','PUBLICADA')),
   -- nuevo = Proyectos de inversión, usado = Retail. Cada segmento tiene su página.

@@ -1,6 +1,7 @@
-import { MOTIVO_REUNION } from '@/data/properties';
+import { MOTIVO_COTIZACION, MOTIVO_REUNION, MOTIVO_VISITA } from '@/data/properties';
 import { site } from '@/data/site';
 import { enviarCorreo } from './correo';
+import { MOTIVO_BUSQUEDA, MOTIVO_CAPTACION } from './validar-lead';
 
 export type Lead = {
   variante: string;
@@ -60,7 +61,17 @@ const TITULOS: Record<string, string> = {
   contacto: 'Consulta desde el sitio',
 };
 
-const esReunion = (lead: Lead) => lead.variante === 'visita' && lead.motivo === MOTIVO_REUNION;
+const TITULOS_FICHA = new Map([
+  [MOTIVO_REUNION, 'Solicitud de reunión'],
+  [MOTIVO_VISITA, 'Solicitud de visita'],
+  [MOTIVO_COTIZACION, 'Solicitud de cotización'],
+]);
+
+function tituloEspecifico(lead: Lead) {
+  if (lead.variante === 'visita') return TITULOS_FICHA.get(lead.motivo);
+  if (lead.variante === 'contacto' && lead.motivo === MOTIVO_BUSQUEDA) return 'Solicitud de búsqueda';
+  if (lead.variante === 'tasacion' && lead.motivo === MOTIVO_CAPTACION) return 'Solicitud de venta';
+}
 
 const escapar = (valor: string) =>
   valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -71,7 +82,7 @@ const llenos = (lead: Lead, ficha?: FichaLead | null) =>
   );
 
 export function asuntoLead(lead: Lead, ficha?: FichaLead | null) {
-  const titulo = esReunion(lead) ? 'Solicitud de reunión' : (TITULOS[lead.variante] ?? 'Nuevo contacto');
+  const titulo = tituloEspecifico(lead) ?? TITULOS[lead.variante] ?? 'Nuevo contacto';
   const detalle = ficha?.titulo || lead.propiedad || lead.comuna;
   return detalle ? `${titulo} · ${lead.nombre} · ${detalle}` : `${titulo} · ${lead.nombre}`;
 }
@@ -145,15 +156,18 @@ export function saludo(nombre: string) {
 }
 
 function queSePidio(lead: Lead, ficha?: FichaLead | null) {
+  const titulo = tituloEspecifico(lead);
+  if (titulo) return `Tu ${titulo.toLowerCase()}${ficha && lead.variante === 'visita' ? ` por «${ficha.titulo}»` : ''}`;
   if (lead.variante === 'visita' && ficha) {
-    return esReunion(lead) ? `Tu solicitud de reunión por «${ficha.titulo}»` : `Tu consulta por «${ficha.titulo}»`;
+    return `Tu consulta por «${ficha.titulo}»`;
   }
-  if (esReunion(lead)) return 'Tu solicitud de reunión';
   return QUE_SE_PIDIO[lead.variante] ?? 'Tu solicitud de información';
 }
 
 const parrafosConfirmacion = (lead: Lead, ficha?: FichaLead | null) => [
-  `${queSePidio(lead, ficha)} fue ingresada con éxito. Nuestro equipo la revisará y te contactaremos dentro de un día hábil.`,
+  `${queSePidio(lead, ficha)} fue ingresada con éxito. ${lead.variante === 'visita' && lead.motivo === MOTIVO_VISITA
+    ? 'Te contactaremos dentro de un día hábil para confirmar la fecha y hora de la visita.'
+    : 'Nuestro equipo la revisará y te contactaremos dentro de un día hábil.'}`,
   `Si quieres agregar algo, escríbenos a ${site.email} o llámanos al ${site.telefono}.`,
 ];
 

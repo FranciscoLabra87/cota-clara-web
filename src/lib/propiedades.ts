@@ -1,4 +1,4 @@
-import type { Condicion, Operacion, Propiedad, ResumenStock, TipoPropiedad } from '@/data/properties';
+import type { Condicion, Operacion, Propiedad, PropiedadResumen, ResumenStock, TipoPropiedad } from '@/data/properties';
 import { obtenerDB } from './db';
 import { resumenesStock } from './unidades';
 
@@ -9,7 +9,7 @@ export type Estado = 'BORRADOR' | 'PUBLICADA';
 /** Lo que ve el panel: la propiedad más su id y su estado. */
 export type PropiedadAdmin = Propiedad & { id: number; estado: Estado };
 
-type Fila = {
+type FilaBase = {
   id: number;
   slug: string;
   titulo: string;
@@ -26,8 +26,17 @@ type Fila = {
   dormitorios: number;
   banos: number;
   estacionamientos: number;
-  bodegas: number;
   superficie_util: number;
+  gastos_comunes: number | null;
+  etiquetas: string;
+  destacada: number;
+  publicada: string;
+  ilustracion_seed: number;
+  ilustracion_tono: 'dia' | 'atardecer';
+};
+
+type Fila = FilaBase & {
+  bodegas: number;
   superficie_total: number;
   terreno: number | null;
   frente: number | null;
@@ -35,22 +44,22 @@ type Fila = {
   piso: number | null;
   orientacion: string;
   anio: number;
-  gastos_comunes: number | null;
-  etiquetas: string;
   resumen: string;
   descripcion: string;
   caracteristicas: string;
-  destacada: number;
-  publicada: string;
+  disponibilidad_confirmada_en: string | null;
+  entrega_estimada: string | null;
   estado: Estado;
-  ilustracion_seed: number;
-  ilustracion_tono: 'dia' | 'atardecer';
 };
 
-const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
-  dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
-  orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
-  destacada, publicada, estado, ilustracion_seed, ilustracion_tono`;
+type FilaResumen = FilaBase & { portada: string | null };
+
+const COLUMNAS_BASE = `id, slug, titulo, tipo, operacion, condicion, comuna, sector, latitud, longitud,
+  precio_valor, precio_moneda, precio_periodo, dormitorios, banos, estacionamientos, superficie_util,
+  gastos_comunes, etiquetas, destacada, publicada, ilustracion_seed, ilustracion_tono`;
+
+const COLUMNAS = `${COLUMNAS_BASE}, bodegas, superficie_total, terreno, frente, fondo, piso,
+  orientacion, anio, resumen, descripcion, caracteristicas, disponibilidad_confirmada_en, entrega_estimada, estado`;
 
 // Las columnas JSON las escribe siempre esta capa, pero si alguna quedara
 // malformada vale más una lista vacía que una ficha caída.
@@ -67,10 +76,8 @@ function lista(json: string): string[] {
 // que rompe el visor de imágenes del navegador al abrir la foto directamente.
 export const urlFoto = (clave: string) => `/fotos/${clave}`;
 
-function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAdmin {
+function datosComunes(f: FilaBase, stock?: ResumenStock): Omit<PropiedadResumen, 'portada'> {
   return {
-    id: f.id,
-    estado: f.estado,
     ...(stock ? { stock } : {}),
     slug: f.slug,
     titulo: f.titulo,
@@ -88,8 +95,21 @@ function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAd
     dormitorios: f.dormitorios,
     banos: f.banos,
     estacionamientos: f.estacionamientos,
-    bodegas: f.bodegas,
     superficieUtil: f.superficie_util,
+    ...(f.gastos_comunes == null ? {} : { gastosComunes: f.gastos_comunes }),
+    etiquetas: lista(f.etiquetas),
+    destacada: !!f.destacada,
+    publicada: f.publicada,
+    ilustracion: { seed: f.ilustracion_seed, tono: f.ilustracion_tono },
+  };
+}
+
+function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAdmin {
+  return {
+    ...datosComunes(f, stock),
+    id: f.id,
+    estado: f.estado,
+    bodegas: f.bodegas,
     superficieTotal: f.superficie_total,
     ...(f.terreno == null ? {} : { terreno: f.terreno }),
     ...(f.frente == null ? {} : { frente: f.frente }),
@@ -97,20 +117,16 @@ function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAd
     ...(f.piso == null ? {} : { piso: f.piso }),
     orientacion: f.orientacion,
     anio: f.anio,
-    ...(f.gastos_comunes == null ? {} : { gastosComunes: f.gastos_comunes }),
-    etiquetas: lista(f.etiquetas),
     resumen: f.resumen,
     descripcion: lista(f.descripcion),
     caracteristicas: lista(f.caracteristicas),
-    destacada: !!f.destacada,
-    publicada: f.publicada,
-    ilustracion: { seed: f.ilustracion_seed, tono: f.ilustracion_tono },
+    ...(f.disponibilidad_confirmada_en ? { disponibilidadConfirmadaEn: f.disponibilidad_confirmada_en } : {}),
+    ...(f.condicion === 'nuevo' && f.entrega_estimada ? { entregaEstimada: f.entrega_estimada } : {}),
     ...(fotos.length ? { imagenes: fotos } : {}),
   };
 }
 
-// Una sola consulta para las fotos de todas las propiedades del listado, en
-// vez de una por ficha.
+// Lee en bloque las galerías completas que usan las fichas y el panel.
 async function fotosPorPropiedad(ids: number[]): Promise<Map<number, string[]>> {
   const mapa = new Map<number, string[]>();
   if (!ids.length) return mapa;
@@ -140,7 +156,57 @@ async function hidratar(filas: Fila[]): Promise<PropiedadAdmin[]> {
 
 // ─── Lecturas del sitio público ───
 
-/** Sin condición, todo el inventario publicado; con ella, solo ese segmento. */
+const MAX_PARAMETROS_D1 = 100;
+
+async function buscarResumenes(condiciones: string, parametros: string[], limite?: number): Promise<PropiedadResumen[]> {
+  const db = await obtenerDB();
+  const seleccion = `SELECT ${COLUMNAS_BASE}
+     FROM propiedades WHERE estado = 'PUBLICADA' ${condiciones}
+     ORDER BY publicada DESC, id DESC${limite === undefined ? '' : ' LIMIT ?'}`;
+  // Si hay un límite, se buscan las portadas después de elegir las fichas.
+  const consulta = db.prepare(`SELECT elegidas.*,
+       (SELECT foto.clave FROM propiedad_fotos AS foto
+        WHERE foto.propiedad_id = elegidas.id ORDER BY foto.orden, foto.id LIMIT 1) AS portada
+     FROM (${seleccion}) AS elegidas
+     ORDER BY elegidas.publicada DESC, elegidas.id DESC`);
+  const { results } = await consulta.bind(...parametros, ...(limite === undefined ? [] : [limite])).all<FilaResumen>();
+
+  // El detalle de las unidades queda en la ficha. Se agrupan solo los proyectos del resultado,
+  // con hasta 100 parámetros por consulta para respetar el límite de D1.
+  const proyectos = results.filter((f) => f.condicion === 'nuevo').map((f) => f.id);
+  const lotes = [];
+  for (let i = 0; i < proyectos.length; i += MAX_PARAMETROS_D1) {
+    lotes.push(resumenesStock(proyectos.slice(i, i + MAX_PARAMETROS_D1)));
+  }
+  const stock = new Map((await Promise.all(lotes)).flatMap((lote) => [...lote]));
+
+  return results.map((f) => ({
+    ...datosComunes(f, stock.get(f.id)),
+    ...(f.portada === null ? {} : { portada: urlFoto(f.portada) }),
+  }));
+}
+
+/** Resúmenes para tarjetas y filtros, con el alcance aplicado en D1. */
+export function resumenesPublicados({ operacion, condicion }: { operacion?: Operacion; condicion?: Condicion } = {}): Promise<PropiedadResumen[]> {
+  const filtros: string[] = [];
+  const parametros: string[] = [];
+  if (operacion) {
+    filtros.push('AND operacion = ?');
+    parametros.push(operacion);
+  }
+  if (condicion) {
+    filtros.push('AND condicion = ?');
+    parametros.push(condicion);
+  }
+  return buscarResumenes(filtros.join(' '), parametros);
+}
+
+/** Las tres publicadas más recientes que coinciden en comuna u operación. */
+export function propiedadesRelacionadas(p: Pick<Propiedad, 'slug' | 'comuna' | 'operacion'>): Promise<PropiedadResumen[]> {
+  return buscarResumenes('AND slug <> ? AND (comuna = ? OR operacion = ?)', [p.slug, p.comuna, p.operacion], 3);
+}
+
+/** Inventario publicado con el contenido completo de cada ficha. */
 export async function propiedadesPublicadas(condicion?: Condicion): Promise<Propiedad[]> {
   const db = await obtenerDB();
   const consulta = condicion
@@ -158,7 +224,7 @@ export async function propiedadesDestacadas(): Promise<Propiedad[]> {
 }
 
 /** Para la portada: hasta `cuantas` del segmento, primero las destacadas y después las más recientes. */
-export function vitrina(lista: Propiedad[], condicion: Condicion, cuantas = 3): Propiedad[] {
+export function vitrina<T extends Pick<Propiedad, 'condicion' | 'destacada'>>(lista: readonly T[], condicion: Condicion, cuantas = 3): T[] {
   const delSegmento = lista.filter((p) => p.condicion === condicion);
   return [...delSegmento.filter((p) => p.destacada), ...delSegmento.filter((p) => !p.destacada)].slice(0, cuantas);
 }
@@ -252,6 +318,8 @@ export type DatosPropiedad = {
   caracteristicas: string[];
   destacada: boolean;
   publicada: string;
+  disponibilidadConfirmadaEn?: string | null;
+  entregaEstimada?: string | null;
   estado: Estado;
   ilustracionSeed: number;
   ilustracionTono: 'dia' | 'atardecer';
@@ -299,22 +367,25 @@ const valores = (d: DatosPropiedad) => [
 
 export async function crearPropiedad(d: DatosPropiedad): Promise<number> {
   const db = await obtenerDB();
+  const parametros = [...valores(d), d.disponibilidadConfirmadaEn ?? null, d.condicion === 'nuevo' ? d.entregaEstimada ?? null : null];
   const fila = await db
     .prepare(
       `INSERT INTO propiedades (
          slug, titulo, tipo, operacion, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
          dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
          orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
-         destacada, publicada, estado, ilustracion_seed, ilustracion_tono, condicion
-       ) VALUES (${valores(d).map(() => '?').join(', ')}) RETURNING id`,
+         destacada, publicada, estado, ilustracion_seed, ilustracion_tono, condicion,
+         disponibilidad_confirmada_en, entrega_estimada
+       ) VALUES (${parametros.map(() => '?').join(', ')}) RETURNING id`,
     )
-    .bind(...valores(d))
+    .bind(...parametros)
     .first<{ id: number }>();
   return fila!.id;
 }
 
 export async function actualizarPropiedad(id: number, d: DatosPropiedad): Promise<void> {
   const db = await obtenerDB();
+  const entregaEstimada = d.condicion === 'nuevo' ? d.entregaEstimada : null;
   await db
     .prepare(
       `UPDATE propiedades SET
@@ -323,10 +394,17 @@ export async function actualizarPropiedad(id: number, d: DatosPropiedad): Promis
          superficie_util = ?, superficie_total = ?, terreno = ?, frente = ?, fondo = ?, piso = ?, orientacion = ?, anio = ?,
          gastos_comunes = ?, etiquetas = ?, resumen = ?, descripcion = ?, caracteristicas = ?,
          destacada = ?, publicada = ?, estado = ?, ilustracion_seed = ?, ilustracion_tono = ?, condicion = ?,
+         disponibilidad_confirmada_en = CASE WHEN ? THEN ? ELSE disponibilidad_confirmada_en END,
+         entrega_estimada = CASE WHEN ? THEN ? ELSE entrega_estimada END,
          actualizado_en = datetime('now')
        WHERE id = ?`,
     )
-    .bind(...valores(d), id)
+    .bind(
+      ...valores(d),
+      d.disponibilidadConfirmadaEn !== undefined, d.disponibilidadConfirmadaEn ?? null,
+      entregaEstimada !== undefined, entregaEstimada ?? null,
+      id,
+    )
     .run();
 }
 

@@ -85,6 +85,14 @@ describe('lo que acepta', () => {
     const datos = datosDe({ ...base(), estado: 'PUBLICADA', latitud: '-33.42906250', longitud: '-70.60802330' });
     expect([datos.latitud, datos.longitud]).toEqual([-33.4290625, -70.6080233]);
   });
+
+  it('acepta la fecha de revisión como optativa y rechaza fechas imposibles o futuras', () => {
+    expect(datosDe(base())).not.toHaveProperty('disponibilidadConfirmadaEn');
+    expect(datosDe({ ...base(), disponibilidadConfirmadaEn: '' }).disponibilidadConfirmadaEn).toBeNull();
+    expect(datosDe({ ...base(), disponibilidadConfirmadaEn: '2024-02-29' }).disponibilidadConfirmadaEn).toBe('2024-02-29');
+    expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '2024-02-30' })).toMatch(/disponibilidad/i);
+    expect(errorDe({ ...base(), disponibilidadConfirmadaEn: '9999-01-01' })).toMatch(/disponibilidad/i);
+  });
 });
 
 describe('lo que corta', () => {

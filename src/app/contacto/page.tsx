@@ -7,24 +7,45 @@ import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
   'Contacto',
-  'Agenda una reunión con Cota Clara para vender, arrendar, tasar o administrar tu propiedad.',
+  'Contacta a Cota Clara para buscar, vender, arrendar, tasar o administrar una propiedad.',
   '/contacto',
 );
 
-export default function ContactoPage() {
+type ParametrosContacto = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function ContactoPage({ searchParams }: { searchParams: ParametrosContacto }) {
+  const parametros = await searchParams;
+  const valor = (clave: string) => {
+    const dato = parametros[clave];
+    return Array.isArray(dato) ? dato[0] : dato;
+  };
+  const busqueda = valor('motivo') === 'busqueda' ? {
+    operacion: valor('operacion'),
+    comuna: valor('comuna'),
+    tipo: valor('tipo'),
+    precio: valor('precio'),
+  } : undefined;
+
   return (
     <>
       <PageHero
         migas={[{ href: '/', label: 'Inicio' }, { label: 'Contacto' }]}
-        title="¿Conversemos?"
-        lead="Cuéntanos qué necesitas: vender, arrendar, tasar o administrar. Te respondemos en un día hábil."
+        title={busqueda ? 'Cuéntanos qué propiedad buscas' : 'Contacta al equipo de Cota Clara'}
+        lead={busqueda ? 'Revisaremos tus criterios y te contactaremos para ayudarte a buscar.' : 'Conversemos sobre tu búsqueda, venta, arriendo, tasación o gestión patrimonial.'}
       />
       <section className="section section--after-hero section--tint">
         <div className="container contact">
           <div className="contact__form">
-            <LeadForm variante="contacto" titulo="Escríbenos" bajada="Todos los campos, salvo los opcionales, son necesarios." boton="Enviar mensaje" />
+            <LeadForm
+              variante="contacto"
+              titulo={busqueda ? 'Tu búsqueda' : 'Escríbenos'}
+              bajada={busqueda ? 'Revisa los criterios y agrega los detalles que te importan.' : undefined}
+              boton={busqueda ? 'Enviar mi búsqueda' : 'Enviar mensaje'}
+              busqueda={busqueda}
+            />
           </div>
-          <div className="contact__info">
+          <section className="contact__info" id="equipo" aria-labelledby="contacto-equipo-titulo">
+            <h2 className="contact__info-title" id="contacto-equipo-titulo">Equipo Cota Clara</h2>
             <ul className="contact__list">
               <li className="contact__item">
                 <Icon name="phone" className="contact__icon" />
@@ -85,7 +106,7 @@ export default function ContactoPage() {
                 solicitar acceso, corrección o eliminación en nuestra <Link href="/privacidad">política de privacidad</Link>.
               </p>
             </div>
-          </div>
+          </section>
         </div>
       </section>
 
