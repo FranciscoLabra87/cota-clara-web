@@ -4,8 +4,8 @@ import { site } from '@/data/site';
 import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
-  'Términos de uso',
-  'Información sobre las publicaciones, consultas, honorarios y uso del sitio de Cota Clara.',
+  'Términos de uso del sitio y de las publicaciones',
+  'Condiciones para usar el sitio de Cota Clara: cómo se publican las propiedades, qué valor tienen las consultas y cómo se informan los honorarios.',
   '/terminos',
 );
 

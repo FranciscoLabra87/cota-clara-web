@@ -5,7 +5,7 @@ import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
   'Cookies y preferencias',
-  'Revisa las cookies necesarias y la analítica opcional de Cota Clara, y administra tus preferencias.',
+  'Revisa las cookies necesarias del sitio y la analítica opcional de Cota Clara. Puedes navegar y consultar propiedades sin aceptar la analítica.',
   '/cookies',
 );
 

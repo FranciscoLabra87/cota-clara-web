@@ -5,7 +5,7 @@ import { metadatosPagina } from '@/lib/metadata';
 
 export const metadata = metadatosPagina(
   'Política de privacidad',
-  'Conoce qué datos trata Cota Clara, para qué los utiliza y cómo solicitar su acceso, corrección o eliminación.',
+  'Conoce qué datos trata Cota Clara al consultar una propiedad o pedir un servicio, para qué los usa y cómo solicitar su acceso, corrección o eliminación.',
   '/privacidad',
 );
 
