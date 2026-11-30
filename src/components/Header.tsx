@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
-import { navegacion, site, whatsappHref } from '@/data/site';
+import { esGrupoNav, navegacion, site, whatsappHref } from '@/data/site';
 
 export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // El submenú abierto, por su label. Solo uno a la vez.
+  const [grupo, setGrupo] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -21,14 +23,31 @@ export function Header() {
 
   useEffect(() => {
     setOpen(false);
+    setGrupo(null);
   }, [pathname]);
+
+  // Un clic fuera de la cabecera cierra el submenú abierto.
+  useEffect(() => {
+    if (!grupo) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Node)) return;
+      if (!document.querySelector('.site-header')?.contains(e.target)) setGrupo(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [grupo]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     if (open) document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    // Escape cierra primero el submenú; si no hay ninguno abierto, el menú móvil.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (grupo) setGrupo(null);
+      else setOpen(false);
+    };
     const onResize = () => {
-      if (window.innerWidth >= 1280) setOpen(false);
+      if (window.innerWidth >= 900) setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onResize);
@@ -37,10 +56,11 @@ export function Header() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
     };
-  }, [open]);
+  }, [open, grupo]);
 
   const transparent = !scrolled && !open;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const alternar = (label: string) => setGrupo((v) => (v === label ? null : label));
 
   const modifiers = [transparent ? 'site-header--transparent' : '', open ? 'site-header--open' : ''].filter(Boolean).join(' ');
 
@@ -53,17 +73,66 @@ export function Header() {
 
         <nav className="nav" aria-label="Principal">
           <ul className="nav__list">
-            {navegacion.map((item) => (
-              <li key={item.href} className="nav__item">
-                <Link
-                  href={item.href}
-                  className={`nav__link${isActive(item.href) ? ' nav__link--active' : ''}`}
-                  aria-current={isActive(item.href) ? 'page' : undefined}
+            {navegacion.map((item, i) => {
+              if (!esGrupoNav(item)) {
+                return (
+                  <li key={item.href} className="nav__item">
+                    <Link
+                      href={item.href}
+                      className={`nav__link${isActive(item.href) ? ' nav__link--active' : ''}`}
+                      aria-current={isActive(item.href) ? 'page' : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              }
+
+              const abierto = grupo === item.label;
+              const activo = item.items.some((sub) => isActive(sub.href));
+              const id = `nav-grupo-${i}`;
+
+              // El submenú se abre con clic, no al pasar el mouse: el mismo
+              // gesto sirve en el escritorio y en pantallas táctiles, y el clic
+              // sobre el botón abierto lo cierra sin pelear con el hover.
+              return (
+                <li
+                  key={item.label}
+                  className="nav__item nav__item--grupo"
+                  onBlur={(e) => {
+                    // Salir del grupo con el tabulador también lo cierra.
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setGrupo((v) => (v === item.label ? null : v));
+                    }
+                  }}
                 >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    className={`nav__link nav__trigger${activo ? ' nav__link--active' : ''}`}
+                    aria-expanded={abierto}
+                    aria-controls={id}
+                    onClick={() => alternar(item.label)}
+                  >
+                    {item.label}
+                    <Icon name="chevronDown" className={`nav__chevron${abierto ? ' nav__chevron--abierto' : ''}`} />
+                  </button>
+                  <ul id={id} className={`nav__panel${abierto ? ' nav__panel--open' : ''}`} inert={!abierto}>
+                    {item.items.map((sub) => (
+                      <li key={sub.href}>
+                        <Link
+                          href={sub.href}
+                          className={`nav__panel-link${isActive(sub.href) ? ' nav__panel-link--active' : ''}`}
+                          aria-current={isActive(sub.href) ? 'page' : undefined}
+                          onClick={() => setGrupo(null)}
+                        >
+                          {sub.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
             <li className="nav__item">
               <Link
                 href="/acceso"
@@ -108,18 +177,55 @@ export function Header() {
       >
         <p className="mobile-menu__eyebrow">Explora Cota Clara</p>
         <ul className="mobile-menu__list">
-          {navegacion.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className={`mobile-menu__link${isActive(item.href) ? ' mobile-menu__link--active' : ''}`}
-                aria-current={isActive(item.href) ? 'page' : undefined}
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </Link>
-            </li>
-          ))}
+          {navegacion.map((item, i) => {
+            if (!esGrupoNav(item)) {
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`mobile-menu__link${isActive(item.href) ? ' mobile-menu__link--active' : ''}`}
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            }
+
+            const abierto = grupo === item.label;
+            const activo = item.items.some((sub) => isActive(sub.href));
+            const id = `movil-grupo-${i}`;
+
+            return (
+              <li key={item.label}>
+                <button
+                  type="button"
+                  className={`mobile-menu__link mobile-menu__trigger${activo ? ' mobile-menu__link--active' : ''}`}
+                  aria-expanded={abierto}
+                  aria-controls={id}
+                  onClick={() => alternar(item.label)}
+                >
+                  {item.label}
+                  <Icon name="chevronDown" className={`mobile-menu__chevron${abierto ? ' mobile-menu__chevron--abierto' : ''}`} />
+                </button>
+                <ul id={id} className={`mobile-menu__sub${abierto ? ' mobile-menu__sub--open' : ''}`} inert={!abierto}>
+                  {item.items.map((sub) => (
+                    <li key={sub.href}>
+                      <Link
+                        href={sub.href}
+                        className={`mobile-menu__sub-link${isActive(sub.href) ? ' mobile-menu__sub-link--active' : ''}`}
+                        aria-current={isActive(sub.href) ? 'page' : undefined}
+                        onClick={() => setOpen(false)}
+                      >
+                        {sub.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
           <li>
             <Link
               href="/contacto"

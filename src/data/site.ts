@@ -25,15 +25,39 @@ export const mapaHref = `https://www.google.com/maps/search/?api=1&query=${encod
 /** El mapa embebido de /contacto. Su origen va en frame-src de la CSP (next.config.ts). */
 export const mapaEmbed = `https://www.google.com/maps?q=${encodeURIComponent(direccionMapa)}&z=16&output=embed`;
 
-export const navegacion = [
-  { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
-  { href: '/retail', label: 'Retail' },
-  { href: '/comercial', label: 'Comercial' },
-  { href: '/oficinas', label: 'Oficinas' },
-  { href: '/servicios/corretaje', label: 'Vender' },
-  { href: '/servicios/tasaciones', label: 'Tasaciones' },
-  { href: '/servicios/asesoria', label: 'Asesoría' },
-  { href: '/servicios/gestion-patrimonial', label: 'Gestión patrimonial' },
+export type EnlaceNav = { href: string; label: string };
+/** Un grupo del menú: su botón abre el submenú con los enlaces. No tiene página propia. */
+export type GrupoNav = { label: string; items: EnlaceNav[] };
+export type ItemNav = EnlaceNav | GrupoNav;
+
+export const esGrupoNav = (item: ItemNav): item is GrupoNav => 'items' in item;
+
+/**
+ * El menú público, en dos grupos con submenú: el inventario y los servicios.
+ * Un servicio nuevo se suma como un enlace más en `items` de Servicios; el
+ * submenú crece sin tocar la cabecera. Acceso Corporativo y Contacto van
+ * aparte en el Header: no son navegación de contenido.
+ */
+export const navegacion: ItemNav[] = [
+  {
+    label: 'Propiedades',
+    items: [
+      { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
+      { href: '/retail', label: 'Retail' },
+      { href: '/comercial', label: 'Comercial' },
+      { href: '/oficinas', label: 'Oficinas' },
+      { href: '/propiedades', label: 'Ver todo el inventario' },
+    ],
+  },
+  {
+    label: 'Servicios',
+    items: [
+      { href: '/servicios/corretaje', label: 'Corretaje' },
+      { href: '/servicios/tasaciones', label: 'Tasaciones' },
+      { href: '/servicios/asesoria', label: 'Asesoría' },
+      { href: '/servicios/gestion-patrimonial', label: 'Gestión de Patrimonio' },
+    ],
+  },
 ];
 
 export const comunas = ['Providencia', 'Las Condes', 'Vitacura', 'Ñuñoa', 'La Reina', 'Lo Barnechea'];
