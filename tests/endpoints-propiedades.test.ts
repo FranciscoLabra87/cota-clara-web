@@ -14,7 +14,7 @@ const { POST: crear } = await import('../src/app/api/panel/propiedades/route');
 const { POST: editar, DELETE: borrar } = await import('../src/app/api/panel/propiedades/[id]/route');
 const { POST: cambiarEstado } = await import('../src/app/api/panel/propiedades/[id]/estado/route');
 const { POST: cambiarBaja } = await import('../src/app/api/panel/propiedades/[id]/baja/route');
-const { propiedadPorId, propiedadesDelPanel, propiedadesPublicadas } = await import('@/lib/propiedades');
+const { propiedadPorId, propiedadPorSlug, propiedadesDelPanel, propiedadesPublicadas } = await import('@/lib/propiedades');
 
 const ruta = (id: string | number) => ({ params: Promise.resolve({ id: String(id) }) });
 
@@ -188,6 +188,23 @@ describe('publicar y despublicar', () => {
     const res = await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
     expect(res.status).toBe(422);
     expect(await propiedadesPublicadas()).toHaveLength(0);
+  });
+
+  it.each(['oficina', 'local'])('publica un inmueble de tipo %s sin coordenadas y conserva el sector para el equipo', async (tipo) => {
+    const datos = { tipo, latitud: '', longitud: '', sector: 'Av. Privada 123' };
+    const { id, slug } = await crearFicha({ ...datos, estado: 'PUBLICADA' });
+    expect(slug).toBe(`${tipo}-providencia`);
+    await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'BORRADOR' })), ruta(id));
+    const publicada = await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
+    expect(publicada.status).toBe(200);
+
+    const cambiada = await editar(
+      pedir(`/api/panel/propiedades/${id}`, cookie, comoJson(ficha({ ...datos, slug, estado: 'PUBLICADA' }))),
+      ruta(id),
+    );
+    expect(cambiada.status).toBe(200);
+    expect(await propiedadPorId(id)).toMatchObject({ sector: 'Av. Privada 123', estado: 'PUBLICADA' });
+    expect(await propiedadPorSlug(slug)).toMatchObject({ comuna: 'Providencia', sector: '' });
   });
 
   it('rechaza un estado inventado', async () => {

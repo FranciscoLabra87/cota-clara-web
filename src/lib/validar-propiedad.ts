@@ -1,3 +1,4 @@
+import { ubicacionPublicaSoloComuna } from '@/data/properties';
 import type { DatosPropiedad, Estado } from './propiedades';
 import { slugificar } from './propiedades';
 import { parrafos } from './texto';
@@ -84,6 +85,7 @@ const esFecha = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Da
 export function validarPropiedad(body: Record<string, unknown>): Resultado {
   const tipo = texto(body.tipo, 20);
   if (!TIPOS.includes(tipo as (typeof TIPOS)[number])) return { ok: false, error: 'Elige el tipo de propiedad' };
+  const soloComuna = ubicacionPublicaSoloComuna(tipo);
 
   const operacion = texto(body.operacion, 20);
   if (!OPERACIONES.includes(operacion as (typeof OPERACIONES)[number])) return { ok: false, error: 'Elige si es venta o arriendo' };
@@ -110,7 +112,7 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
   if (latitud === undefined || longitud === undefined || (latitud === null) !== (longitud === null)) {
     return { ok: false, error: 'Escribe una latitud y longitud válidas, o deja ambas vacías' };
   }
-  if (estado === 'PUBLICADA' && latitud === null) {
+  if (estado === 'PUBLICADA' && latitud === null && !soloComuna) {
     return { ok: false, error: 'Indica latitud y longitud antes de publicar la propiedad' };
   }
 
@@ -120,8 +122,9 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
   const publicada = texto(body.publicada, 10);
   if (!esFecha(publicada)) return { ok: false, error: 'Escribe la fecha de publicación como AAAA-MM-DD' };
 
-  // El slug es la URL pública: si no viene, se arma del tipo, la comuna y el sector.
-  const slug = slugificar(texto(body.slug, 120) || `${tipo}-${comuna}-${texto(body.sector, 60)}`);
+  const sector = texto(body.sector, 80);
+  const sectorPublico = soloComuna ? '' : sector.slice(0, 60);
+  const slug = slugificar(texto(body.slug, 120) || `${tipo}-${comuna}-${sectorPublico}`);
   if (slug.length < 3) return { ok: false, error: 'El enlace de la propiedad quedó vacío' };
 
   const numeros = {
@@ -174,7 +177,7 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
       operacion: operacion as DatosPropiedad['operacion'],
       condicion: condicion as (typeof CONDICIONES)[number],
       comuna,
-      sector: texto(body.sector, 80),
+      sector,
       latitud,
       longitud,
       precioValor,

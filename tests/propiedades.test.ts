@@ -140,6 +140,20 @@ describe('borrador y publicada', () => {
     expect(await slugsPublicados()).toEqual([{ slug: 'departamento-providencia', publicada: '2026-11-12' }]);
   });
 
+  it.each(['oficina', 'local'] as const)('protege la ubicación guardada de un inmueble de tipo %s', async (tipo) => {
+    const ubicacion = { sector: 'Av. Privada 123', latitud: -33.43, longitud: -70.61 };
+    const slug = `${tipo}-providencia-1`;
+    const otro = await crearPropiedad(datos({ tipo, slug, estado: 'PUBLICADA', ...ubicacion }));
+    expect(await propiedadPorId(otro)).toMatchObject(ubicacion);
+    const ficha = await propiedadPorSlug(slug);
+    const [listada] = await propiedadesPublicadas();
+    for (const propiedad of [ficha, listada]) {
+      expect(propiedad).toMatchObject({ comuna: 'Providencia', sector: '' });
+      expect(propiedad).not.toHaveProperty('latitud');
+      expect(propiedad).not.toHaveProperty('longitud');
+    }
+  });
+
   it('destacadas son solo las publicadas y marcadas', async () => {
     await cambiarEstado(id, 'PUBLICADA');
     expect(await propiedadesDestacadas()).toHaveLength(0);

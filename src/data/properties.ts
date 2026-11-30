@@ -1,5 +1,8 @@
 export type Operacion = 'venta' | 'arriendo';
 export type TipoPropiedad = 'departamento' | 'casa' | 'oficina' | 'local' | 'kiosko';
+
+export const ubicacionPublicaSoloComuna = (tipo: string) => tipo === 'oficina' || tipo === 'local';
+
 /**
  * El eje de los segmentos: una línea de trabajo y una página pública cada uno.
  * nuevo = Proyectos de inversión, usado = Retail, comercial = Comercial.

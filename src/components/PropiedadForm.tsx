@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
-import { condiciones, segmentos, tipos } from '@/data/properties';
+import { condiciones, segmentos, tipos, ubicacionPublicaSoloComuna } from '@/data/properties';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 import { lineas, parrafos } from '@/lib/texto';
 
@@ -28,6 +28,9 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
   const [subiendo, setSubiendo] = useState(false);
   const [ordenando, setOrdenando] = useState(false);
   const [precioMoneda, setPrecioMoneda] = useState<'UF' | 'CLP'>(propiedad?.precio.moneda ?? 'UF');
+  const [tipo, setTipo] = useState<string>(propiedad?.tipo ?? 'departamento');
+  const soloComuna = ubicacionPublicaSoloComuna(tipo);
+  const notaCoordenadas = soloComuna ? '(opcionales, solo para el equipo)' : '(opcional en borradores)';
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -199,7 +202,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
               <label className="field__label" htmlFor={`${id}-tipo`}>
                 Tipo
               </label>
-              <select className="field__control field__control--select" defaultValue={propiedad?.tipo ?? 'departamento'} {...campo('tipo')}>
+              <select className="field__control field__control--select" value={tipo} onChange={(e) => setTipo(e.target.value)} {...campo('tipo')}>
                 {tipos.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
@@ -241,24 +244,28 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-sector`}>
-                Sector <span className="field__optional">(opcional)</span>
+                Sector <span className="field__optional">{soloComuna ? '(opcional, solo para el equipo)' : '(opcional)'}</span>
               </label>
               <input className="field__control" defaultValue={propiedad?.sector ?? ''} {...campo('sector')} />
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-latitud`}>
-                Latitud <span className="field__optional">(opcional en borradores)</span>
+                Latitud <span className="field__optional">{notaCoordenadas}</span>
               </label>
               <input className="field__control" type="number" step="any" min="-90" max="90" defaultValue={propiedad?.latitud ?? ''} placeholder="-33.4290625" {...campo('latitud')} />
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-longitud`}>
-                Longitud <span className="field__optional">(opcional en borradores)</span>
+                Longitud <span className="field__optional">{notaCoordenadas}</span>
               </label>
               <input className="field__control" type="number" step="any" min="-180" max="180" defaultValue={propiedad?.longitud ?? ''} placeholder="-70.6080233" {...campo('longitud')} />
             </div>
           </div>
-          <p className="field__hint">Estas coordenadas ubican el pin público en el mapa. Completa ambas antes de publicar; confirma con quien ofrece la propiedad que se puede mostrar esa ubicación.</p>
+          <p className="field__hint">
+            {soloComuna
+              ? 'La ficha pública muestra la comuna. Usa la comuna como ubicación en el título, enlace, resumen y descripción.'
+              : 'Estas coordenadas ubican el pin público en el mapa. Completa ambas antes de publicar y confirma con quien ofrece la propiedad que se puede mostrar esa ubicación.'}
+          </p>
           <div className="field">
             <label className="field__label" htmlFor={`${id}-titulo`}>
               Título <span className="field__optional">(opcional)</span>

@@ -1,4 +1,4 @@
-import type { Condicion, Operacion, Propiedad, ResumenStock, TipoPropiedad } from '@/data/properties';
+import { ubicacionPublicaSoloComuna, type Condicion, type Operacion, type Propiedad, type ResumenStock, type TipoPropiedad } from '@/data/properties';
 import { obtenerDB } from './db';
 import { resumenesStock } from './unidades';
 
@@ -74,7 +74,8 @@ const CLAVE_VIDEO = /^videos-propiedades\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{12}
 
 export const urlVideoPropiedad = (slug: string) => `/videos-propiedades/${slug}`;
 
-function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAdmin {
+function aPropiedad(f: Fila, fotos: string[], stock: ResumenStock | undefined, publica: boolean): PropiedadAdmin {
+  const soloComuna = publica && ubicacionPublicaSoloComuna(f.tipo);
   return {
     id: f.id,
     estado: f.estado,
@@ -87,8 +88,8 @@ function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAd
     condicion: f.condicion,
     ...(f.video_clave && CLAVE_VIDEO.test(f.video_clave) ? { video: urlVideoPropiedad(f.slug) } : {}),
     comuna: f.comuna,
-    sector: f.sector,
-    ...(f.latitud == null || f.longitud == null ? {} : { latitud: f.latitud, longitud: f.longitud }),
+    sector: soloComuna ? '' : f.sector,
+    ...(soloComuna || f.latitud == null || f.longitud == null ? {} : { latitud: f.latitud, longitud: f.longitud }),
     precio: {
       valor: f.precio_valor,
       moneda: f.precio_moneda,
@@ -139,12 +140,12 @@ async function fotosPorPropiedad(ids: number[]): Promise<Map<number, string[]>> 
   return mapa;
 }
 
-async function hidratar(filas: Fila[]): Promise<PropiedadAdmin[]> {
+async function hidratar(filas: Fila[], { publica = false } = {}): Promise<PropiedadAdmin[]> {
   // El stock se consulta solo para los proyectos: una propiedad usada nunca
   // tiene unidades, así que preguntar por ella sería una consulta regalada.
   const proyectos = filas.filter((f) => f.condicion === 'nuevo').map((f) => f.id);
   const [fotos, stock] = await Promise.all([fotosPorPropiedad(filas.map((f) => f.id)), resumenesStock(proyectos)]);
-  return filas.map((f) => aPropiedad(f, fotos.get(f.id) ?? [], stock.get(f.id)));
+  return filas.map((f) => aPropiedad(f, fotos.get(f.id) ?? [], stock.get(f.id), publica));
 }
 
 // ─── Lecturas del sitio público ───
@@ -164,7 +165,7 @@ export async function propiedadesPublicadas(condicion?: Condicion, tipo?: TipoPr
   }
   const consulta = db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE ${filtros.join(' AND ')} ORDER BY publicada DESC, id DESC`);
   const { results } = await (valores.length ? consulta.bind(...valores) : consulta).all<Fila>();
-  return hidratar(results);
+  return hidratar(results, { publica: true });
 }
 
 export async function propiedadesDestacadas(): Promise<Propiedad[]> {
@@ -185,7 +186,7 @@ export async function propiedadPorSlug(slug: string): Promise<Propiedad | null> 
     .bind(slug)
     .first<Fila>();
   if (!fila) return null;
-  return (await hidratar([fila]))[0];
+  return (await hidratar([fila], { publica: true }))[0];
 }
 
 /**
@@ -211,7 +212,7 @@ export async function publicadaParaAviso(slug: string): Promise<PropiedadAdmin |
     .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA' AND baja_en IS NULL`)
     .bind(slug)
     .first<Fila>();
-  return fila ? aPropiedad(fila, []) : null;
+  return fila ? aPropiedad(fila, [], undefined, true) : null;
 }
 
 export async function slugsPublicados(): Promise<{ slug: string; publicada: string }[]> {
