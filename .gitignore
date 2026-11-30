@@ -10,3 +10,5 @@ next-env.d.ts
 .dev.vars
 /tmp/pdfs/
 /output/pdf/
+.claude/skills/
+.claude/design-md/

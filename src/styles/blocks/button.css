@@ -1,4 +1,6 @@
-/* Bloques: button, link-arrow, badge, eyebrow */
+/* Bloques: button, link-arrow, badge, eyebrow
+   Lenguaje de acciones: una sola cápsula sólida por grupo; el resto, cápsulas
+   translúcidas tintadas con el color de marca. Sin contornos duros ni esquinas rectas. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -6,11 +8,11 @@
   gap: 0.6rem;
   min-height: 48px;
   padding: 0.8rem 1.5rem;
-  border: 1.5px solid transparent;
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: var(--radius-xl);
   font-family: var(--ff-display);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.2;
   text-decoration: none;
@@ -19,12 +21,22 @@
   transition:
     background-color 0.24s var(--ease),
     color 0.24s var(--ease),
-    border-color 0.24s var(--ease);
+    transform 0.18s var(--ease);
+}
+
+/* El botón sube un escalón al pasar el puntero y se hunde al pulsarlo. */
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: translateY(0) scale(0.99);
 }
 
 .button:disabled {
   opacity: 0.65;
   cursor: progress;
+  transform: none;
 }
 
 .button--primary {
@@ -45,32 +57,33 @@
   background: var(--color-petroleo-700);
 }
 
+/* Secundarias: cápsula translúcida, no contorno. */
 .button--outline {
-  border-color: var(--color-petroleo);
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-petroleo) 10%, transparent);
   color: var(--color-petroleo);
 }
 
 .button--outline:hover {
-  background: var(--color-petroleo);
-  color: var(--color-blanco);
+  background: color-mix(in srgb, var(--color-petroleo) 16%, transparent);
 }
 
 .button--outline-light {
-  border-color: rgb(255 255 255 / 0.65);
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
   color: var(--color-blanco);
 }
 
 .button--outline-light:hover {
-  border-color: var(--color-blanco);
-  background: var(--color-blanco);
-  color: var(--color-petroleo);
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.44);
 }
 
 .button--sm {
   min-height: 40px;
   padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-pill);
   font-size: 0.875rem;
 }
 
@@ -98,7 +111,7 @@
   gap: 0.5rem;
   font-family: var(--ff-display);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-petroleo);
   text-decoration: none;
 }
@@ -117,11 +130,11 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.65rem;
-  border-radius: 3px;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-full);
   font-family: var(--ff-display);
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -138,10 +151,12 @@
 }
 
 .badge--outline-light {
-  border: 1px solid rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
   color: var(--color-blanco);
 }
 
+/* El cintillo queda en voz baja: el único color saturado del grupo es el botón. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -151,7 +166,7 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-terracota-600);
+  color: var(--color-texto-suave);
 }
 
 .eyebrow::before {
@@ -163,5 +178,5 @@
 }
 
 .eyebrow--light {
-  color: rgb(255 255 255 / 0.86);
+  color: rgb(255 255 255 / 0.72);
 }

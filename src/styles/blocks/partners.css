@@ -20,7 +20,7 @@
   margin-bottom: var(--space-1);
   font-family: var(--ff-display);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-terracota-claro);
@@ -94,10 +94,8 @@
   gap: var(--space-1);
   min-height: 104px;
   padding: var(--space-2);
-  border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-blanco);
-  box-shadow: var(--shadow-sm);
 }
 
 .partners__logo {

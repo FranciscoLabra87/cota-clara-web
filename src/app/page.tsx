@@ -174,6 +174,7 @@ export default async function HomePage() {
       <section className="section section--tint" aria-labelledby="servicios-titulo">
         <div className="container">
           <SectionHead
+            center
             id="servicios-titulo"
             eyebrow="Servicios"
             title="Todo lo que tu propiedad necesita, con un mismo criterio"
@@ -325,7 +326,7 @@ export default async function HomePage() {
 
       <section className="section" aria-labelledby="proceso-titulo">
         <div className="container">
-          <SectionHead id="proceso-titulo" eyebrow="Cómo trabajamos" title="Primero entendemos el valor. Después tomamos la decisión." />
+          <SectionHead center id="proceso-titulo" eyebrow="Cómo trabajamos" title="Primero entendemos el valor. Después tomamos la decisión." />
           <ol className="process">
             {pasos.map((p, i) => (
               <li key={p.titulo} className="process__step">
@@ -341,7 +342,7 @@ export default async function HomePage() {
       {propiedadesMapa.length ? (
         <section className="section section--tint" aria-labelledby="comunas-titulo">
           <div className="container">
-            <SectionHead id="comunas-titulo" eyebrow="Explora por comuna" title="Encuentra propiedades por ubicación" lead="Revisa las propiedades disponibles en cada comuna." />
+            <SectionHead center id="comunas-titulo" eyebrow="Explora por comuna" title="Encuentra propiedades por ubicación" lead="Revisa las propiedades disponibles en cada comuna." />
             <PropertyMap propiedades={propiedadesMapa} />
           </div>
         </section>

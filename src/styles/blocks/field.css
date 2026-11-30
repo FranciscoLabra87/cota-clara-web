@@ -39,7 +39,7 @@
   border-color: var(--color-petroleo);
 }
 
-.field__control:focus {
+.field__control:focus-visible {
   outline: none;
   border-color: var(--color-petroleo);
   box-shadow: 0 0 0 3px rgb(11 47 74 / 0.18);

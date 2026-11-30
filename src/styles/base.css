@@ -27,6 +27,7 @@ h3,
 h4 {
   margin: 0;
   font-family: var(--ff-display);
+  font-weight: 500;
   line-height: 1.15;
   color: var(--color-petroleo);
   text-wrap: balance;
@@ -58,6 +59,18 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Sin retardo de doble toque ni destello gris en móvil: el foco y el hover ya responden. */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ul[class],

@@ -12,6 +12,9 @@
   --color-terracota-claro: #f2c4ae;
   --color-gris: #e6e6e6;
   --color-gris-50: #f5f5f3;
+  /* Mundo claro frio: lienzo y superficie con tinte petroleo (lenguaje Mercury). */
+  --color-canvas: #f7f9fb;
+  --color-superficie-tinte: #fbfcfe;
   --color-carbon: #222222;
   --color-blanco: #ffffff;
   --color-texto: #222222;
@@ -46,6 +49,12 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 16px;
+  /* Tarjetas de 12px y capsulas: una sola escala de formas. */
+  --radius-card: 12px;
+  --radius-xl: 32px;
+  --radius-pill: 40px;
+  --radius-full: 9999px;
+  --shadow-faint: 0 1px 2px rgb(11 47 74 / 0.04), 0 10px 28px -14px rgb(11 47 74 / 0.13);
   --shadow-sm: 0 1px 2px rgb(11 47 74 / 0.06), 0 4px 12px rgb(11 47 74 / 0.05);
   --shadow-md: 0 18px 40px -18px rgb(11 47 74 / 0.35);
   --shadow-lg: 0 30px 70px -28px rgb(7 31 49 / 0.55);

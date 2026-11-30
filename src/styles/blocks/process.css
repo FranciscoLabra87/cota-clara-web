@@ -12,7 +12,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding-top: var(--space-6);
-  border-top: 2px solid var(--color-petroleo-100);
+  border-top: 1px solid var(--color-borde);
 }
 
 .process__step::before {
@@ -28,14 +28,15 @@
 .process__number {
   font-family: var(--ff-display);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--color-terracota-600);
 }
 
 .process__title {
   font-size: 1.1875rem;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 .process__text {
@@ -63,7 +64,7 @@
   width: 100%;
   min-height: 168px;
   padding: var(--space-6);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-petroleo);
   color: var(--color-blanco);
   text-decoration: none;
@@ -104,7 +105,7 @@
 .zone-card__name {
   font-family: var(--ff-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .zone-card__count {
@@ -160,7 +161,7 @@
   padding: var(--space-5) 0;
   font-family: var(--ff-display);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-petroleo);
   list-style: none;
   cursor: pointer;
@@ -226,7 +227,7 @@
 
 .talk__title {
   font-size: var(--fs-2xl);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-blanco);
 }
 

@@ -1,7 +1,8 @@
+/* Tarjeta de servicio: un paso de color sobre el lienzo, sin borde ni sombra. */
 .services {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .service-card {
@@ -11,20 +12,17 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--space-8) var(--space-6);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radius-md);
-  background: var(--color-blanco);
+  padding: var(--space-8);
+  border-radius: var(--radius-card);
+  background: var(--color-petroleo-100);
   transition:
     transform 0.3s var(--ease),
-    box-shadow 0.3s var(--ease),
-    border-color 0.3s var(--ease);
+    background-color 0.3s var(--ease);
 }
 
 .service-card:hover {
-  transform: translateY(-4px);
-  border-color: transparent;
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--color-petroleo-100) 82%, var(--color-petroleo));
 }
 
 .service-card__icon {
@@ -34,9 +32,9 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: var(--radius-sm);
-  background: var(--color-petroleo);
-  color: var(--color-blanco);
+  border-radius: var(--radius-md);
+  background: var(--color-blanco);
+  color: var(--color-petroleo);
 }
 
 .service-card__icon .icon {
@@ -56,7 +54,8 @@
 
 .service-card__title {
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 .service-card__text {

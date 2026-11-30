@@ -28,9 +28,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radius-md);
-  background: var(--color-blanco);
+  border-radius: var(--radius-card);
+  background: var(--color-petroleo-100);
   overflow: hidden;
   transition:
     transform 0.36s var(--ease),
@@ -38,8 +37,8 @@
 }
 
 .property-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-faint);
 }
 
 .property-card:focus-within {
@@ -161,8 +160,8 @@
 .property-card__price {
   font-family: var(--ff-display);
   font-size: 1.375rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--color-petroleo);
 }
 
@@ -192,7 +191,7 @@
   justify-content: center;
   width: 42px;
   height: 42px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: var(--color-terracota-600);
   color: var(--color-blanco);
   transition:
