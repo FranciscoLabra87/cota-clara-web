@@ -67,7 +67,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 function galeria(p: Propiedad): GalleryItem[] {
-  if (p.imagenes?.length) return p.imagenes.map((src, i) => ({ kind: 'foto' as const, src, label: `Foto ${i + 1}` }));
+  const imagenes = p.tipo === 'oficina' ? p.imagenes?.slice(0, 4) : p.imagenes;
+  if (imagenes?.length) return imagenes.map((src, i) => ({ kind: 'foto' as const, src, label: `Foto ${i + 1}` }));
   const fotos: GalleryItem[] = [
     { kind: 'ilustracion', label: 'Fachada', variant: varianteTipo(p.tipo), seed: p.ilustracion.seed, tono: p.ilustracion.tono },
     {
@@ -100,6 +101,9 @@ export default async function PropiedadPage({ params }: Params) {
 
   const periodo = periodoPrecio(p.precio);
   const ubicacion = [p.sector, p.comuna].filter(Boolean).join(', ');
+  const catalogo = p.tipo === 'oficina'
+    ? { href: '/oficinas', label: 'Oficinas' }
+    : { href: '/propiedades', label: 'Propiedades' };
   // El stock se consulta solo si el resumen dice que hay unidades: así una
   // ficha de retail no paga dos consultas por nada.
   const stock = p.stock?.total ? await stockPublicoPorSlug(p.slug) : null;
@@ -136,7 +140,7 @@ export default async function PropiedadPage({ params }: Params) {
     <>
       <ContadorVisita slug={p.slug} />
       <PageHero
-        migas={[{ href: '/', label: 'Inicio' }, { href: '/propiedades', label: 'Propiedades' }, { label: tituloPropiedad(p) }]}
+        migas={[{ href: '/', label: 'Inicio' }, catalogo, { label: tituloPropiedad(p) }]}
         title={tituloPropiedad(p)}
       >
         <div className="property-head">

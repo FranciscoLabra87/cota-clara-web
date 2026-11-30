@@ -149,15 +149,21 @@ async function hidratar(filas: Fila[]): Promise<PropiedadAdmin[]> {
 
 // ─── Lecturas del sitio público ───
 
-/** Sin condición, todo el inventario publicado; con ella, solo ese segmento. */
-export async function propiedadesPublicadas(condicion?: Condicion): Promise<Propiedad[]> {
+/** Inventario publicado, con filtros opcionales por segmento y tipo. */
+export async function propiedadesPublicadas(condicion?: Condicion, tipo?: TipoPropiedad): Promise<Propiedad[]> {
   const db = await obtenerDB();
-  const consulta = condicion
-    ? db
-        .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL AND condicion = ? ORDER BY publicada DESC, id DESC`)
-        .bind(condicion)
-    : db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL ORDER BY publicada DESC, id DESC`);
-  const { results } = await consulta.all<Fila>();
+  const filtros = ["estado = 'PUBLICADA'", 'baja_en IS NULL'];
+  const valores: string[] = [];
+  if (condicion) {
+    filtros.push('condicion = ?');
+    valores.push(condicion);
+  }
+  if (tipo) {
+    filtros.push('tipo = ?');
+    valores.push(tipo);
+  }
+  const consulta = db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE ${filtros.join(' AND ')} ORDER BY publicada DESC, id DESC`);
+  const { results } = await (valores.length ? consulta.bind(...valores) : consulta).all<Fila>();
   return hidratar(results);
 }
 

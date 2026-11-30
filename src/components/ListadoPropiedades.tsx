@@ -14,17 +14,17 @@ const paraListado = (p: Propiedad): Propiedad => ({
   ...(p.imagenes?.length ? { imagenes: p.imagenes.slice(0, 1) } : {}),
 });
 
-type Props = { title: string; lead: string; propiedades: Propiedad[]; miga?: string };
+type Props = { title: string; lead: string; propiedades: Propiedad[]; miga?: string; soloOficinas?: boolean };
 
 /** El listado con filtros: lo comparten /propiedades y las páginas de cada segmento. */
-export function ListadoPropiedades({ title, lead, propiedades, miga = title }: Props) {
+export function ListadoPropiedades({ title, lead, propiedades, miga = title, soloOficinas }: Props) {
   return (
     <>
       <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: miga }]} title={title} lead={lead} />
       <section className="section section--tint section--after-hero">
         <div className="container">
           <Suspense fallback={<p className="explorer__count">Cargando propiedades…</p>}>
-            <PropertyExplorer propiedades={propiedades.map(paraListado)} />
+            <PropertyExplorer propiedades={propiedades.map(paraListado)} soloOficinas={soloOficinas} />
           </Suspense>
         </div>
       </section>

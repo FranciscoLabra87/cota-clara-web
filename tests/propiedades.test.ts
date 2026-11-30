@@ -279,6 +279,18 @@ describe('segmentos: proyectos de inversión, retail y comercial', () => {
     expect(await propiedadesPublicadas()).toHaveLength(3);
   });
 
+  it('el directorio de oficinas incluye las publicadas y activas de cualquier segmento', async () => {
+    await crearPropiedad(datos({ slug: 'oficina-retail', tipo: 'oficina', condicion: 'usado', estado: 'PUBLICADA' }));
+    await crearPropiedad(datos({ slug: 'oficina-comercial', tipo: 'oficina', condicion: 'comercial', estado: 'PUBLICADA' }));
+    await crearPropiedad(datos({ slug: 'oficina-borrador', tipo: 'oficina' }));
+    await crearPropiedad(datos({ slug: 'casa-publicada', tipo: 'casa', estado: 'PUBLICADA' }));
+    const inactiva = await crearPropiedad(datos({ slug: 'oficina-de-baja', tipo: 'oficina', estado: 'PUBLICADA' }));
+    await env.DB.prepare("UPDATE propiedades SET baja_en = datetime('now') WHERE id = ?").bind(inactiva).run();
+
+    expect((await propiedadesPublicadas(undefined, 'oficina')).map((p) => p.slug)).toEqual(['oficina-comercial', 'oficina-retail']);
+    expect((await propiedadesPublicadas('comercial', 'oficina')).map((p) => p.slug)).toEqual(['oficina-comercial']);
+  });
+
   it('guarda los tipos comerciales, que antes el CHECK de la tabla rechazaba', async () => {
     const local = await crearPropiedad(datos({ slug: 'local-santiago', tipo: 'local', condicion: 'comercial' }));
     expect(await propiedadPorId(local)).toMatchObject({ tipo: 'local', condicion: 'comercial' });

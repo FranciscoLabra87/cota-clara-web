@@ -6,7 +6,7 @@ import { PropertyCard } from './PropertyCard';
 import { comunasDisponibles, tipos, type Operacion, type Propiedad } from '@/data/properties';
 import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, type Filtros } from '@/lib/filters';
 
-export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) {
+export function PropertyExplorer({ propiedades, soloOficinas = false }: { propiedades: Propiedad[]; soloOficinas?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -14,9 +14,9 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
 
   const [filtros, setFiltros] = useState<Filtros>(() => ({
     operacion: params.get('operacion') ?? '',
-    tipo: params.get('tipo') ?? '',
+    tipo: soloOficinas ? '' : (params.get('tipo') ?? ''),
     comuna: params.get('comuna') ?? '',
-    dormitorios: params.get('dormitorios') ?? '',
+    dormitorios: soloOficinas ? '' : (params.get('dormitorios') ?? ''),
     precio: params.get('precio') ?? '',
     orden: params.get('orden') ?? 'recientes',
   }));
@@ -25,6 +25,7 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
   const comunas = useMemo(() => comunasDisponibles(propiedades), [propiedades]);
   const monedasMixtas = new Set(resultados.map((p) => p.precio.moneda)).size > 1;
   const activos = Object.entries(filtros).some(([k, v]) => v && !(k === 'orden' && v === 'recientes'));
+  const [singular, plural] = soloOficinas ? ['oficina', 'oficinas'] : ['propiedad', 'propiedades'];
 
   function aplicar(next: Filtros) {
     setFiltros(next);
@@ -46,7 +47,7 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
 
   return (
     <div className="explorer">
-      <form className="filters" aria-label="Filtrar propiedades" onSubmit={(e) => e.preventDefault()}>
+      <form className={soloOficinas ? 'filters filters--oficinas' : 'filters'} aria-label="Filtrar propiedades" onSubmit={(e) => e.preventDefault()}>
         <div className="field filters__field">
           <label className="field__label" htmlFor={`${id}-op`}>
             Operación
@@ -57,19 +58,21 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
             <option value="arriendo">Arriendo</option>
           </select>
         </div>
-        <div className="field filters__field">
-          <label className="field__label" htmlFor={`${id}-tipo`}>
-            Tipo
-          </label>
-          <select className="field__control field__control--select" id={`${id}-tipo`} value={filtros.tipo} onChange={set('tipo')}>
-            <option value="">Todos</option>
-            {tipos.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!soloOficinas ? (
+          <div className="field filters__field">
+            <label className="field__label" htmlFor={`${id}-tipo`}>
+              Tipo
+            </label>
+            <select className="field__control field__control--select" id={`${id}-tipo`} value={filtros.tipo} onChange={set('tipo')}>
+              <option value="">Todos</option>
+              {tipos.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div className="field filters__field">
           <label className="field__label" htmlFor={`${id}-comuna`}>
             Comuna
@@ -83,19 +86,21 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
             ))}
           </select>
         </div>
-        <div className="field filters__field">
-          <label className="field__label" htmlFor={`${id}-dorm`}>
-            Dormitorios
-          </label>
-          <select className="field__control field__control--select" id={`${id}-dorm`} value={filtros.dormitorios} onChange={set('dormitorios')}>
-            <option value="">Indiferente</option>
-            {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>
-                {n} o más
-              </option>
-            ))}
-          </select>
-        </div>
+        {!soloOficinas ? (
+          <div className="field filters__field">
+            <label className="field__label" htmlFor={`${id}-dorm`}>
+              Dormitorios
+            </label>
+            <select className="field__control field__control--select" id={`${id}-dorm`} value={filtros.dormitorios} onChange={set('dormitorios')}>
+              <option value="">Indiferente</option>
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>
+                  {n} o más
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div className="field filters__field">
           <label className="field__label" htmlFor={`${id}-precio`}>
             Precio
@@ -130,7 +135,7 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
 
       <div className="explorer__bar">
         <p className="explorer__count" aria-live="polite">
-          {resultados.length === 1 ? '1 propiedad' : `${resultados.length} propiedades`}
+          {resultados.length} {resultados.length === 1 ? singular : plural}
         </p>
         {activos ? (
           <button type="button" className="explorer__reset" onClick={() => aplicar(filtrosVacios)}>
@@ -143,17 +148,23 @@ export function PropertyExplorer({ propiedades }: { propiedades: Propiedad[] }) 
         <ul className="properties">
           {resultados.map((p) => (
             <li key={p.slug} className="properties__item">
-              <PropertyCard propiedad={p} headingLevel={2} />
+              <PropertyCard propiedad={p} headingLevel={2} mostrarResumen={soloOficinas} />
             </li>
           ))}
         </ul>
       ) : (
         <div className="explorer__empty">
-          <p className="explorer__empty-title">No hay propiedades con esos filtros.</p>
-          <p className="explorer__empty-text">Prueba con otra comuna o déjanos tu búsqueda y te avisamos cuando aparezca una.</p>
-          <button type="button" className="button button--outline" onClick={() => aplicar(filtrosVacios)}>
-            Ver todas las propiedades
-          </button>
+          <p className="explorer__empty-title">
+            {soloOficinas && !activos ? 'Por ahora no hay oficinas disponibles.' : `No hay ${plural} con esos filtros.`}
+          </p>
+          {!soloOficinas || activos ? (
+            <>
+              <p className="explorer__empty-text">Prueba con otra comuna o déjanos tu búsqueda y te avisamos cuando aparezca una.</p>
+              <button type="button" className="button button--outline" onClick={() => aplicar(filtrosVacios)}>
+                Ver todas las {plural}
+              </button>
+            </>
+          ) : null}
         </div>
       )}
     </div>

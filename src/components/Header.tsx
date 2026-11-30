@@ -77,8 +77,7 @@ export function Header() {
           </ul>
         </nav>
 
-        {/* Con siete enlaces en el menú no cabe también el teléfono: queda en el
-            menú móvil, en el pie y en la página de contacto. */}
+        {/* El teléfono queda en el menú móvil, el pie y la página de contacto. */}
         <div className="site-header__actions">
           <Link className="button button--primary button--sm site-header__cta" href="/contacto">
             Contacto

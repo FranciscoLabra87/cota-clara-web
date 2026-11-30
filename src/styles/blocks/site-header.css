@@ -41,7 +41,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: var(--space-3);
   height: 100%;
 }
 
@@ -127,7 +127,7 @@
 .nav__list {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 1.6vw, 1.5rem);
+  gap: 0.6875rem;
 }
 
 .nav__link {
@@ -135,7 +135,7 @@
   display: inline-block;
   padding: 0.5rem 0;
   font-family: var(--ff-display);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
@@ -249,12 +249,10 @@
   color: var(--color-terracota-claro);
 }
 
-/* El menú tiene siete enlaces: bajo 1400 px se aprietan los espacios y bajo
-   1280 px pasa al menú móvil. Si se suma un enlace, hay que volver a medir
-   estos cortes. */
+/* El ancho del contenedor y la cantidad de enlaces determinan estos cortes. */
 @media (max-width: 1400px) {
   .nav__list {
-    gap: 1rem;
+    gap: 0.5rem;
   }
 }
 

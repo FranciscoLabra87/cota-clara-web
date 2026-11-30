@@ -30,6 +30,13 @@
   }
 }
 
+@media (max-width: 480px) {
+  .filters--oficinas .field__control--select {
+    padding-inline: 0.625rem 1.75rem;
+    background-position: right 0.5rem center;
+  }
+}
+
 .explorer__bar {
   display: flex;
   align-items: center;

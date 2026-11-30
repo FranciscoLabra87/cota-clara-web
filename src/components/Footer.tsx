@@ -35,6 +35,7 @@ export function Footer() {
               <li><Link className="site-footer__link" href="/proyectos-de-inversion">Proyectos de inversión</Link></li>
               <li><Link className="site-footer__link" href="/retail">Retail</Link></li>
               <li><Link className="site-footer__link" href="/comercial">Comercial</Link></li>
+              <li><Link className="site-footer__link" href="/oficinas">Oficinas</Link></li>
               <li><Link className="site-footer__link" href="/propiedades">Ver todas</Link></li>
               <li><Link className="site-footer__link" href="/propiedades?operacion=venta">En venta</Link></li>
               <li><Link className="site-footer__link" href="/propiedades?operacion=arriendo">En arriendo</Link></li>

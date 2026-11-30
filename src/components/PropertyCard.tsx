@@ -4,7 +4,15 @@ import { PropertyMedia } from './PropertyMedia';
 import { formatNumero, formatPrecio, periodoPrecio } from '@/lib/format';
 import { tituloPropiedad, type Propiedad } from '@/data/properties';
 
-export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: Propiedad; headingLevel?: 2 | 3 }) {
+export function PropertyCard({
+  propiedad,
+  headingLevel = 3,
+  mostrarResumen = false,
+}: {
+  propiedad: Propiedad;
+  headingLevel?: 2 | 3;
+  mostrarResumen?: boolean;
+}) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const periodo = periodoPrecio(propiedad.precio);
   const titulo = tituloPropiedad(propiedad);
@@ -50,6 +58,7 @@ export function PropertyCard({ propiedad, headingLevel = 3 }: { propiedad: Propi
             {titulo}
           </Link>
         </Heading>
+        {mostrarResumen && propiedad.resumen ? <p className="property-card__summary">{propiedad.resumen}</p> : null}
         {tieneSpecs ? (
           <ul className="property-card__specs" aria-label="Características principales">
             {dormitorios ? (

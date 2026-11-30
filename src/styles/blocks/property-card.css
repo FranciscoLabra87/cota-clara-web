@@ -112,6 +112,15 @@
   font-weight: 600;
 }
 
+.property-card__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
 .property-card__link {
   text-decoration: none;
   color: inherit;

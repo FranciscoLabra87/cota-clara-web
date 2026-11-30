@@ -29,6 +29,7 @@ export const navegacion = [
   { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
   { href: '/retail', label: 'Retail' },
   { href: '/comercial', label: 'Comercial' },
+  { href: '/oficinas', label: 'Oficinas' },
   { href: '/servicios/corretaje', label: 'Vender' },
   { href: '/servicios/tasaciones', label: 'Tasaciones' },
   { href: '/servicios/asesoria', label: 'Asesoría' },
