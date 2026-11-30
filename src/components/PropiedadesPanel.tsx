@@ -8,17 +8,28 @@ import { formatNumero, formatPrecio } from '@/lib/format';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 import type { Visitas } from '@/lib/visitas';
 
+/** La fecha de baja llega ya formateada en hora de Chile desde el servidor. */
+export type FilaPropiedad = PropiedadAdmin & { bajaTexto: string | null };
+
 type Props = {
-  propiedades: PropiedadAdmin[];
+  propiedades: FilaPropiedad[];
   /** Por id de propiedad. Las que nunca tuvieron una visita no vienen. */
   visitas: Record<number, Visitas>;
+  /** Solo un administrador puede borrar una propiedad definitivamente. */
+  admin: boolean;
 };
 
-export function PropiedadesPanel({ propiedades, visitas }: Props) {
+type Confirmacion = { id: number; accion: 'baja' | 'eliminar' };
+
+export function PropiedadesPanel({ propiedades, visitas, admin }: Props) {
   const router = useRouter();
   const [trabajando, setTrabajando] = useState(false);
   const [alerta, setAlerta] = useState<string | null>(null);
-  const [confirmando, setConfirmando] = useState<number | null>(null);
+  const [confirmando, setConfirmando] = useState<Confirmacion | null>(null);
+  const [verBajas, setVerBajas] = useState(false);
+
+  const bajas = propiedades.filter((p) => p.bajaEn).length;
+  const visibles = verBajas ? propiedades : propiedades.filter((p) => !p.bajaEn);
 
   async function pedir(url: string, init: RequestInit) {
     setAlerta(null);
@@ -40,15 +51,25 @@ export function PropiedadesPanel({ propiedades, visitas }: Props) {
     }
   }
 
-  const cambiarEstado = (p: PropiedadAdmin) =>
+  const cambiarEstado = (p: FilaPropiedad) =>
     pedir(`/api/panel/propiedades/${p.id}/estado`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ estado: p.estado === 'PUBLICADA' ? 'BORRADOR' : 'PUBLICADA' }),
     });
 
-  async function borrar(p: PropiedadAdmin) {
-    const ok = await pedir(`/api/panel/propiedades/${p.id}`, { method: 'DELETE' });
+  const cambiarBaja = (p: FilaPropiedad, baja: boolean) =>
+    pedir(`/api/panel/propiedades/${p.id}/baja`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baja }),
+    });
+
+  async function confirmar(p: FilaPropiedad, accion: 'baja' | 'eliminar') {
+    const ok =
+      accion === 'baja'
+        ? await cambiarBaja(p, true)
+        : await pedir(`/api/panel/propiedades/${p.id}?definitivo=1`, { method: 'DELETE' });
     if (ok) setConfirmando(null);
   }
 
@@ -61,8 +82,17 @@ export function PropiedadesPanel({ propiedades, visitas }: Props) {
         </Link>
       </div>
       <p className="panel__intro">
-        Las publicadas aparecen en el sitio al tiro. Las que están en borrador solo se ven desde acá.
+        Las publicadas aparecen en el sitio al tiro. Las que están en borrador solo se ven desde acá. Dar de baja saca la propiedad del
+        sitio y de esta lista, pero no borra nada: queda guardada con sus fotos y su seguimiento, lista para reactivarla.
       </p>
+
+      {bajas > 0 ? (
+        <p className="panel__intro">
+          <label>
+            <input type="checkbox" checked={verBajas} onChange={(e) => setVerBajas(e.target.checked)} /> Mostrar las dadas de baja ({bajas})
+          </label>
+        </p>
+      ) : null}
 
       {alerta ? (
         <p className="acceso__alerta" role="alert">
@@ -70,8 +100,10 @@ export function PropiedadesPanel({ propiedades, visitas }: Props) {
         </p>
       ) : null}
 
-      {propiedades.length === 0 ? (
-        <p className="panel__intro">Todavía no hay propiedades cargadas.</p>
+      {visibles.length === 0 ? (
+        <p className="panel__intro">
+          {propiedades.length === 0 ? 'Todavía no hay propiedades cargadas.' : 'Todas las propiedades están dadas de baja.'}
+        </p>
       ) : (
         <div className="panel__tabla-envoltorio">
           <table className="panel__tabla">
@@ -90,8 +122,8 @@ export function PropiedadesPanel({ propiedades, visitas }: Props) {
               </tr>
             </thead>
             <tbody>
-              {propiedades.map((p) => (
-                <tr key={p.id} className={p.estado === 'PUBLICADA' ? undefined : 'panel__fila--inactiva'}>
+              {visibles.map((p) => (
+                <tr key={p.id} className={p.estado === 'PUBLICADA' && !p.bajaEn ? undefined : 'panel__fila--inactiva'}>
                   <td>
                     {nombreTipo(p.tipo)} · {p.comuna}
                     {p.destacada ? <span className="panel__etiqueta">destacada</span> : null}
@@ -104,46 +136,103 @@ export function PropiedadesPanel({ propiedades, visitas }: Props) {
                     {formatNumero(visitas[p.id]?.total ?? 0)}
                     <span className="panel__dato panel__dato--suave">{formatNumero(visitas[p.id]?.semana ?? 0)} en 7 días</span>
                   </td>
-                  <td>{p.estado === 'PUBLICADA' ? 'Publicada' : 'Borrador'}</td>
+                  <td>
+                    {p.bajaEn ? (
+                      <>
+                        De baja
+                        <span className="panel__dato panel__dato--suave">{p.bajaTexto}</span>
+                      </>
+                    ) : p.estado === 'PUBLICADA' ? (
+                      'Publicada'
+                    ) : (
+                      'Borrador'
+                    )}
+                  </td>
                   <td className="panel__acciones">
                     <Link className="panel__accion" href={`/panel/propiedades/${p.id}`}>
                       Editar
                     </Link>
-                    <Link className="panel__accion" href={`/panel/propiedades/${p.id}/seguimiento`}>
-                      Seguimiento
-                    </Link>
-                    {p.condicion === 'nuevo' && p.operacion === 'venta' ? (
-                      <Link className="panel__accion" href={`/panel/propiedades/${p.id}/unidades`}>
-                        Unidades
-                      </Link>
-                    ) : null}
-                    <Link className="panel__accion" href={`/panel/propiedades/${p.id}/ficha`}>
-                      Ficha técnico-legal
-                    </Link>
-                    <Link className="panel__accion" href={`/panel/propiedades/${p.id}/ficha/comercial`}>
-                      Ficha comercial
-                    </Link>
-                    <button type="button" className="panel__accion" onClick={() => cambiarEstado(p)} disabled={trabajando}>
-                      {p.estado === 'PUBLICADA' ? 'Despublicar' : 'Publicar'}
-                    </button>
-                    {p.estado === 'PUBLICADA' ? (
-                      <Link className="panel__accion" href={`/propiedades/${p.slug}`} target="_blank" rel="noopener noreferrer">
-                        Ver
-                      </Link>
-                    ) : null}
-                    {confirmando === p.id ? (
+
+                    {p.bajaEn ? (
                       <>
-                        <button type="button" className="panel__accion panel__accion--peligro" onClick={() => borrar(p)} disabled={trabajando}>
-                          Confirmar
+                        <button type="button" className="panel__accion" onClick={() => cambiarBaja(p, false)} disabled={trabajando}>
+                          Reactivar
                         </button>
-                        <button type="button" className="panel__accion" onClick={() => setConfirmando(null)}>
-                          Cancelar
-                        </button>
+                        {admin && confirmando?.id === p.id && confirmando.accion === 'eliminar' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="panel__accion panel__accion--peligro"
+                              onClick={() => confirmar(p, 'eliminar')}
+                              disabled={trabajando}
+                            >
+                              Confirmar: se borra sin vuelta
+                            </button>
+                            <button type="button" className="panel__accion" onClick={() => setConfirmando(null)}>
+                              Cancelar
+                            </button>
+                          </>
+                        ) : null}
+                        {admin && confirmando?.id !== p.id ? (
+                          <button
+                            type="button"
+                            className="panel__accion"
+                            onClick={() => setConfirmando({ id: p.id, accion: 'eliminar' })}
+                            disabled={trabajando}
+                          >
+                            Eliminar definitivamente
+                          </button>
+                        ) : null}
                       </>
                     ) : (
-                      <button type="button" className="panel__accion" onClick={() => setConfirmando(p.id)} disabled={trabajando}>
-                        Borrar
-                      </button>
+                      <>
+                        <Link className="panel__accion" href={`/panel/propiedades/${p.id}/seguimiento`}>
+                          Seguimiento
+                        </Link>
+                        {p.condicion === 'nuevo' && p.operacion === 'venta' ? (
+                          <Link className="panel__accion" href={`/panel/propiedades/${p.id}/unidades`}>
+                            Unidades
+                          </Link>
+                        ) : null}
+                        <Link className="panel__accion" href={`/panel/propiedades/${p.id}/ficha`}>
+                          Ficha técnico-legal
+                        </Link>
+                        <Link className="panel__accion" href={`/panel/propiedades/${p.id}/ficha/comercial`}>
+                          Ficha comercial
+                        </Link>
+                        <button type="button" className="panel__accion" onClick={() => cambiarEstado(p)} disabled={trabajando}>
+                          {p.estado === 'PUBLICADA' ? 'Despublicar' : 'Publicar'}
+                        </button>
+                        {p.estado === 'PUBLICADA' ? (
+                          <Link className="panel__accion" href={`/propiedades/${p.slug}`} target="_blank" rel="noopener noreferrer">
+                            Ver
+                          </Link>
+                        ) : null}
+                        {confirmando?.id === p.id && confirmando.accion === 'baja' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="panel__accion panel__accion--peligro"
+                              onClick={() => confirmar(p, 'baja')}
+                              disabled={trabajando}
+                            >
+                              Confirmar baja
+                            </button>
+                            <button type="button" className="panel__accion" onClick={() => setConfirmando(null)}>
+                              Cancelar
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="panel__accion"
+                            onClick={() => setConfirmando({ id: p.id, accion: 'baja' })}
+                            disabled={trabajando}
+                          >
+                            Dar de baja
+                          </button>
+                        )}
+                      </>
                     )}
                   </td>
                 </tr>

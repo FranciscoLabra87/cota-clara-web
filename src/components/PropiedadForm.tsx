@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
-import { tipos } from '@/data/properties';
+import { condiciones, segmentos, tipos } from '@/data/properties';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 import { lineas, parrafos } from '@/lib/texto';
 
@@ -218,11 +218,14 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-condicion`}>
-                Segmento
+                Línea
               </label>
               <select className="field__control field__control--select" defaultValue={propiedad?.condicion ?? 'usado'} {...campo('condicion')}>
-                <option value="nuevo">Proyecto de inversión (nuevo)</option>
-                <option value="usado">Retail (usado)</option>
+                {condiciones.map((c) => (
+                  <option key={c} value={c}>
+                    {segmentos[c].label}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">

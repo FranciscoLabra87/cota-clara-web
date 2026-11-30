@@ -28,6 +28,7 @@ export const mapaEmbed = `https://www.google.com/maps?q=${encodeURIComponent(dir
 export const navegacion = [
   { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
   { href: '/retail', label: 'Retail' },
+  { href: '/comercial', label: 'Comercial' },
   { href: '/servicios/corretaje', label: 'Vender' },
   { href: '/servicios/tasaciones', label: 'Tasaciones' },
   { href: '/servicios/asesoria', label: 'Asesoría' },

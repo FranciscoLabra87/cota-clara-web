@@ -253,7 +253,7 @@ describe('dimensiones del terreno', () => {
   });
 });
 
-describe('segmentos: proyectos de inversión y retail', () => {
+describe('segmentos: proyectos de inversión, retail y comercial', () => {
   it('sin indicarlo, la propiedad queda como usada (Retail)', async () => {
     const depto = await crearPropiedad(datos({ slug: 'depto-sin-condicion' }));
     expect(await propiedadPorId(depto)).toMatchObject({ condicion: 'usado' });
@@ -270,11 +270,29 @@ describe('segmentos: proyectos de inversión y retail', () => {
   it('cada página ve solo su segmento, y sin filtro se ve todo', async () => {
     await crearPropiedad(datos({ slug: 'proyecto-a', condicion: 'nuevo', estado: 'PUBLICADA' }));
     await crearPropiedad(datos({ slug: 'usada-b', condicion: 'usado', estado: 'PUBLICADA' }));
+    await crearPropiedad(datos({ slug: 'local-c', condicion: 'comercial', tipo: 'local', estado: 'PUBLICADA' }));
     await crearPropiedad(datos({ slug: 'proyecto-borrador', condicion: 'nuevo' }));
 
     expect((await propiedadesPublicadas('nuevo')).map((p) => p.slug)).toEqual(['proyecto-a']);
     expect((await propiedadesPublicadas('usado')).map((p) => p.slug)).toEqual(['usada-b']);
-    expect(await propiedadesPublicadas()).toHaveLength(2);
+    expect((await propiedadesPublicadas('comercial')).map((p) => p.slug)).toEqual(['local-c']);
+    expect(await propiedadesPublicadas()).toHaveLength(3);
+  });
+
+  it('guarda los tipos comerciales, que antes el CHECK de la tabla rechazaba', async () => {
+    const local = await crearPropiedad(datos({ slug: 'local-santiago', tipo: 'local', condicion: 'comercial' }));
+    expect(await propiedadPorId(local)).toMatchObject({ tipo: 'local', condicion: 'comercial' });
+
+    const kiosko = await crearPropiedad(datos({ slug: 'kiosko-chillan', tipo: 'kiosko', condicion: 'comercial' }));
+    expect(await propiedadPorId(kiosko)).toMatchObject({ tipo: 'kiosko', condicion: 'comercial' });
+  });
+
+  it('una comercial no se cuela en las otras dos líneas', async () => {
+    await crearPropiedad(datos({ slug: 'oficina-merced', tipo: 'oficina', condicion: 'comercial', estado: 'PUBLICADA' }));
+
+    expect(await propiedadesPublicadas('nuevo')).toHaveLength(0);
+    expect(await propiedadesPublicadas('usado')).toHaveLength(0);
+    expect(await propiedadesPublicadas('comercial')).toHaveLength(1);
   });
 
   it('la vitrina de la portada pone primero las destacadas y corta en tres', async () => {
@@ -284,9 +302,11 @@ describe('segmentos: proyectos de inversión y retail', () => {
       { slug: 'n2', condicion: 'nuevo', destacada: true },
       { slug: 'n3', condicion: 'nuevo', destacada: false },
       { slug: 'n4', condicion: 'nuevo', destacada: false },
+      { slug: 'c1', condicion: 'comercial', destacada: false },
     ] as Parameters<typeof vitrina>[0];
 
     expect(vitrina(lista, 'nuevo').map((p) => p.slug)).toEqual(['n2', 'n1', 'n3']);
     expect(vitrina(lista, 'usado').map((p) => p.slug)).toEqual(['u1']);
+    expect(vitrina(lista, 'comercial').map((p) => p.slug)).toEqual(['c1']);
   });
 });

@@ -9,9 +9,9 @@ const MAX_LARGO_PARRAFO = 2000;
 // rutas porque la usan tanto crear como actualizar, y así las dos aplican
 // exactamente los mismos límites.
 
-const TIPOS = ['departamento', 'casa', 'oficina'] as const;
+const TIPOS = ['departamento', 'casa', 'oficina', 'local', 'kiosko'] as const;
 const OPERACIONES = ['venta', 'arriendo'] as const;
-const CONDICIONES = ['nuevo', 'usado'] as const;
+const CONDICIONES = ['nuevo', 'usado', 'comercial'] as const;
 const MONEDAS = ['UF', 'CLP'] as const;
 const ESTADOS = ['BORRADOR', 'PUBLICADA'] as const;
 const TONOS = ['dia', 'atardecer'] as const;
@@ -90,7 +90,7 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
 
   const condicion = texto(body.condicion, 10) || 'usado';
   if (!CONDICIONES.includes(condicion as (typeof CONDICIONES)[number])) {
-    return { ok: false, error: 'Elige si es un proyecto de inversión (nuevo) o retail (usado)' };
+    return { ok: false, error: 'Elige la línea: proyecto de inversión, retail o comercial' };
   }
 
   const comuna = texto(body.comuna, 60);

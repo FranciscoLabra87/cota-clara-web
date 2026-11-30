@@ -6,8 +6,8 @@ import { resumenesStock } from './unidades';
 
 export type Estado = 'BORRADOR' | 'PUBLICADA';
 
-/** Lo que ve el panel: la propiedad más su id y su estado. */
-export type PropiedadAdmin = Propiedad & { id: number; estado: Estado };
+/** Lo que ve el panel: la propiedad, su id, su estado y su fecha de baja (null si sigue activa). */
+export type PropiedadAdmin = Propiedad & { id: number; estado: Estado; bajaEn: string | null };
 
 type Fila = {
   id: number;
@@ -44,6 +44,7 @@ type Fila = {
   destacada: number;
   publicada: string;
   estado: Estado;
+  baja_en: string | null;
   ilustracion_seed: number;
   ilustracion_tono: 'dia' | 'atardecer';
 };
@@ -51,7 +52,7 @@ type Fila = {
 const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
   dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
   orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
-  destacada, publicada, estado, ilustracion_seed, ilustracion_tono`;
+  destacada, publicada, estado, baja_en, ilustracion_seed, ilustracion_tono`;
 
 // Las columnas JSON las escribe siempre esta capa, pero si alguna quedara
 // malformada vale más una lista vacía que una ficha caída.
@@ -77,6 +78,7 @@ function aPropiedad(f: Fila, fotos: string[], stock?: ResumenStock): PropiedadAd
   return {
     id: f.id,
     estado: f.estado,
+    bajaEn: f.baja_en,
     ...(stock ? { stock } : {}),
     slug: f.slug,
     titulo: f.titulo,
@@ -152,9 +154,9 @@ export async function propiedadesPublicadas(condicion?: Condicion): Promise<Prop
   const db = await obtenerDB();
   const consulta = condicion
     ? db
-        .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND condicion = ? ORDER BY publicada DESC, id DESC`)
+        .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL AND condicion = ? ORDER BY publicada DESC, id DESC`)
         .bind(condicion)
-    : db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' ORDER BY publicada DESC, id DESC`);
+    : db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL ORDER BY publicada DESC, id DESC`);
   const { results } = await consulta.all<Fila>();
   return hidratar(results);
 }
@@ -173,7 +175,7 @@ export function vitrina(lista: Propiedad[], condicion: Condicion, cuantas = 3): 
 export async function propiedadPorSlug(slug: string): Promise<Propiedad | null> {
   const db = await obtenerDB();
   const fila = await db
-    .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA'`)
+    .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA' AND baja_en IS NULL`)
     .bind(slug)
     .first<Fila>();
   if (!fila) return null;
@@ -189,7 +191,7 @@ export async function videoPublicadoPorSlug(slug: string): Promise<string | null
   if (!SLUG_PUBLICO.test(slug)) return null;
   const db = await obtenerDB();
   const fila = await db
-    .prepare(`SELECT video_clave FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA'`)
+    .prepare(`SELECT video_clave FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA' AND baja_en IS NULL`)
     .bind(slug)
     .first<{ video_clave: string | null }>();
   const clave = fila?.video_clave?.trim();
@@ -200,7 +202,7 @@ export async function videoPublicadoPorSlug(slug: string): Promise<string | null
 export async function publicadaParaAviso(slug: string): Promise<PropiedadAdmin | null> {
   const db = await obtenerDB();
   const fila = await db
-    .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA'`)
+    .prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA' AND baja_en IS NULL`)
     .bind(slug)
     .first<Fila>();
   return fila ? aPropiedad(fila, []) : null;
@@ -209,17 +211,21 @@ export async function publicadaParaAviso(slug: string): Promise<PropiedadAdmin |
 export async function slugsPublicados(): Promise<{ slug: string; publicada: string }[]> {
   const db = await obtenerDB();
   const { results } = await db
-    .prepare(`SELECT slug, publicada FROM propiedades WHERE estado = 'PUBLICADA' ORDER BY publicada DESC`)
+    .prepare(`SELECT slug, publicada FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL ORDER BY publicada DESC`)
     .all<{ slug: string; publicada: string }>();
   return results;
 }
 
 // ─── Lecturas del panel ───
 
-export async function propiedadesDelPanel(): Promise<PropiedadAdmin[]> {
+export async function propiedadesDelPanel({ incluirBajas = false } = {}): Promise<PropiedadAdmin[]> {
   const db = await obtenerDB();
+  // Por defecto las dadas de baja no vienen: el CRM, las tareas, las fichas y
+  // los proyectos trabajan sobre el inventario vivo. Solo la pantalla de
+  // propiedades las pide, que es desde donde se reactivan.
+  const filtro = incluirBajas ? '' : 'WHERE baja_en IS NULL';
   const { results } = await db
-    .prepare(`SELECT ${COLUMNAS} FROM propiedades ORDER BY actualizado_en DESC, id DESC`)
+    .prepare(`SELECT ${COLUMNAS} FROM propiedades ${filtro} ORDER BY (baja_en IS NOT NULL), actualizado_en DESC, id DESC`)
     .all<Fila>();
   return hidratar(results);
 }
@@ -358,6 +364,33 @@ export async function cambiarEstado(id: number, estado: Estado): Promise<void> {
   await db
     .prepare(`UPDATE propiedades SET estado = ?, actualizado_en = datetime('now') WHERE id = ?`)
     .bind(estado, id)
+    .run();
+}
+
+/**
+ * Baja lógica. Saca la propiedad del sitio y del inventario corriente, pero
+ * conserva la fila con sus fotos, su CRM, sus visitas y sus fichas, así se
+ * puede reactivar sin volver a cargar nada. Despublicarla es parte de la baja:
+ * si quedara PUBLICADA seguiría apareciendo en cualquier consulta que mire
+ * solo el estado.
+ */
+export async function darDeBaja(id: number): Promise<void> {
+  const db = await obtenerDB();
+  await db
+    .prepare(
+      `UPDATE propiedades SET baja_en = datetime('now'), estado = 'BORRADOR', actualizado_en = datetime('now')
+       WHERE id = ? AND baja_en IS NULL`,
+    )
+    .bind(id)
+    .run();
+}
+
+/** La deja disponible otra vez, en BORRADOR: volver a publicarla es un segundo paso, a propósito. */
+export async function reactivarPropiedad(id: number): Promise<void> {
+  const db = await obtenerDB();
+  await db
+    .prepare(`UPDATE propiedades SET baja_en = NULL, actualizado_en = datetime('now') WHERE id = ?`)
+    .bind(id)
     .run();
 }
 

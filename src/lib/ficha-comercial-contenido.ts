@@ -120,17 +120,27 @@ function campos(p: Propiedad): Partial<Record<Clave, Campo>> {
   return mapa;
 }
 
+// Un local y un kiosko se arriendan por lo mismo que una oficina: metros,
+// ubicación y gastos comunes. Los dormitorios quedan al final, donde no
+// estorban: si la propiedad no los tiene, la ficha no los muestra.
+const PILARES_COMERCIALES: Clave[] = ['util', 'total', 'banos', 'estacionamientos', 'piso', 'bodegas'];
+const DATOS_COMERCIALES: Clave[] = ['util', 'total', 'medidas', 'piso', 'orientacion', 'banos', 'estacionamientos', 'bodegas', 'anio', 'gastos', 'terreno', 'dormitorios'];
+
 /** Qué pone adelante cada tipo de propiedad: una casa se vende por su terreno, una oficina por sus m². */
 const ordenPilares: Record<TipoPropiedad, Clave[]> = {
   casa: ['dormitorios', 'banos', 'util', 'terreno', 'total', 'estacionamientos', 'anio'],
   departamento: ['dormitorios', 'banos', 'util', 'total', 'estacionamientos', 'piso', 'bodegas'],
   oficina: ['util', 'total', 'banos', 'estacionamientos', 'piso', 'bodegas'],
+  local: PILARES_COMERCIALES,
+  kiosko: PILARES_COMERCIALES,
 };
 
 const ordenDatos: Record<TipoPropiedad, Clave[]> = {
   casa: ['util', 'total', 'terreno', 'medidas', 'dormitorios', 'banos', 'estacionamientos', 'bodegas', 'anio', 'orientacion', 'piso', 'gastos'],
   departamento: ['util', 'total', 'dormitorios', 'banos', 'piso', 'orientacion', 'estacionamientos', 'bodegas', 'anio', 'gastos', 'terreno', 'medidas'],
   oficina: ['util', 'total', 'piso', 'orientacion', 'banos', 'estacionamientos', 'bodegas', 'anio', 'gastos', 'terreno', 'medidas', 'dormitorios'],
+  local: DATOS_COMERCIALES,
+  kiosko: DATOS_COMERCIALES,
 };
 
 /** Lo que se puede marcar como destacado: equipamiento contable primero, después el texto del aviso. */

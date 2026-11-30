@@ -6,7 +6,7 @@ import {
 import type { PropiedadAdmin } from '@/lib/propiedades';
 
 const base: PropiedadAdmin = {
-  id: 7, estado: 'PUBLICADA', slug: 'casa-prueba', titulo: 'Casa en La Reina',
+  id: 7, estado: 'PUBLICADA', bajaEn: null, slug: 'casa-prueba', titulo: 'Casa en La Reina',
   tipo: 'casa', operacion: 'venta', condicion: 'usado', comuna: 'La Reina', sector: 'La Reina Alta',
   latitud: -33.4449435, longitud: -70.5267066,
   precio: { valor: 8900, moneda: 'UF' }, dormitorios: 4, banos: 3,

@@ -13,7 +13,8 @@ vi.mock('@/lib/db', () => ({
 const { POST: crear } = await import('../src/app/api/panel/propiedades/route');
 const { POST: editar, DELETE: borrar } = await import('../src/app/api/panel/propiedades/[id]/route');
 const { POST: cambiarEstado } = await import('../src/app/api/panel/propiedades/[id]/estado/route');
-const { propiedadPorId, propiedadesPublicadas } = await import('@/lib/propiedades');
+const { POST: cambiarBaja } = await import('../src/app/api/panel/propiedades/[id]/baja/route');
+const { propiedadPorId, propiedadesDelPanel, propiedadesPublicadas } = await import('@/lib/propiedades');
 
 const ruta = (id: string | number) => ({ params: Promise.resolve({ id: String(id) }) });
 
@@ -196,22 +197,109 @@ describe('publicar y despublicar', () => {
   });
 });
 
-describe('borrar', () => {
-  it('borra la ficha y también sus fotos de R2', async () => {
+const conFotos = async (id: number) => {
+  const claves = [`propiedades/${id}/100-a.png`, `propiedades/${id}/200-b.png`];
+  for (const [i, clave] of claves.entries()) {
+    await env.FOTOS.put(clave, new Uint8Array([1, 2, 3]));
+    await env.DB.prepare('INSERT INTO propiedad_fotos (propiedad_id, clave, orden) VALUES (?, ?, ?)').bind(id, clave, i).run();
+  }
+  return claves;
+};
+
+describe('dar de baja', () => {
+  it('borrar no borra: deja la ficha de baja, despublicada y con sus fotos', async () => {
     const { id } = await crearFicha();
-    const claves = [`propiedades/${id}/100-a.png`, `propiedades/${id}/200-b.png`];
-    for (const [i, clave] of claves.entries()) {
-      await env.FOTOS.put(clave, new Uint8Array([1, 2, 3]));
-      await env.DB.prepare('INSERT INTO propiedad_fotos (propiedad_id, clave, orden) VALUES (?, ?, ?)').bind(id, clave, i).run();
-    }
+    const claves = await conFotos(id);
+    await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
 
     const res = await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+    expect(res.status).toBe(200);
+
+    const despues = await propiedadPorId(id);
+    expect(despues?.bajaEn).toBeTruthy();
+    // Dar de baja despublica: si quedara PUBLICADA seguiría saliendo en el sitio.
+    expect(despues?.estado).toBe('BORRADOR');
+    for (const clave of claves) expect(await env.FOTOS.get(clave)).not.toBeNull();
+  });
+
+  it('la saca del sitio público y del listado corriente del panel', async () => {
+    const { id, slug } = await crearFicha();
+    await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
+    expect((await propiedadesPublicadas()).some((p) => p.slug === slug)).toBe(true);
+
+    await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+
+    expect((await propiedadesPublicadas()).some((p) => p.slug === slug)).toBe(false);
+    expect((await propiedadesDelPanel()).some((p) => p.id === id)).toBe(false);
+    expect((await propiedadesDelPanel({ incluirBajas: true })).some((p) => p.id === id)).toBe(true);
+  });
+
+  it('reactivarla la deja en borrador, no publicada', async () => {
+    const { id } = await crearFicha();
+    await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
+    await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+
+    const res = await cambiarBaja(pedir(`/api/panel/propiedades/${id}/baja`, cookie, comoJson({ baja: false })), ruta(id));
+    expect(res.status).toBe(200);
+
+    const despues = await propiedadPorId(id);
+    expect(despues?.bajaEn).toBeNull();
+    expect(despues?.estado).toBe('BORRADOR');
+  });
+
+  it('no se puede dar de baja dos veces ni reactivar una activa', async () => {
+    const { id } = await crearFicha();
+    expect((await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id))).status).toBe(200);
+    expect((await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id))).status).toBe(409);
+
+    await cambiarBaja(pedir(`/api/panel/propiedades/${id}/baja`, cookie, comoJson({ baja: false })), ruta(id));
+    const otraVez = await cambiarBaja(pedir(`/api/panel/propiedades/${id}/baja`, cookie, comoJson({ baja: false })), ruta(id));
+    expect(otraVez.status).toBe(409);
+  });
+
+  it('una propiedad de baja no se puede publicar', async () => {
+    const { id } = await crearFicha();
+    await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+
+    const res = await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
+    expect(res.status).toBe(409);
+    expect((await propiedadPorId(id))?.estado).toBe('BORRADOR');
+  });
+
+  it('404 si ya no está', async () => {
+    expect((await borrar(pedir('/api/panel/propiedades/9999', cookie, { method: 'DELETE' }), ruta(9999))).status).toBe(404);
+    expect(
+      (await cambiarBaja(pedir('/api/panel/propiedades/9999/baja', cookie, comoJson({ baja: true })), ruta(9999))).status,
+    ).toBe(404);
+  });
+});
+
+describe('eliminar definitivamente', () => {
+  it('borra la ficha y también sus fotos de R2, una vez dada de baja', async () => {
+    const { id } = await crearFicha();
+    const claves = await conFotos(id);
+    await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+
+    const res = await borrar(pedir(`/api/panel/propiedades/${id}?definitivo=1`, cookie, { method: 'DELETE' }), ruta(id));
     expect(res.status).toBe(200);
     expect(await propiedadPorId(id)).toBeNull();
     for (const clave of claves) expect(await env.FOTOS.get(clave)).toBeNull();
   });
 
-  it('404 si ya no está', async () => {
-    expect((await borrar(pedir('/api/panel/propiedades/9999', cookie, { method: 'DELETE' }), ruta(9999))).status).toBe(404);
+  it('409 si la propiedad todavía está activa', async () => {
+    const { id } = await crearFicha();
+    const res = await borrar(pedir(`/api/panel/propiedades/${id}?definitivo=1`, cookie, { method: 'DELETE' }), ruta(id));
+    expect(res.status).toBe(409);
+    expect(await propiedadPorId(id)).not.toBeNull();
+  });
+
+  it('403 si quien pide no es administrador', async () => {
+    const { id } = await crearFicha();
+    await borrar(pedir(`/api/panel/propiedades/${id}`, cookie, { method: 'DELETE' }), ruta(id));
+
+    const editor = await sesionDePrueba({ rol: 'EDITOR' });
+    const res = await borrar(pedir(`/api/panel/propiedades/${id}?definitivo=1`, editor.cookie, { method: 'DELETE' }), ruta(id));
+    expect(res.status).toBe(403);
+    expect(await propiedadPorId(id)).not.toBeNull();
   });
 });

@@ -27,6 +27,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const propiedad = await propiedadPorId(id);
   if (!propiedad) return errorJson('No existe esa propiedad', 404);
+  if (propiedad.bajaEn) return errorJson('Esa propiedad está dada de baja. Reactívala antes de cambiar su estado.', 409);
   if (estado === 'PUBLICADA' && (propiedad.latitud === undefined || propiedad.longitud === undefined)) {
     return errorJson('Indica latitud y longitud antes de publicar la propiedad', 422);
   }

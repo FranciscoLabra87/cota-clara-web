@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { condiciones, segmentos, tipos } from '@/data/properties';
 import { validarPropiedad } from '@/lib/validar-propiedad';
 
 // Lo mínimo que el formulario del panel tiene que mandar para que pase.
@@ -208,12 +209,39 @@ describe('segmento', () => {
     expect(datosDe(base()).condicion).toBe('usado');
   });
 
-  it('acepta proyecto de inversión (nuevo) y retail (usado)', () => {
+  it('acepta las tres líneas', () => {
     expect(datosDe({ ...base(), condicion: 'nuevo' }).condicion).toBe('nuevo');
     expect(datosDe({ ...base(), condicion: 'usado' }).condicion).toBe('usado');
+    expect(datosDe({ ...base(), condicion: 'comercial' }).condicion).toBe('comercial');
   });
 
   it('rechaza cualquier otro valor', () => {
     expect(errorDe({ ...base(), condicion: 'remate' })).toMatch(/proyecto de inversión/i);
+  });
+
+  it('cada línea tiene su página y sus textos', () => {
+    for (const c of condiciones) {
+      const s = segmentos[c];
+      expect(s.href.startsWith('/')).toBe(true);
+      expect(s.label.length).toBeGreaterThan(0);
+      expect(s.lead.length).toBeGreaterThan(0);
+      expect(s.eyebrow.length).toBeGreaterThan(0);
+      expect(s.verTodos.length).toBeGreaterThan(0);
+    }
+    expect(new Set(condiciones.map((c) => segmentos[c].href)).size).toBe(condiciones.length);
+  });
+});
+
+describe('tipos de propiedad', () => {
+  it('acepta los tipos comerciales', () => {
+    expect(datosDe({ ...base(), tipo: 'local' }).tipo).toBe('local');
+    expect(datosDe({ ...base(), tipo: 'kiosko' }).tipo).toBe('kiosko');
+  });
+
+  it('el selector del panel ofrece exactamente los tipos que la validación acepta', () => {
+    for (const t of tipos) {
+      expect(datosDe({ ...base(), tipo: t.value }).tipo).toBe(t.value);
+    }
+    expect(errorDe({ ...base(), tipo: 'cueva' })).toMatch(/tipo/i);
   });
 });

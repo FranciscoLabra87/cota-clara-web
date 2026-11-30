@@ -1,7 +1,12 @@
 export type Operacion = 'venta' | 'arriendo';
-export type TipoPropiedad = 'departamento' | 'casa' | 'oficina';
-/** nuevo = Proyectos de inversión; usado = Retail. */
-export type Condicion = 'nuevo' | 'usado';
+export type TipoPropiedad = 'departamento' | 'casa' | 'oficina' | 'local' | 'kiosko';
+/**
+ * El eje de los segmentos: una línea de trabajo y una página pública cada uno.
+ * nuevo = Proyectos de inversión, usado = Retail, comercial = Comercial.
+ * La columna de la base se llama `condicion` por historia, porque nació con
+ * nuevo y usado; el segmento es lo que es, no la condición de la propiedad.
+ */
+export type Condicion = 'nuevo' | 'usado' | 'comercial';
 
 export type Precio = {
   valor: number;
@@ -117,6 +122,8 @@ export const tipos: { value: TipoPropiedad; label: string }[] = [
   { value: 'departamento', label: 'Departamento' },
   { value: 'casa', label: 'Casa' },
   { value: 'oficina', label: 'Oficina' },
+  { value: 'local', label: 'Local' },
+  { value: 'kiosko', label: 'Kiosko' },
 ];
 
 /**
@@ -127,21 +134,43 @@ export const tipos: { value: TipoPropiedad; label: string }[] = [
 export const motivosFicha = ['Pedir información', 'Agendar una reunión'] as const;
 export const MOTIVO_REUNION = motivosFicha[1];
 
-/** Los dos segmentos del inventario, cada uno con su página pública. */
-export const segmentos: Record<Condicion, { label: string; corto: string; href: string; lead: string }> = {
+/**
+ * Las tres líneas de trabajo del inventario, cada una con su página pública.
+ * `eyebrow` y `verTodos` son los textos de su vitrina en la portada: van acá
+ * para que sumar una línea no obligue a tocar la portada.
+ */
+export const segmentos: Record<
+  Condicion,
+  { label: string; corto: string; href: string; lead: string; eyebrow: string; verTodos: string }
+> = {
   nuevo: {
     label: 'Proyectos de inversión',
     corto: 'Nuevo',
     href: '/proyectos-de-inversion',
     lead: 'Proyectos nuevos para invertir o para vivir: departamentos y casas a estrenar.',
+    eyebrow: 'Nuevos',
+    verTodos: 'Ver todos los proyectos',
   },
   usado: {
     label: 'Retail',
     corto: 'Usado',
     href: '/retail',
     lead: 'Propiedades usadas en venta y arriendo.',
+    eyebrow: 'Usados',
+    verTodos: 'Ver todas las propiedades usadas',
+  },
+  comercial: {
+    label: 'Comercial',
+    corto: 'Comercial',
+    href: '/comercial',
+    lead: 'Locales, oficinas y kioscos en arriendo y venta.',
+    eyebrow: 'Comercial',
+    verTodos: 'Ver todo el inventario comercial',
   },
 };
+
+/** Las líneas en el orden en que se muestran: menú, portada y panel. */
+export const condiciones: Condicion[] = ['nuevo', 'usado', 'comercial'];
 
 export const nombreTipo =(tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.label ?? tipo;
 

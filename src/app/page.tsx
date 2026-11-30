@@ -8,7 +8,7 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyMap, type MapProperty } from '@/components/PropertyMap';
 import { SearchBar } from '@/components/SearchBar';
 import { SectionHead } from '@/components/SectionHead';
-import { comunasDisponibles, segmentos, tituloPropiedad } from '@/data/properties';
+import { comunasDisponibles, condiciones, segmentos, tituloPropiedad } from '@/data/properties';
 import { servicios } from '@/data/services';
 import { mapaHref, site, whatsappHref } from '@/data/site';
 import { opcionesPrecioDisponibles } from '@/lib/filters';
@@ -60,7 +60,7 @@ const pos = (v: number) => `${((v - informe.min) / (informe.max - informe.min)) 
 export default async function HomePage() {
   const propiedades = await propiedadesPublicadas();
   // Una vitrina por segmento; la que no tiene propiedades publicadas no se muestra.
-  const vitrinas = (['nuevo', 'usado'] as const)
+  const vitrinas = condiciones
     .map((condicion) => ({ condicion, lista: vitrina(propiedades, condicion) }))
     .filter((v) => v.lista.length > 0);
   const comunasConPropiedades = comunasDisponibles(propiedades);
@@ -202,15 +202,15 @@ export default async function HomePage() {
       {vitrinas.map(({ condicion, lista }, i) => {
         const segmento = segmentos[condicion];
         return (
-          // La segunda va pegada a la primera: son dos vitrinas seguidas, no dos bandas.
+          // Las siguientes van pegadas a la primera: son vitrinas seguidas, no una banda cada una.
           <section key={condicion} className={i > 0 ? 'section section--flush' : 'section'} aria-labelledby={`vitrina-${condicion}-titulo`}>
             <div className="container">
               <SectionHead
                 id={`vitrina-${condicion}-titulo`}
-                eyebrow={condicion === 'nuevo' ? 'Nuevos' : 'Usados'}
+                eyebrow={segmento.eyebrow}
                 title={segmento.label}
                 lead={segmento.lead}
-                link={{ href: segmento.href, label: condicion === 'nuevo' ? 'Ver todos los proyectos' : 'Ver todas las propiedades usadas' }}
+                link={{ href: segmento.href, label: segmento.verTodos }}
               />
               <ul className="properties">
                 {lista.map((p) => (

@@ -1,7 +1,7 @@
-import { errorJson, ipDe, json, registrar } from '@/lib/auth';
+import { errorJson, esAdmin, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerFotos } from '@/lib/db';
 import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
-import { actualizarPropiedad, eliminarPropiedad, propiedadPorId, slugEnUso } from '@/lib/propiedades';
+import { actualizarPropiedad, darDeBaja, eliminarPropiedad, propiedadPorId, slugEnUso } from '@/lib/propiedades';
 import { validarPropiedad } from '@/lib/validar-propiedad';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,11 @@ export async function POST(request: Request, { params }: Params) {
   return json({ ok: true, id, slug: validacion.datos.slug });
 }
 
+/**
+ * Borrar desde el panel es dar de baja: la ficha sale del sitio pero queda
+ * guardada entera y se reactiva desde `/baja`. El borrado real, que sí es
+ * irreversible y se lleva las fotos de R2, va con `?definitivo=1`.
+ */
 export async function DELETE(request: Request, { params }: Params) {
   const acceso = await exigirSesionApi(request);
   if (!acceso.ok) return acceso.respuesta;
@@ -49,6 +54,28 @@ export async function DELETE(request: Request, { params }: Params) {
 
   const propiedad = await propiedadPorId(id);
   if (!propiedad) return errorJson('No existe esa propiedad', 404);
+
+  if (new URL(request.url).searchParams.get('definitivo') !== '1') {
+    if (propiedad.bajaEn) return errorJson('Esa propiedad ya está dada de baja', 409);
+
+    await darDeBaja(id);
+    await registrar('PROPIEDAD_DADA_DE_BAJA', {
+      usuarioId: acceso.sesion.usuario_id,
+      detalle: { id, slug: propiedad.slug },
+      ip: ipDe(request),
+    });
+
+    return json({ ok: true, baja: true });
+  }
+
+  // Dos frenos para lo que no tiene vuelta: solo un administrador, y solo
+  // sobre una propiedad que ya pasó por la baja.
+  if (!esAdmin(acceso.sesion.rol)) {
+    return errorJson('Solo un administrador puede eliminar una propiedad definitivamente', 403);
+  }
+  if (!propiedad.bajaEn) {
+    return errorJson('Da de baja la propiedad antes de eliminarla definitivamente', 409);
+  }
 
   // Las filas de propiedad_fotos caen por ON DELETE CASCADE, pero los objetos
   // de R2 no: hay que borrarlos a mano o quedan ocupando espacio para siempre.

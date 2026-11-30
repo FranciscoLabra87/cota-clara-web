@@ -66,7 +66,9 @@ CREATE TABLE IF NOT EXISTS propiedades (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   slug             TEXT NOT NULL UNIQUE,
   titulo           TEXT NOT NULL DEFAULT '',
-  tipo             TEXT NOT NULL CHECK(tipo IN ('departamento','casa','oficina')),
+  -- Los tres últimos están reservados: el CHECK los acepta para no tener que
+  -- reconstruir la tabla de nuevo cuando se usen (ver 20261130_comercial.sql).
+  tipo             TEXT NOT NULL CHECK(tipo IN ('departamento','casa','oficina','local','kiosko','bodega','galpon','terreno')),
   operacion        TEXT NOT NULL CHECK(operacion IN ('venta','arriendo')),
   comuna           TEXT NOT NULL,
   sector           TEXT NOT NULL DEFAULT '',
@@ -98,11 +100,20 @@ CREATE TABLE IF NOT EXISTS propiedades (
   publicada        TEXT NOT NULL,                         -- fecha YYYY-MM-DD
   -- BORRADOR no aparece en el sitio público: permite dejar una ficha a medias.
   estado           TEXT NOT NULL DEFAULT 'BORRADOR' CHECK(estado IN ('BORRADOR','PUBLICADA')),
-  -- nuevo = Proyectos de inversión, usado = Retail. Cada segmento tiene su página.
-  condicion        TEXT NOT NULL DEFAULT 'usado' CHECK(condicion IN ('nuevo','usado')),
+  -- Baja lógica: NULL = activa; con fecha, dada de baja (fuera del sitio y del
+  -- inventario corriente, pero reactivable desde el panel sin perder nada).
+  baja_en          TEXT,
+  -- La línea de trabajo: nuevo = Proyectos de inversión, usado = Retail,
+  -- comercial = Comercial. Cada una tiene su página pública.
+  condicion        TEXT NOT NULL DEFAULT 'usado' CHECK(condicion IN ('nuevo','usado','comercial')),
   -- Un único MP4 público por propiedad. La clave apunta al prefijo privado
   -- videos-propiedades/ del bucket R2 y nunca se expone directamente.
   video_clave      TEXT,
+  -- Las dos siguientes existen en las bases local y de producción desde antes,
+  -- están vacías y no las lee ningún código. Van acá para que una base nueva
+  -- tenga las mismas columnas que las que ya corren.
+  disponibilidad_confirmada_en TEXT,
+  entrega_estimada TEXT,
   -- Ilustración SVG de reemplazo mientras la propiedad no tenga fotos.
   ilustracion_seed INTEGER NOT NULL DEFAULT 1,
   ilustracion_tono TEXT NOT NULL DEFAULT 'dia' CHECK(ilustracion_tono IN ('dia','atardecer')),

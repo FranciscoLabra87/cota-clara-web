@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PropiedadForm } from '@/components/PropiedadForm';
 import { nombreTipo } from '@/data/properties';
 import { comunas } from '@/data/site';
+import { horaDeChile } from '@/lib/fecha';
 import { exigirSesion } from '@/lib/guardias';
 import { fotosDePropiedad, propiedadPorId } from '@/lib/propiedades';
 
@@ -30,7 +31,9 @@ export default async function EditarPropiedadPage({ params }: Params) {
         {nombreTipo(propiedad.tipo)} · {propiedad.comuna}
       </h1>
       <p className="panel__intro">
-        {propiedad.estado === 'PUBLICADA' ? (
+        {propiedad.bajaEn ? (
+          `Dada de baja el ${horaDeChile(propiedad.bajaEn)}. No se ve en el sitio ni en el resto del panel; se reactiva desde Propiedades.`
+        ) : propiedad.estado === 'PUBLICADA' ? (
           <>
             Publicada. Se ve en{' '}
             <Link href={`/propiedades/${propiedad.slug}`} target="_blank" rel="noopener noreferrer">
