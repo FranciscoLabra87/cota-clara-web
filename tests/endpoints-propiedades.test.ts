@@ -190,7 +190,7 @@ describe('publicar y despublicar', () => {
     expect(await propiedadesPublicadas()).toHaveLength(0);
   });
 
-  it.each(['oficina', 'local'])('publica un inmueble de tipo %s sin coordenadas y conserva el sector para el equipo', async (tipo) => {
+  it.each(['oficina', 'local', 'kiosko'])('publica un inmueble de tipo %s sin coordenadas y conserva el sector para el equipo', async (tipo) => {
     const datos = { tipo, latitud: '', longitud: '', sector: 'Av. Privada 123' };
     const { id, slug } = await crearFicha({ ...datos, estado: 'PUBLICADA' });
     expect(slug).toBe(`${tipo}-providencia`);

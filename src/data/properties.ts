@@ -1,7 +1,11 @@
 export type Operacion = 'venta' | 'arriendo';
 export type TipoPropiedad = 'departamento' | 'casa' | 'oficina' | 'local' | 'kiosko';
 
-export const ubicacionPublicaSoloComuna = (tipo: string) => tipo === 'oficina' || tipo === 'local';
+/**
+ * Los tipos comerciales publican solo la comuna: su valor está en la dirección,
+ * y con ella a la vista otra corredora se cuelga del aviso.
+ */
+export const ubicacionPublicaSoloComuna = (tipo: string) => tipo === 'oficina' || tipo === 'local' || tipo === 'kiosko';
 
 /**
  * El eje de los segmentos: una línea de trabajo y una página pública cada uno.
