@@ -237,17 +237,21 @@ export default async function PropiedadPage({ params }: Params) {
               </div>
             ) : null}
 
-            <div className="property__block">
-              <h2 className="property__title">Características</h2>
-              <ul className="features">
-                {p.caracteristicas.map((c) => (
-                  <li key={c} className="features__item">
-                    <Icon name="check" className="features__icon" />
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {/* Los avisos que llegan de una planilla no traen características: sin
+                esta guarda la ficha muestra el título con la lista vacía debajo. */}
+            {p.caracteristicas.length ? (
+              <div className="property__block">
+                <h2 className="property__title">Características</h2>
+                <ul className="features">
+                  {p.caracteristicas.map((c) => (
+                    <li key={c} className="features__item">
+                      <Icon name="check" className="features__icon" />
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             <div className="property__block">
               <h2 className="property__title">Ubicación</h2>
