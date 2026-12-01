@@ -6,7 +6,9 @@ import { Icon } from './Icon';
 import { Illustration, type IllustrationVariant, type Tono } from './Illustration';
 
 export type GalleryItem =
-  | { kind: 'foto'; src: string; label: string }
+  // `label` es el texto del contador («Foto 3»); `alt` describe la foto para
+  // quien no la ve y para la búsqueda de imágenes.
+  | { kind: 'foto'; src: string; label: string; alt?: string }
   | {
       kind: 'ilustracion';
       label: string;
@@ -19,8 +21,29 @@ export type GalleryItem =
       etiqueta?: string;
     };
 
-function Media({ item, className, sizes }: { item: GalleryItem; className: string; sizes: string }) {
-  if (item.kind === 'foto') return <Image src={item.src} alt={item.label} fill sizes={sizes} className={className} unoptimized />;
+function Media({
+  item,
+  className,
+  sizes,
+  priority = false,
+}: {
+  item: GalleryItem;
+  className: string;
+  sizes: string;
+  priority?: boolean;
+}) {
+  if (item.kind === 'foto') {
+    return (
+      <Image
+        src={item.src}
+        alt={item.alt ?? item.label}
+        fill
+        sizes={sizes}
+        className={className}
+        priority={priority}
+      />
+    );
+  }
   const { kind, label, ...props } = item;
   void kind;
   return <Illustration {...props} label={label} className={className} />;
@@ -50,7 +73,9 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
   return (
     <div className="gallery">
       <div className="gallery__stage">
-        <Media item={item} className="gallery__media" sizes="(max-width: 900px) 100vw, 66vw" />
+        {/* La foto del escenario es el LCP de la ficha: la primera se pide de
+            inmediato en vez de esperar a que el navegador la descubra. */}
+        <Media item={item} className="gallery__media" sizes="(max-width: 900px) 100vw, 66vw" priority={actual === 0} />
         <button type="button" className="gallery__nav gallery__nav--prev" onClick={() => ir(-1)} aria-label="Imagen anterior">
           <Icon name="chevronLeft" />
         </button>

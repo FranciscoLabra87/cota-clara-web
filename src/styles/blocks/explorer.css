@@ -84,3 +84,145 @@
   max-width: 46ch;
   color: var(--color-texto-suave);
 }
+
+/* ─── Ver más ───
+ * El listado pinta 24 tarjetas y suma de a 24. Filtrar sigue siendo sobre la
+ * lista completa: esto acota lo que se dibuja, no lo que se busca.
+ */
+.explorer__mas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.explorer__mas-texto {
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}
+
+/* ─── Filtros en el teléfono ───
+ *
+ * El formulario es uno solo. En el computador el diálogo queda en
+ * display:contents y el form se dibuja donde siempre, arriba del listado. En
+ * el teléfono vuelve a ser un diálogo de verdad, porque seis selects a ancho
+ * completo tapaban la primera propiedad.
+ */
+.filters-trigger {
+  display: none;
+}
+
+.filters-dialog,
+.filters-dialog:not([open]) {
+  display: contents;
+}
+
+.filters-dialog__head,
+.filters-dialog__foot {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .filters-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    align-self: flex-start;
+    padding: 0.7rem 1.1rem;
+    border: 1px solid var(--color-borde-control);
+    border-radius: var(--radius-sm);
+    background: var(--color-blanco);
+    font-family: var(--ff-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-petroleo);
+    cursor: pointer;
+  }
+
+  .filters-trigger__icon {
+    width: 18px;
+    height: 18px;
+    color: var(--color-terracota-600);
+  }
+
+  .filters-dialog,
+  .filters-dialog:not([open]) {
+    display: none;
+  }
+
+  .filters-dialog[open] {
+    position: fixed;
+    inset: auto 0 0 0;
+    max-width: none;
+    width: 100%;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    background: var(--color-blanco);
+  }
+
+  .filters-dialog[open]::backdrop {
+    background: rgb(11 47 74 / 0.5);
+  }
+
+  .filters-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .filters-dialog__title {
+    font-family: var(--ff-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--color-petroleo);
+  }
+
+  .filters-dialog__close {
+    display: inline-flex;
+    padding: 0.4rem;
+    border: 0;
+    background: none;
+    color: var(--color-petroleo);
+    cursor: pointer;
+  }
+
+  .filters-dialog .filters {
+    flex: 1;
+    flex-direction: column;
+    /* Con wrap, una columna de alto acotado reparte los campos en varias
+       columnas y la segunda se sale de la pantalla. */
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-4);
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Cada campo ocupa su alto, no se estira para llenar el diálogo. */
+  .filters-dialog .filters__field {
+    flex: 0 0 auto;
+  }
+
+  .filters-dialog__foot {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .filters-dialog__ver {
+    flex: 1;
+    justify-content: center;
+  }
+}

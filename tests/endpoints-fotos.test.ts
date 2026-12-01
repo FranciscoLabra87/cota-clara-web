@@ -2,9 +2,22 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pedir, sesionDePrueba } from './sesion';
 
+// El transformador de imágenes y el waitUntil se enchufan desde las pruebas:
+// así se puede probar tanto el Worker con binding como el caso sin él.
+const falso = vi.hoisted(() => ({
+  imagenes: null as unknown,
+  pendientes: [] as Promise<unknown>[],
+  transformaciones: 0,
+}));
+
 vi.mock('@/lib/db', () => ({
   obtenerDB: async () => env.DB,
   obtenerFotos: async () => env.FOTOS,
+  obtenerImagenes: async () => falso.imagenes,
+  obtenerCtx: async () => ({
+    waitUntil: (p: Promise<unknown>) => falso.pendientes.push(p),
+    passThroughOnException: () => undefined,
+  }),
 }));
 
 const { POST: subir, PUT: reordenar } = await import('../src/app/api/panel/propiedades/[id]/fotos/route');
@@ -55,11 +68,28 @@ const ficha = (slug: string) => ({
   ilustracionTono: 'dia' as const,
 });
 
+const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+
+/** El mínimo del binding IMAGES que usa la ruta: input → transform → output. */
+const transformadorFalso = {
+  input: () => ({
+    transform: () => ({
+      output: async () => {
+        falso.transformaciones += 1;
+        return { response: () => new Response(WEBP as BufferSource) };
+      },
+    }),
+  }),
+};
+
 let cookie = '';
 let id = 0;
 beforeEach(async () => {
   cookie = (await sesionDePrueba()).cookie;
   id = await crearPropiedad(ficha('departamento-providencia'));
+  falso.imagenes = null;
+  falso.pendientes = [];
+  falso.transformaciones = 0;
 });
 
 const subirPng = async (propiedadId = id) => {
@@ -266,5 +296,87 @@ describe('entregar las fotos desde R2', () => {
   it('es pública: no pide sesión', async () => {
     const { url } = await subirPng();
     expect((await get(url.replace('/fotos/', ''))).status).toBe(200);
+  });
+});
+
+describe('las fotos reducidas que pide next/image con ?w=', () => {
+  const get = (clave: string, consulta = '') =>
+    servirFoto(pedir(`/fotos/${clave}${consulta}`, null, {}), { params: Promise.resolve({ clave: clave.split('/') }) });
+
+  const claveSubida = async () => (await subirPng()).url.replace('/fotos/', '');
+
+  it('sin transformador entrega el original y no inventa nada', async () => {
+    const clave = await claveSubida();
+    const res = await get(clave, '?w=256');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/png');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG);
+  });
+
+  it('con transformador devuelve WEBP y deja la copia en R2', async () => {
+    falso.imagenes = transformadorFalso;
+    const clave = await claveSubida();
+
+    const res = await get(clave, '?w=256');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/webp');
+    expect(res.headers.get('Cache-Control')).toContain('immutable');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
+
+    await Promise.all(falso.pendientes);
+    const guardada = await env.FOTOS.get(`derivadas/256/${clave}.webp`);
+    expect(guardada).not.toBeNull();
+  });
+
+  it('la segunda visita sale de R2: no se vuelve a transformar', async () => {
+    falso.imagenes = transformadorFalso;
+    const clave = await claveSubida();
+
+    await get(clave, '?w=256');
+    await Promise.all(falso.pendientes);
+    expect(falso.transformaciones).toBe(1);
+
+    const res = await get(clave, '?w=256');
+    expect(res.headers.get('Content-Type')).toBe('image/webp');
+    expect(falso.transformaciones).toBe(1);
+  });
+
+  it('cada ancho tiene su copia', async () => {
+    falso.imagenes = transformadorFalso;
+    const clave = await claveSubida();
+
+    await get(clave, '?w=256');
+    await get(clave, '?w=640');
+    await Promise.all(falso.pendientes);
+    expect(falso.transformaciones).toBe(2);
+    expect(await env.FOTOS.get(`derivadas/640/${clave}.webp`)).not.toBeNull();
+  });
+
+  it('un ancho fuera de la lista se ignora y se entrega el original', async () => {
+    falso.imagenes = transformadorFalso;
+    const clave = await claveSubida();
+
+    for (const w of ['999', '0', '-256', 'grande']) {
+      const res = await get(clave, `?w=${w}`);
+      expect(res.headers.get('Content-Type')).toBe('image/png');
+    }
+    expect(falso.transformaciones).toBe(0);
+  });
+
+  it('si el transformador se cae, la foto igual llega', async () => {
+    falso.imagenes = {
+      input: () => ({
+        transform: () => ({
+          output: async () => {
+            throw new Error('formato no soportado');
+          },
+        }),
+      }),
+    };
+    const clave = await claveSubida();
+
+    const res = await get(clave, '?w=256');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/png');
   });
 });

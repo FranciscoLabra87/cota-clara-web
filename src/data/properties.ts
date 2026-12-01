@@ -148,7 +148,16 @@ export const MOTIVO_REUNION = motivosFicha[1];
  */
 export const segmentos: Record<
   Condicion,
-  { label: string; corto: string; href: string; lead: string; eyebrow: string; verTodos: string }
+  {
+    label: string;
+    corto: string;
+    href: string;
+    lead: string;
+    eyebrow: string;
+    verTodos: string;
+    /** Lo que se dice cuando la vitrina no alcanza a llenar la fila de tres. */
+    invitacion: { titulo: string; texto: string };
+  }
 > = {
   nuevo: {
     label: 'Proyectos de inversión',
@@ -157,6 +166,10 @@ export const segmentos: Record<
     lead: 'Proyectos nuevos para invertir o para vivir: departamentos y casas a estrenar.',
     eyebrow: 'Nuevos',
     verTodos: 'Ver todos los proyectos',
+    invitacion: {
+      titulo: 'Se suman proyectos todos los meses',
+      texto: 'Trabajamos con inmobiliarias que no publican todo su stock. Cuéntanos qué buscas y te avisamos apenas entre.',
+    },
   },
   usado: {
     label: 'Retail',
@@ -165,6 +178,10 @@ export const segmentos: Record<
     lead: 'Propiedades usadas en venta y arriendo.',
     eyebrow: 'Usados',
     verTodos: 'Ver todas las propiedades usadas',
+    invitacion: {
+      titulo: '¿Buscas algo que no está acá?',
+      texto: 'Dinos comuna, presupuesto y para cuándo. Revisamos el mercado y te mostramos lo que calza.',
+    },
   },
   comercial: {
     label: 'Comercial',
@@ -173,6 +190,10 @@ export const segmentos: Record<
     lead: 'Locales, oficinas y kioscos en arriendo y venta.',
     eyebrow: 'Comercial',
     verTodos: 'Ver todo el inventario comercial',
+    invitacion: {
+      titulo: '¿Necesitas un local o una oficina?',
+      texto: 'Cuéntanos el rubro, los metros y la zona. Buscamos también fuera de lo publicado.',
+    },
   },
 };
 
@@ -181,7 +202,20 @@ export const condiciones: Condicion[] = ['nuevo', 'usado', 'comercial'];
 
 export const nombreTipo =(tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.label ?? tipo;
 
-export const tituloPropiedad = (p: Propiedad) => p.titulo?.trim() || `${nombreTipo(p.tipo)} · ${p.comuna}`;
+/**
+ * Los títulos que llegan de un aviso ajeno vienen con espacios antes del
+ * punto y dobles espacios («… (Entrega Inmediata) . Bono Pie 20%»). Se
+ * limpian al mostrarlos y no en la base: lo guardado sigue siendo lo que
+ * escribió quien cargó el aviso.
+ */
+const limpiarTitulo = (titulo: string) =>
+  titulo
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+export const tituloPropiedad = (p: Propiedad) =>
+  p.titulo?.trim() ? limpiarTitulo(p.titulo) : `${nombreTipo(p.tipo)} · ${p.comuna}`;
 
 export const comunasDisponibles = (propiedades: Propiedad[]) =>
   [...new Set(propiedades.map((p) => p.comuna.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es-CL'));

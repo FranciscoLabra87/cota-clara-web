@@ -1,10 +1,14 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import { PropertyCard } from './PropertyCard';
 import { comunasDisponibles, tipos, type Operacion, type Propiedad } from '@/data/properties';
-import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, type Filtros } from '@/lib/filters';
+import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, ORDEN_POR_DEFECTO, type Filtros } from '@/lib/filters';
+
+/** Cuántas tarjetas se pintan de una vez, y cuántas suma cada «Ver más». */
+const POR_TANDA = 24;
 
 export function PropertyExplorer({ propiedades, soloOficinas = false }: { propiedades: Propiedad[]; soloOficinas?: boolean }) {
   const params = useSearchParams();
@@ -18,19 +22,32 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
     comuna: params.get('comuna') ?? '',
     dormitorios: soloOficinas ? '' : (params.get('dormitorios') ?? ''),
     precio: params.get('precio') ?? '',
-    orden: params.get('orden') ?? 'recientes',
+    orden: params.get('orden') ?? ORDEN_POR_DEFECTO,
   }));
+
+  // El listado no pagina en el servidor: filtra en el navegador sobre la lista
+  // completa. Lo que se corta es cuántas tarjetas se pintan, que con 59
+  // propiedades eran 59 imágenes y 59 nodos en la primera pintada.
+  const [visibles, setVisibles] = useState(POR_TANDA);
 
   const resultados = useMemo(() => filtrarPropiedades([...propiedades], filtros), [propiedades, filtros]);
   const comunas = useMemo(() => comunasDisponibles(propiedades), [propiedades]);
   const monedasMixtas = new Set(resultados.map((p) => p.precio.moneda)).size > 1;
-  const activos = Object.entries(filtros).some(([k, v]) => v && !(k === 'orden' && v === 'recientes'));
+  const activos = Object.entries(filtros).some(([k, v]) => v && !(k === 'orden' && v === ORDEN_POR_DEFECTO));
   const [singular, plural] = soloOficinas ? ['oficina', 'oficinas'] : ['propiedad', 'propiedades'];
+  const cuantosActivos = Object.entries(filtros).filter(([k, v]) => v && k !== 'orden').length;
+
+  // En el teléfono los seis selects se comían la pantalla entera antes de la
+  // primera propiedad. Ahí el mismo formulario vive dentro de este diálogo y
+  // se abre desde un botón; en el computador sigue tal cual estaba arriba del
+  // listado (el diálogo queda en display:contents, ver explorer.css).
+  const panel = useRef<HTMLDialogElement>(null);
 
   function aplicar(next: Filtros) {
     setFiltros(next);
+    setVisibles(POR_TANDA);
     const qs = new URLSearchParams(
-      Object.entries(next).filter(([k, v]) => v && !(k === 'orden' && v === 'recientes')) as [string, string][],
+      Object.entries(next).filter(([k, v]) => v && !(k === 'orden' && v === ORDEN_POR_DEFECTO)) as [string, string][],
     ).toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
@@ -41,13 +58,38 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
     aplicar(next);
   };
 
-  const opcionesPrecio = filtros.operacion === 'venta' || filtros.operacion === 'arriendo'
-    ? opcionesPrecioDisponibles(propiedades, filtros.operacion as Operacion)
-    : [];
+  // Sin operación elegida el select no se deshabilita: muestra topes de las
+  // dos monedas, cada uno diciendo cuál es.
+  const operacionElegida =
+    filtros.operacion === 'venta' || filtros.operacion === 'arriendo' ? (filtros.operacion as Operacion) : null;
+  const opcionesPrecio = useMemo(
+    () => opcionesPrecioDisponibles(propiedades, operacionElegida),
+    [propiedades, operacionElegida],
+  );
 
   return (
     <div className="explorer">
-      <form className={soloOficinas ? 'filters filters--oficinas' : 'filters'} aria-label="Filtrar propiedades" onSubmit={(e) => e.preventDefault()}>
+      <button type="button" className="filters-trigger" onClick={() => panel.current?.showModal()}>
+        <Icon name="filter" className="filters-trigger__icon" />
+        Filtrar{cuantosActivos ? ` (${cuantosActivos})` : ''}
+      </button>
+
+      <dialog
+        ref={panel}
+        className="filters-dialog"
+        aria-label="Filtrar propiedades"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <div className="filters-dialog__head">
+          <p className="filters-dialog__title">Filtrar</p>
+          <button type="button" className="filters-dialog__close" onClick={() => panel.current?.close()} aria-label="Cerrar">
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <form className={soloOficinas ? 'filters filters--oficinas' : 'filters'} aria-label="Filtrar propiedades" onSubmit={(e) => e.preventDefault()}>
         <div className="field filters__field">
           <label className="field__label" htmlFor={`${id}-op`}>
             Operación
@@ -105,14 +147,8 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
           <label className="field__label" htmlFor={`${id}-precio`}>
             Precio
           </label>
-          <select
-            className="field__control field__control--select"
-            id={`${id}-precio`}
-            value={filtros.precio}
-            onChange={set('precio')}
-            disabled={!filtros.operacion}
-          >
-            <option value="">{filtros.operacion ? 'Sin límite' : 'Elige operación'}</option>
+          <select className="field__control field__control--select" id={`${id}-precio`} value={filtros.precio} onChange={set('precio')}>
+            <option value="">Sin límite</option>
             {opcionesPrecio.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -125,13 +161,26 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
             Ordenar
           </label>
           <select className="field__control field__control--select" id={`${id}-orden`} value={filtros.orden} onChange={set('orden')}>
+            <option value="sugerido">Sugeridas</option>
             <option value="recientes">Más recientes</option>
             <option value="precio-asc">{monedasMixtas ? 'UF primero · menor precio' : 'Menor precio'}</option>
             <option value="precio-desc">{monedasMixtas ? 'UF primero · mayor precio' : 'Mayor precio'}</option>
             <option value="superficie">Mayor superficie</option>
           </select>
         </div>
-      </form>
+        </form>
+
+        <div className="filters-dialog__foot">
+          {activos ? (
+            <button type="button" className="button button--outline" onClick={() => aplicar(filtrosVacios)}>
+              Limpiar
+            </button>
+          ) : null}
+          <button type="button" className="button button--primary filters-dialog__ver" onClick={() => panel.current?.close()}>
+            Ver {resultados.length} {resultados.length === 1 ? singular : plural}
+          </button>
+        </div>
+      </dialog>
 
       <div className="explorer__bar">
         <p className="explorer__count" aria-live="polite">
@@ -145,13 +194,25 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
       </div>
 
       {resultados.length > 0 ? (
-        <ul className="properties">
-          {resultados.map((p) => (
-            <li key={p.slug} className="properties__item">
-              <PropertyCard propiedad={p} headingLevel={2} mostrarResumen={soloOficinas} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="properties">
+            {resultados.slice(0, visibles).map((p) => (
+              <li key={p.slug} className="properties__item">
+                <PropertyCard propiedad={p} headingLevel={2} mostrarResumen={soloOficinas} />
+              </li>
+            ))}
+          </ul>
+          {resultados.length > visibles ? (
+            <div className="explorer__mas">
+              <button type="button" className="button button--outline" onClick={() => setVisibles((n) => n + POR_TANDA)}>
+                Ver más {plural}
+              </button>
+              <p className="explorer__mas-texto">
+                {visibles} de {resultados.length}
+              </p>
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className="explorer__empty">
           <p className="explorer__empty-title">

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { Illustration, type IllustrationVariant } from './Illustration';
-import type { Propiedad, TipoPropiedad } from '@/data/properties';
+import { tituloPropiedad, type Propiedad, type TipoPropiedad } from '@/data/properties';
 
 export const varianteTipo = (tipo: TipoPropiedad): IllustrationVariant =>
   tipo === 'casa' ? 'casa' : tipo === 'oficina' ? 'oficina' : 'edificio';
@@ -16,7 +16,11 @@ type Props = {
 export function PropertyMedia({ propiedad, className, sizes = '(max-width: 700px) 100vw, 33vw', priority = false }: Props) {
   const foto = propiedad.imagenes?.[0];
   if (foto) {
-    return <Image src={foto} alt="" fill sizes={sizes} className={className} priority={priority} unoptimized />;
+    // El alt describe la propiedad y no va vacío: es lo que se lee si la foto
+    // no carga y lo que indexa la búsqueda de imágenes.
+    return (
+      <Image src={foto} alt={tituloPropiedad(propiedad)} fill sizes={sizes} className={className} priority={priority} />
+    );
   }
   return (
     <Illustration

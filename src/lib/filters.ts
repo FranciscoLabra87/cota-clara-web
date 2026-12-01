@@ -21,8 +21,32 @@ const formatoNumero = new Intl.NumberFormat('es-CL');
 const textoPrecio = (moneda: Precio['moneda'], valor: number) =>
   moneda === 'UF' ? `UF ${formatoNumero.format(valor)}` : `$${formatoNumero.format(valor)}`;
 
+/**
+ * Sin operación elegida los topes salen de los precios publicados y siempre
+ * dicen su moneda: un «Hasta 8.000» que a veces son UF y a veces pesos no se
+ * entiende. Antes, en ese caso, el filtro de precio quedaba deshabilitado y
+ * nadie sabía por qué.
+ */
+function opcionesDeTodo(propiedades: Propiedad[]): OpcionPrecio[] {
+  const opciones: OpcionPrecio[] = [];
+  for (const moneda of ['UF', 'CLP'] as const) {
+    const valores = [...new Set(propiedades.filter((p) => p.precio.moneda === moneda).map((p) => p.precio.valor))].sort(
+      (a, b) => a - b,
+    );
+    if (!valores.length) continue;
+    opciones.push({ value: moneda, label: `Solo ${moneda === 'UF' ? 'UF' : 'pesos'} (sin límite)` });
+    const ultimo = valores.length - 1;
+    const indices = [Math.floor(ultimo / 3), Math.floor((ultimo * 2) / 3), ultimo];
+    for (const valor of [...new Set(indices.map((i) => valores[i]))]) {
+      opciones.push({ value: `${moneda}:${valor}`, label: `Hasta ${textoPrecio(moneda, valor)}` });
+    }
+  }
+  return opciones;
+}
+
 /** Los topes de la segunda moneda salen de los precios publicados. */
-export function opcionesPrecioDisponibles(propiedades: Propiedad[], operacion: Operacion): OpcionPrecio[] {
+export function opcionesPrecioDisponibles(propiedades: Propiedad[], operacion: Operacion | null): OpcionPrecio[] {
+  if (!operacion) return opcionesDeTodo(propiedades);
   const precios = propiedades.filter((p) => p.operacion === operacion).map((p) => p.precio);
   if (!precios.length) return rangosPrecio[operacion];
 
@@ -61,13 +85,24 @@ export type Filtros = {
   orden: string;
 };
 
-export const filtrosVacios: Filtros = { operacion: '', tipo: '', comuna: '', dormitorios: '', precio: '', orden: 'recientes' };
+/**
+ * El orden con que abre el listado. No es «lo más nuevo»: ordenado por fecha,
+ * la vitrina abría con los kioscos de 3 m² a UF 2 porque fueron los últimos
+ * en cargarse. Primero las destacadas, después las que tienen foto y recién
+ * ahí por fecha. Nada se esconde: cambia el orden, no el conjunto.
+ */
+export const ORDEN_POR_DEFECTO = 'sugerido';
+
+export const filtrosVacios: Filtros = { operacion: '', tipo: '', comuna: '', dormitorios: '', precio: '', orden: ORDEN_POR_DEFECTO };
 
 function precioSeleccionado(precio: string, operacion: string): { moneda: Precio['moneda']; max?: number } | null {
-  if (!operacion || !precio) return null;
+  if (!precio) return null;
   const partes = /^(?:(UF|CLP)(?::([1-9]\d*))?|([1-9]\d*))$/.exec(precio);
   if (!partes) return null;
-  const moneda = (partes[1] || monedaPrincipal[operacion as Operacion]) as Precio['moneda'];
+  // Un número suelto («8000») viene de un enlace antiguo y su moneda es la de
+  // la operación elegida. Sin operación no hay cómo saberla, así que se ignora.
+  const moneda = (partes[1] || (operacion ? monedaPrincipal[operacion as Operacion] : '')) as Precio['moneda'] | '';
+  if (!moneda) return null;
   const max = partes[2] || partes[3];
   if (!max) return { moneda };
   const numero = Number(max);
@@ -94,6 +129,8 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
     return true;
   });
   const porMoneda = (a: Propiedad, b: Propiedad) => (a.precio.moneda === b.precio.moneda ? 0 : a.precio.moneda === 'UF' ? -1 : 1);
+  const porFecha = (a: Propiedad, b: Propiedad) => b.publicada.localeCompare(a.publicada);
+  const conFoto = (p: Propiedad) => (p.imagenes?.length ? 1 : 0);
   switch (f.orden) {
     case 'precio-asc':
       return resultado.sort((a, b) => porMoneda(a, b) || a.precio.valor - b.precio.valor);
@@ -101,7 +138,12 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
       return resultado.sort((a, b) => porMoneda(a, b) || b.precio.valor - a.precio.valor);
     case 'superficie':
       return resultado.sort((a, b) => superficieTope(b) - superficieTope(a));
+    case 'recientes':
+      return resultado.sort(porFecha);
     default:
-      return resultado.sort((a, b) => b.publicada.localeCompare(a.publicada));
+      // Un aviso sin foto nunca abre la vitrina, por nuevo que sea.
+      return resultado.sort(
+        (a, b) => Number(b.destacada) - Number(a.destacada) || conFoto(b) - conFoto(a) || porFecha(a, b),
+      );
   }
 }

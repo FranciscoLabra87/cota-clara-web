@@ -20,7 +20,7 @@ type Props = { title: string; lead: string; propiedades: Propiedad[]; miga?: str
 export function ListadoPropiedades({ title, lead, propiedades, miga = title, soloOficinas }: Props) {
   return (
     <>
-      <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: miga }]} title={title} lead={lead} />
+      <PageHero migas={[{ href: '/', label: 'Inicio' }, { label: miga }]} title={title} lead={lead} compacto />
       <section className="section section--tint section--after-hero">
         <div className="container">
           <Suspense fallback={<p className="explorer__count">Cargando propiedades…</p>}>

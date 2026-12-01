@@ -74,7 +74,16 @@ const comunes = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  images: { formats: ['image/avif', 'image/webp'] },
+  // Las fotos salen de R2 por /fotos, que no entiende el optimizador de Next.
+  // El cargador propio le pide a esa ruta el ancho que hace falta y el Worker
+  // lo genera con el binding IMAGES. Los dos tamaños van acotados a la misma
+  // lista de foto-url.ts: cada ancho nuevo es una transformación que se cobra.
+  images: {
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    imageSizes: [96, 160, 256, 384],
+    deviceSizes: [640, 828, 1080, 1440, 1920],
+  },
 
   async headers() {
     return [

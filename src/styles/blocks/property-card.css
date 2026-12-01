@@ -217,3 +217,44 @@
   width: 20px;
   height: 20px;
 }
+
+/* ─── Relleno de la vitrina ───
+ *
+ * Las tarjetas tienen base de un tercio y no crecen, así que una vitrina con
+ * una sola propiedad dejaba dos tercios en blanco. Este panel sí crece y se
+ * come el hueco, sea de uno o de dos tercios.
+ */
+.properties__item--invitacion {
+  flex-grow: 1;
+}
+
+.vitrina-invita {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+}
+
+.vitrina-invita__titulo {
+  font-family: var(--ff-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-blanco);
+}
+
+.vitrina-invita__texto {
+  max-width: 44ch;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.vitrina-invita .button {
+  margin-top: var(--space-2);
+}

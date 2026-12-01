@@ -45,6 +45,7 @@ export function CapacidadPanel({ datos }: { datos: Capacidad }) {
             <dl className="capacidad__desglose">
               <div><dt>Drive</dt><dd>{peso(datos.r2.bytesDrive)}</dd></div>
               <div><dt>Fotos y otros</dt><dd>{peso(datos.r2.bytesFotos)}</dd></div>
+              <div><dt>Fotos reducidas</dt><dd>{peso(datos.r2.bytesDerivadas)}</dd></div>
             </dl>
           ) : null}
           <p className="capacidad__detalle">R2 no tiene tope fijo por bucket. El plan incluye 10 GB-mes de almacenamiento Standard sin cargo.</p>

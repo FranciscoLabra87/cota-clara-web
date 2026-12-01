@@ -7,11 +7,13 @@ type Props = {
   title: ReactNode;
   lead?: ReactNode;
   children?: ReactNode;
+  /** En el teléfono achica el encabezado para que el contenido llegue antes. */
+  compacto?: boolean;
 };
 
-export function PageHero({ migas, title, lead, children }: Props) {
+export function PageHero({ migas, title, lead, children, compacto = false }: Props) {
   return (
-    <section className="page-hero">
+    <section className={compacto ? 'page-hero page-hero--compacto' : 'page-hero'}>
       <div className="page-hero__media" aria-hidden="true">
         <Illustration variant="skyline" seed={4} tono="atardecer" className="page-hero__art" />
       </div>

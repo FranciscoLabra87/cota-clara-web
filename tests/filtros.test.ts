@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Propiedad } from '@/data/properties';
+import { tituloPropiedad, type Propiedad } from '@/data/properties';
 import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, rangosPrecio } from '@/lib/filters';
 
 const propiedad = (p: Partial<Propiedad> & { slug: string }): Propiedad => ({
@@ -144,5 +144,57 @@ describe('filtros con stock de un proyecto', () => {
   it('un proyecto sin unidades sigue filtrando por sus propios dormitorios', () => {
     const sinStock = propiedad({ slug: 'proyecto-vacio', condicion: 'nuevo', dormitorios: 3 });
     expect(filtrarPropiedades([sinStock], { ...filtrosVacios, dormitorios: '3' })).toHaveLength(1);
+  });
+});
+
+describe('el orden con que abre el listado', () => {
+  const base: Propiedad[] = [
+    propiedad({ slug: 'nueva-sin-foto', publicada: '2026-05-01' }),
+    propiedad({ slug: 'vieja-con-foto', publicada: '2026-01-01', imagenes: ['/fotos/propiedades/1/a.jpg'] }),
+    propiedad({ slug: 'destacada-vieja', publicada: '2025-01-01', destacada: true }),
+  ];
+  const orden = (o: string) => filtrarPropiedades([...base], { ...filtrosVacios, orden: o }).map((p) => p.slug);
+
+  it('pone primero la destacada, después la que tiene foto y al final por fecha', () => {
+    expect(orden('sugerido')).toEqual(['destacada-vieja', 'vieja-con-foto', 'nueva-sin-foto']);
+  });
+
+  it('es el orden por defecto: un aviso sin foto no abre la vitrina', () => {
+    expect(filtrarPropiedades([...base], filtrosVacios)[0].slug).toBe('destacada-vieja');
+  });
+
+  it('«Más recientes» sigue siendo solo por fecha', () => {
+    expect(orden('recientes')).toEqual(['nueva-sin-foto', 'vieja-con-foto', 'destacada-vieja']);
+  });
+});
+
+describe('el filtro de precio sin operación elegida', () => {
+  it('ofrece topes de las dos monedas y cada uno dice cuál es', () => {
+    const opciones = opcionesPrecioDisponibles(inventario, null);
+    expect(opciones.length).toBeGreaterThan(0);
+    for (const o of opciones) expect(o.value).toMatch(/^(UF|CLP)(:\d+)?$/);
+    expect(opciones.some((o) => o.label.includes('UF'))).toBe(true);
+    expect(opciones.some((o) => o.label.includes('$'))).toBe(true);
+  });
+
+  it('el tope elegido filtra aunque no haya operación', () => {
+    expect(slugs({ precio: 'UF:7000' })).toEqual(['depto-barato']);
+    expect(slugs({ precio: 'CLP' })).toEqual(['arriendo-oficina']);
+  });
+
+  it('un número suelto sin operación se ignora: no se sabe su moneda', () => {
+    expect(slugs({ precio: '7000' })).toHaveLength(inventario.length);
+    expect(slugs({ precio: '7000', operacion: 'venta' })).toEqual(['depto-barato']);
+  });
+});
+
+describe('el título que se muestra', () => {
+  it('limpia los espacios antes del punto y los dobles espacios de los avisos importados', () => {
+    const p = propiedad({ slug: 'eco', titulo: 'Proyecto Eco Estación (Entrega Inmediata) . Bono  Pie 20%' });
+    expect(tituloPropiedad(p)).toBe('Proyecto Eco Estación (Entrega Inmediata). Bono Pie 20%');
+  });
+
+  it('sin título propio arma uno con el tipo y la comuna', () => {
+    expect(tituloPropiedad(propiedad({ slug: 'x', comuna: 'Ñuñoa' }))).toBe('Departamento · Ñuñoa');
   });
 });

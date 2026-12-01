@@ -68,7 +68,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 function galeria(p: Propiedad): GalleryItem[] {
   const imagenes = p.tipo === 'oficina' ? p.imagenes?.slice(0, 4) : p.imagenes;
-  if (imagenes?.length) return imagenes.map((src, i) => ({ kind: 'foto' as const, src, label: `Foto ${i + 1}` }));
+  if (imagenes?.length) {
+    return imagenes.map((src, i) => ({
+      kind: 'foto' as const,
+      src,
+      label: `Foto ${i + 1}`,
+      alt: `${tituloPropiedad(p)}, foto ${i + 1} de ${imagenes.length}`,
+    }));
+  }
   const fotos: GalleryItem[] = [
     { kind: 'ilustracion', label: 'Fachada', variant: varianteTipo(p.tipo), seed: p.ilustracion.seed, tono: p.ilustracion.tono },
     {
@@ -108,7 +115,18 @@ export default async function PropiedadPage({ params }: Params) {
   // ficha de retail no paga dos consultas por nada.
   const stock = p.stock?.total ? await stockPublicoPorSlug(p.slug) : null;
   const publicadas = await propiedadesPublicadas();
-  const relacionadas = publicadas.filter((o) => o.slug !== p.slug && (o.comuna === p.comuna || o.operacion === p.operacion)).slice(0, 3);
+  // Antes bastaba con compartir comuna u operación, así que la ficha de un
+  // departamento de 2 dormitorios cerraba recomendando tres locales
+  // comerciales. El tipo ahora no se negocia; dentro de ese grupo pesan la
+  // operación, la comuna y un precio parecido, en ese orden.
+  const precioCerca = (o: Propiedad) =>
+    o.precio.moneda === p.precio.moneda && Math.abs(o.precio.valor - p.precio.valor) <= p.precio.valor * 0.35;
+  const parecido = (o: Propiedad) =>
+    (o.operacion === p.operacion ? 4 : 0) + (o.comuna === p.comuna ? 2 : 0) + (precioCerca(o) ? 1 : 0);
+  const relacionadas = publicadas
+    .filter((o) => o.slug !== p.slug && o.tipo === p.tipo)
+    .sort((a, b) => parecido(b) - parecido(a) || b.publicada.localeCompare(a.publicada))
+    .slice(0, 3);
 
   const ficha = [
     p.dormitorios > 0 ? { icono: 'bed' as const, label: 'Dormitorios', valor: String(p.dormitorios) } : null,
@@ -142,6 +160,7 @@ export default async function PropiedadPage({ params }: Params) {
       <PageHero
         migas={[{ href: '/', label: 'Inicio' }, catalogo, { label: tituloPropiedad(p) }]}
         title={tituloPropiedad(p)}
+        compacto
       >
         <div className="property-head">
           <div className="property-head__meta">
@@ -183,12 +202,14 @@ export default async function PropiedadPage({ params }: Params) {
             {p.video ? (
               <section className="property-video" aria-labelledby="video-propiedad-titulo">
                 <h2 className="property__title" id="video-propiedad-titulo">Recorrido en video</h2>
+                {/* El póster pide la portada reducida: para un cuadro de 540 px
+                    no hace falta el original de R2. */}
                 <video
                   className="property-video__player"
                   controls
                   playsInline
                   preload="metadata"
-                  poster={p.imagenes?.[0]}
+                  poster={p.imagenes?.[0] ? `${p.imagenes[0]}?w=640` : undefined}
                   aria-label={`Recorrido en video de ${tituloPropiedad(p)}`}
                 >
                   <source src={p.video} type="video/mp4" />
@@ -334,6 +355,19 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
         </section>
       ) : null}
+
+      {/* Solo se ve en el teléfono: ahí el formulario queda al final de una
+          ficha larga y no hay nada a la vista para pedir información. */}
+      <div className="property-cta">
+        <p className="property-cta__price">
+          {p.stock?.disponibles ? <span className="property-cta__desde">Desde </span> : null}
+          {formatPrecio(p.precio)}
+          {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
+        </p>
+        <a className="button button--primary property-cta__action" href="#solicitar">
+          Pedir información
+        </a>
+      </div>
     </>
   );
 }

@@ -148,3 +148,48 @@
   font-weight: 600;
   color: rgb(255 255 255 / 0.75);
 }
+
+/* ─── Encabezado compacto en el teléfono ───
+ *
+ * En la ficha el encabezado se comía la pantalla entera antes de la primera
+ * foto: migas, título de tres líneas, badge, ubicación, precio y dos botones.
+ * En un aviso inmobiliario la foto es lo que decide, así que en pantallas
+ * chicas el encabezado se aprieta y los dos botones pasan a la barra fija.
+ */
+@media (max-width: 700px) {
+  .page-hero--compacto {
+    padding: calc(var(--header-h) + var(--space-5)) 0 var(--space-6);
+  }
+
+  .page-hero--compacto .page-hero__inner {
+    gap: var(--space-3);
+  }
+
+  .page-hero--compacto .page-hero__title {
+    font-size: clamp(1.5rem, 1.1rem + 2.4vw, 2.125rem);
+  }
+
+  /* La última miga repite palabra por palabra el título que va justo debajo.
+     Solo se oculta si quedan al menos dos: una ruta de un solo paso no sirve. */
+  .page-hero--compacto .breadcrumb__item:nth-child(n + 3):last-child {
+    display: none;
+  }
+
+  .page-hero--compacto .page-hero__lead {
+    font-size: var(--fs-base);
+  }
+
+  .page-hero--compacto .property-head,
+  .page-hero--compacto .property-head__cierre {
+    gap: var(--space-2);
+  }
+
+  .page-hero--compacto .property-head__price {
+    font-size: 1.75rem;
+  }
+
+  /* Los repone .property-cta, que además queda siempre a la vista. */
+  .page-hero--compacto .property-head__acciones {
+    display: none;
+  }
+}

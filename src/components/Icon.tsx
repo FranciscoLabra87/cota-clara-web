@@ -24,6 +24,7 @@ const paths = {
   chevronRight: 'M9 5l7 7-7 7',
   plus: 'M12 5v14M5 12h14',
   chevronDown: 'M6 9l6 6 6-6',
+  filter: 'M4 6h16M7 12h10M10 18h4',
 } as const;
 
 export type IconName = keyof typeof paths;

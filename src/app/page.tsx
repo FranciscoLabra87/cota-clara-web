@@ -218,6 +218,20 @@ export default async function HomePage() {
                     <PropertyCard propiedad={p} />
                   </li>
                 ))}
+                {/* Con una o dos propiedades la fila de tres quedaba con un
+                    hueco en blanco. El panel lo llena y aprovecha para pedir
+                    la búsqueda, que es lo que esa línea todavía no tiene. */}
+                {lista.length < 3 ? (
+                  <li className="properties__item properties__item--invitacion">
+                    <div className="vitrina-invita">
+                      <p className="vitrina-invita__titulo">{segmento.invitacion.titulo}</p>
+                      <p className="vitrina-invita__texto">{segmento.invitacion.texto}</p>
+                      <Link className="button button--primary" href="/contacto">
+                        Cuéntanos qué buscas
+                      </Link>
+                    </div>
+                  </li>
+                ) : null}
               </ul>
             </div>
           </section>

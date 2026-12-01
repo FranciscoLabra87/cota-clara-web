@@ -87,7 +87,10 @@
 .property-video__player {
   display: block;
   width: min(100%, 540px);
-  aspect-ratio: 4 / 5;
+  /* Sin proporción fija: forzar 4/5 dejaba una banda negra arriba y abajo en
+     los recorridos que vienen apaisados. El póster marca la altura. */
+  height: auto;
+  max-height: 70svh;
   border-radius: var(--radius-sm);
   background: var(--color-petroleo);
   object-fit: contain;
@@ -436,4 +439,56 @@
 .agent-card__action .icon {
   width: 20px;
   height: 20px;
+}
+
+/* ─── Barra fija de contacto (solo teléfono) ───
+ *
+ * En el computador el formulario va en la columna de al lado y siempre se ve.
+ * En el teléfono queda al final de una ficha larga, así que el precio y la
+ * acción viajan en una barra fija abajo. El botón flotante de WhatsApp ya está
+ * oculto en la ficha (site-footer.css), así que no se pisan.
+ */
+.property-cta {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .property-cta {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--color-petroleo);
+    box-shadow: 0 -10px 28px rgb(11 47 74 / 0.28);
+  }
+
+  .property-cta__price {
+    font-family: var(--ff-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-blanco);
+  }
+
+  .property-cta__desde,
+  .property-cta__period {
+    font-family: var(--ff-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  .property-cta__action {
+    flex-shrink: 0;
+  }
+
+  /* Para que la barra no tape el final de la página. */
+  body:has(.property-cta) .site-footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }

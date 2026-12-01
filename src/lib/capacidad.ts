@@ -3,7 +3,7 @@ import { cuotaDe, MAX_ARCHIVO } from './drive';
 
 export type Capacidad = {
   d1: { bytes: number; limiteFree: number; archivosDrive: number; reservadoDrive: number; cuotaDrive: number } | null;
-  r2: { bytes: number; objetos: number; bytesDrive: number; bytesFotos: number; completo: boolean } | null;
+  r2: { bytes: number; objetos: number; bytesDrive: number; bytesFotos: number; bytesDerivadas: number; completo: boolean } | null;
   github: { bytesAproximados: number } | null;
   build: { workerBytes: number | null; assetsBytes: number; assetsArchivos: number; assetMaxBytes: number; medidoEn: string } | null;
   maxArchivo: number;
@@ -28,6 +28,7 @@ export async function medirR2(bucket: R2Bucket): Promise<NonNullable<Capacidad['
   let objetos = 0;
   let bytesDrive = 0;
   let bytesFotos = 0;
+  let bytesDerivadas = 0;
   let completo = false;
 
   // La consulta se hace solo al abrir el panel. Si el bucket creciera mucho,
@@ -38,6 +39,9 @@ export async function medirR2(bucket: R2Bucket): Promise<NonNullable<Capacidad['
       bytes += objeto.size;
       objetos += 1;
       if (objeto.key.startsWith('drive/')) bytesDrive += objeto.size;
+      // Las reducidas que genera /fotos se pueden borrar sin perder nada: se
+      // vuelven a crear solas en la siguiente visita.
+      else if (objeto.key.startsWith('derivadas/')) bytesDerivadas += objeto.size;
       else bytesFotos += objeto.size;
     }
     if (!lote.truncated) {
@@ -47,7 +51,7 @@ export async function medirR2(bucket: R2Bucket): Promise<NonNullable<Capacidad['
     if (!lote.cursor) break;
     cursor = lote.cursor;
   }
-  return { bytes, objetos, bytesDrive, bytesFotos, completo };
+  return { bytes, objetos, bytesDrive, bytesFotos, bytesDerivadas, completo };
 }
 
 async function medirGitHub(): Promise<NonNullable<Capacidad['github']>> {
