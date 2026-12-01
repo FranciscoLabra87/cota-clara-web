@@ -65,10 +65,17 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 </Link>
               </>
             )}
+            {/* Lo de administrador va junto: gestionar cuentas y publicar
+                hacia afuera son las dos cosas que no puede hacer un EDITOR. */}
             {mostrarUsuarios ? (
-              <Link className="panel__nav-link" href="/panel/usuarios">
-                Usuarios
-              </Link>
+              <>
+                <Link className="panel__nav-link" href="/panel/usuarios">
+                  Usuarios
+                </Link>
+                <Link className="panel__nav-link" href="/panel/redes">
+                  Redes
+                </Link>
+              </>
             ) : null}
             <CerrarSesion />
           </nav>

@@ -1,0 +1,274 @@
+.redes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.redes__lista {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.redes__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-md);
+  background: var(--color-blanco);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.redes__item:hover {
+  border-color: var(--color-petroleo-700);
+}
+
+.redes__item--activa {
+  border-color: var(--color-terracota-600);
+  background: var(--color-terracota-100);
+}
+
+.redes__item-titulo {
+  font-family: var(--ff-display);
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.redes__item-dato {
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.redes__taller {
+  display: flex;
+  flex: 3 1 420px;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.redes__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.redes__campo {
+  flex: 1 1 200px;
+}
+
+.redes__previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+}
+
+.redes__previa-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.redes__previa-titulo {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  color: var(--color-petroleo);
+}
+
+.redes__contador {
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-texto-suave);
+}
+
+.redes__contador--excede {
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.redes__texto {
+  margin: 0;
+  white-space: pre-line;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--color-texto);
+}
+
+.redes__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.redes__subtitulo {
+  margin: 0 0 var(--space-3);
+  font-family: var(--ff-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-texto-suave);
+}
+
+.redes__tira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.redes__foto {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+}
+
+.redes__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.redes__foto-orden {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-start: var(--space-1);
+  min-width: 1.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: rgb(11 47 74 / 0.75);
+  color: var(--color-blanco);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.redes__avisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.redes__aviso {
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+  font-size: var(--fs-sm);
+}
+
+.redes__aviso--alerta {
+  border-inline-start-color: var(--color-terracota-600);
+  background: var(--color-terracota-100);
+}
+
+.redes__ok {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.redes__vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.redes__vista {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-pill);
+  background: var(--color-blanco);
+  font: inherit;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.redes__vista--activa {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.redes__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+}
+
+.redes__cifra {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.redes__cifra strong {
+  display: block;
+  font-family: var(--ff-display);
+  font-size: var(--fs-xl);
+  color: var(--color-petroleo);
+}
+
+.redes__cifra--alerta strong {
+  color: var(--color-terracota-600);
+}
+
+.redes__celda--alerta {
+  font-weight: 600;
+  color: var(--color-terracota-600);
+}
+
+.redes__enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-petroleo-700);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.redes__estado {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-gris-50);
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.redes__estado--lista {
+  background: var(--color-petroleo-100);
+  color: var(--color-petroleo);
+}
