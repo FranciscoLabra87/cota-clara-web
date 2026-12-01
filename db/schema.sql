@@ -322,3 +322,27 @@ CREATE TABLE IF NOT EXISTS unidades (
 );
 CREATE INDEX IF NOT EXISTS idx_unidades_propiedad ON unidades(propiedad_id, estado, precio_uf);
 CREATE INDEX IF NOT EXISTS idx_unidades_tipologia ON unidades(tipologia_id, estado);
+
+-- Registro de lo que se publicó en redes, para no publicar dos veces lo mismo.
+-- La fila se escribe en 'publicando' antes de llamar a Meta, porque
+-- `media_publish` no es idempotente. Ver db/migrations/20261201_redes.sql.
+CREATE TABLE IF NOT EXISTS redes_publicaciones (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  propiedad_id INTEGER NOT NULL,
+  red          TEXT NOT NULL CHECK(red IN ('instagram','facebook')),
+  estado       TEXT NOT NULL DEFAULT 'publicando'
+               CHECK(estado IN ('publicando','publicada','error')),
+  tono         TEXT NOT NULL DEFAULT '',
+  texto        TEXT NOT NULL,
+  fotos        TEXT NOT NULL DEFAULT '[]',
+  post_id      TEXT,
+  contenedor   TEXT,
+  error        TEXT,
+  usuario_id   INTEGER,
+  creada_en    TEXT NOT NULL DEFAULT (datetime('now')),
+  publicada_en TEXT,
+  FOREIGN KEY (propiedad_id) REFERENCES propiedades(id) ON DELETE CASCADE,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_redes_publicaciones_propiedad
+  ON redes_publicaciones(propiedad_id, red, estado);

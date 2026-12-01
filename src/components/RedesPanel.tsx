@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
 import { tituloPropiedad, type Propiedad } from '@/data/properties';
 import {
@@ -13,14 +14,27 @@ export type PropiedadRedes = Propiedad & { id: number };
 
 type Vista = 'una' | 'todas';
 
+type Props = {
+  propiedades: PropiedadRedes[];
+  /** Si hay secretos de Meta cargados. Sin ellos el botón de publicar no existe. */
+  metaListo: boolean;
+  /** Clave `propiedadId:red` con la fecha en que salió. */
+  publicadas: Record<string, string>;
+};
+
+/** Publicar no se deshace, así que el botón pide confirmación antes de salir. */
+type Envio = { estado: 'listo' } | { estado: 'confirmando' } | { estado: 'enviando' } | { estado: 'hecho'; postId: string } | { estado: 'error'; mensaje: string };
+
 /**
  * La vista previa de lo que se publicaría en redes. Llama al mismo
  * `captionPropiedad` que usará el servidor al publicar: el texto que se revisa
  * acá es, carácter por carácter, el que sale.
  */
-export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
+export function RedesPanel({ propiedades, metaListo, publicadas }: Props) {
   const idBase = useId();
+  const router = useRouter();
   const [vista, setVista] = useState<Vista>('una');
+  const [envio, setEnvio] = useState<Envio>({ estado: 'listo' });
   const [seleccionada, setSeleccionada] = useState(propiedades[0]?.id ?? 0);
   const [opciones, setOpciones] = useState<OpcionesCaption>({
     red: 'instagram', tono: 'tecnico', precio: true, hashtags: true,
@@ -30,6 +44,7 @@ export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
   const propiedad = propiedades.find((p) => p.id === seleccionada) ?? propiedades[0];
   const caption = useMemo(() => (propiedad ? captionPropiedad(propiedad, opciones) : null), [propiedad, opciones]);
   const fotos = propiedad ? fotosParaRed(propiedad, opciones.red) : [];
+  const yaSalio = propiedad ? publicadas[`${propiedad.id}:${opciones.red}`] : undefined;
 
   // La cartera entera se recalcula sola al cambiar red o tono: el generador es
   // puro y 59 propiedades se arman en un parpadeo.
@@ -51,7 +66,35 @@ export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
   const cambiar = (cambio: Partial<OpcionesCaption>) => {
     setOpciones((previas) => ({ ...previas, ...cambio }));
     setCopiado(false);
+    setEnvio({ estado: 'listo' });
   };
+
+  const elegir = (id: number) => {
+    setSeleccionada(id);
+    setCopiado(false);
+    setEnvio({ estado: 'listo' });
+  };
+
+  async function publicarAhora() {
+    if (!propiedad || !caption) return;
+    setEnvio({ estado: 'enviando' });
+    try {
+      const res = await fetch('/api/panel/redes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ propiedadId: propiedad.id, ...opciones }),
+      });
+      const datos = (await res.json().catch(() => ({}))) as { postId?: string; error?: string };
+      if (!res.ok) {
+        setEnvio({ estado: 'error', mensaje: datos.error ?? `No se pudo publicar (${res.status}).` });
+        return;
+      }
+      setEnvio({ estado: 'hecho', postId: datos.postId ?? '' });
+      router.refresh();
+    } catch {
+      setEnvio({ estado: 'error', mensaje: 'No se pudo contactar al servidor.' });
+    }
+  }
 
   async function copiar() {
     if (!caption) return;
@@ -178,7 +221,7 @@ export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
                       <button
                         type="button"
                         className="redes__enlace"
-                        onClick={() => { setSeleccionada(fila.p.id); setVista('una'); setCopiado(false); }}
+                        onClick={() => { elegir(fila.p.id); setVista('una'); }}
                       >
                         {tituloPropiedad(fila.p)}
                       </button>
@@ -200,12 +243,13 @@ export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
                 key={p.id}
                 type="button"
                 className={`redes__item${p.id === propiedad.id ? ' redes__item--activa' : ''}`}
-                onClick={() => { setSeleccionada(p.id); setCopiado(false); }}
+                onClick={() => elegir(p.id)}
                 aria-current={p.id === propiedad.id}
               >
                 <span className="redes__item-titulo">{tituloPropiedad(p)}</span>
                 <span className="redes__item-dato">
                   CC-{p.id} · {p.comuna} · {(p.imagenes?.length ?? 0)} fotos
+                  {publicadas[`${p.id}:${opciones.red}`] ? ' · ya publicada' : ''}
                 </span>
               </button>
             ))}
@@ -228,6 +272,46 @@ export function RedesPanel({ propiedades }: { propiedades: PropiedadRedes[] }) {
                   Editar la propiedad
                 </Link>
               </div>
+
+              {yaSalio ? (
+                <p className="redes__aviso redes__aviso--dato">
+                  Ya se publicó en {nombreRed(opciones.red)} el {yaSalio}. No se vuelve a publicar.
+                </p>
+              ) : metaListo ? (
+                <div className="redes__publicar">
+                  {envio.estado === 'confirmando' ? (
+                    <>
+                      <p className="redes__confirmar">
+                        Esto publica ahora en {nombreRed(opciones.red)} y no se puede deshacer.
+                      </p>
+                      <div className="redes__acciones">
+                        <button type="button" className="button button--primary button--sm" onClick={publicarAhora}>
+                          Sí, publicar
+                        </button>
+                        <button type="button" className="button button--outline button--sm" onClick={() => setEnvio({ estado: 'listo' })}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </>
+                  ) : envio.estado === 'enviando' ? (
+                    <p className="redes__confirmar">Publicando…</p>
+                  ) : envio.estado === 'hecho' ? (
+                    <p className="redes__ok">Publicada. Post {envio.postId}.</p>
+                  ) : (
+                    <>
+                      {envio.estado === 'error' ? <p className="redes__aviso redes__aviso--alerta">{envio.mensaje}</p> : null}
+                      <button
+                        type="button"
+                        className="button button--primary button--sm"
+                        disabled={caption.excede || !fotos.length}
+                        onClick={() => setEnvio({ estado: 'confirmando' })}
+                      >
+                        Publicar en {nombreRed(opciones.red)}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : null}
             </div>
 
             {fotos.length ? (
