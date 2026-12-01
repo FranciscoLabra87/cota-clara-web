@@ -24,6 +24,7 @@ const mundo = vi.hoisted(() => ({
   confirmaciones: [] as string[],
   avisos: [] as Array<{ lead: Record<string, string>; ficha: Record<string, string> | null | undefined }>,
   fichasConfirmadas: [] as Array<Record<string, string> | null | undefined>,
+  similaresConfirmadas: [] as Array<Array<{ titulo: string; url: string; foto: string | null }>>,
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -40,9 +41,14 @@ vi.mock('@/lib/leads', async (original) => ({
     mundo.avisos.push({ lead, ficha });
     return mundo.correo;
   },
-  enviarConfirmacion: async (lead: { email: string }, ficha?: Record<string, string> | null) => {
+  enviarConfirmacion: async (
+    lead: { email: string },
+    ficha?: Record<string, string> | null,
+    similares: Array<{ titulo: string; url: string; foto: string | null }> = [],
+  ) => {
     mundo.confirmaciones.push(lead.email);
     mundo.fichasConfirmadas.push(ficha);
+    mundo.similaresConfirmadas.push(similares);
     return mundo.confirmacion;
   },
 }));
@@ -94,6 +100,7 @@ beforeEach(() => {
   mundo.confirmaciones = [];
   mundo.avisos = [];
   mundo.fichasConfirmadas = [];
+  mundo.similaresConfirmadas = [];
   delete process.env.SMTP_HOST;
   delete process.env.SMTP_PORT;
   delete process.env.SMTP_USER;
@@ -396,6 +403,34 @@ describe('confirmación a quien llenó el formulario', () => {
     expect(ASUNTO_CONFIRMACION).toContain('ingresada con éxito');
   });
 
+  it('lleva todas las vías de contacto, con el WhatsApp enlazado', () => {
+    for (const cuerpo of [textoConfirmacion(lead), htmlConfirmacion(lead)]) {
+      expect(cuerpo).toContain('https://wa.me/56940012319');
+      expect(cuerpo).toContain('+56 9 4001 2319');
+      expect(cuerpo).toContain('Lunes a viernes');
+      expect(cuerpo).toContain('Av. Manquehue Norte 882');
+    }
+    // El saludo del WhatsApp nombra la propiedad cuando la consulta salió de su ficha.
+    const ficha = { titulo: 'Casa con vista', precio: '5.000 UF · Venta', url: 'https://www.cotaclara.cl/propiedades/casa-quilpue', panel: '' };
+    expect(textoConfirmacion({ ...lead, variante: 'visita' }, ficha)).toContain(encodeURIComponent('«Casa con vista»'));
+  });
+
+  it('lleva las propiedades sugeridas, con su precio y su enlace', () => {
+    const similares = [
+      { titulo: 'Oficina 804', detalle: 'Oficina · Santiago', precio: 'UF 18 al mes', url: 'https://www.cotaclara.cl/propiedades/oficina-804', foto: 'https://www.cotaclara.cl/fotos/a.jpg?w=256' },
+      { titulo: 'Local 3', detalle: 'Local · Chillán', precio: 'UF 14 al mes', url: 'https://www.cotaclara.cl/propiedades/local-3', foto: null },
+    ];
+    for (const cuerpo of [textoConfirmacion(lead, null, similares), htmlConfirmacion(lead, null, similares)]) {
+      expect(cuerpo).toContain('También te pueden interesar');
+      expect(cuerpo).toContain('Oficina 804');
+      expect(cuerpo).toContain('https://www.cotaclara.cl/propiedades/local-3');
+      expect(cuerpo).toContain('UF 14 al mes');
+    }
+    expect(htmlConfirmacion(lead, null, similares)).toContain('https://www.cotaclara.cl/fotos/a.jpg?w=256');
+    // Sin sugeridas no queda el título de la sección colgando.
+    expect(htmlConfirmacion(lead)).not.toContain('También te pueden interesar');
+  });
+
   it('un nombre que no es solo letras no entra al saludo', () => {
     expect(saludo('José-Tomás Pérez')).toBe('Hola, José-Tomás:');
     expect(saludo('visita http://spam.example')).toBe('Hola, visita:');
@@ -429,6 +464,16 @@ describe('formulario de la ficha de una propiedad', () => {
     expect(ficha?.precio).toContain('UF');
     expect(mundo.fichasConfirmadas[0]).toEqual(ficha);
     expect((await filas())[0].motivo).toBe('Agendar una reunión');
+  });
+
+  it('la confirmación lleva las parecidas de la base, sin la consultada ni los borradores', async () => {
+    await publicar('casa-quilpue');
+    await publicar('casa-quilpue-2');
+    await publicar('casa-quilpue-borrador', 'BORRADOR');
+
+    expect((await enviar(desdeLaFicha())).status).toBe(200);
+
+    expect(mundo.similaresConfirmadas[0].map((s) => s.url)).toEqual(['https://www.cotaclara.cl/propiedades/casa-quilpue-2']);
   });
 
   it('un motivo que no es de la ficha queda como pedir información', async () => {

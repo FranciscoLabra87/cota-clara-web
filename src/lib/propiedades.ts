@@ -222,6 +222,36 @@ export async function publicadaParaAviso(slug: string): Promise<PropiedadAdmin |
   return fila ? aPropiedad(fila, [], undefined, true) : null;
 }
 
+/** Lo que define «parecida»: la propiedad que alguien consultó desde su ficha. */
+export type Referencia = Pick<PropiedadAdmin, 'comuna' | 'condicion' | 'tipo' | 'operacion'> & { id: number };
+
+/**
+ * Las propiedades que van al pie de la confirmación del formulario. Con una
+ * referencia son las parecidas: misma operación, y de su comuna o de su misma
+ * línea, prefiriendo la comuna y después el tipo. Sin referencia (contacto o
+ * tasación, que no preguntan por una ficha) son las destacadas.
+ *
+ * Se piden más de las necesarias para poder dejar arriba las que tienen foto:
+ * en un correo una tarjeta sin imagen se nota.
+ */
+export async function sugeridasParaCorreo(referencia: Referencia | null, cuantas = 3): Promise<Propiedad[]> {
+  const db = await obtenerDB();
+  const base = `SELECT ${COLUMNAS} FROM propiedades WHERE estado = 'PUBLICADA' AND baja_en IS NULL`;
+  const consulta = referencia
+    ? db
+        .prepare(
+          `${base} AND id <> ? AND operacion = ? AND (comuna = ? OR condicion = ?)
+           ORDER BY (comuna = ?) DESC, (tipo = ?) DESC, destacada DESC, publicada DESC, id DESC LIMIT ?`,
+        )
+        .bind(referencia.id, referencia.operacion, referencia.comuna, referencia.condicion, referencia.comuna, referencia.tipo, cuantas * 4)
+    : db.prepare(`${base} AND destacada = 1 ORDER BY publicada DESC, id DESC LIMIT ?`).bind(cuantas * 4);
+
+  const { results } = await consulta.all<Fila>();
+  const propiedades = await hidratar(results, { publica: true });
+  const conFoto = propiedades.filter((p) => p.imagenes?.length);
+  return [...conFoto, ...propiedades.filter((p) => !p.imagenes?.length)].slice(0, cuantas);
+}
+
 export async function slugsPublicados(): Promise<{ slug: string; publicada: string }[]> {
   const db = await obtenerDB();
   const { results } = await db

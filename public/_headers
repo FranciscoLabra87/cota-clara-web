@@ -11,3 +11,15 @@
 
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+
+# El logo de la cabecera de los correos: lo pide un cliente de correo, que es
+# otro origen, así que acá la política de recursos tiene que abrirse. El
+# archivo no cambia bajo el mismo nombre, así que se cachea largo.
+#
+# El `!` borra primero lo que puso la regla de arriba: sin él los dos valores
+# se mandan juntos («same-origin, cross-origin»), que no es un valor válido.
+# Probado en workerd, no solo con curl contra el build.
+/images/correo/*
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public,max-age=2592000

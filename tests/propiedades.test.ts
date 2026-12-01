@@ -16,6 +16,7 @@ const {
   actualizarPropiedad,
   cambiarEstado,
   crearPropiedad,
+  darDeBaja,
   eliminarPropiedad,
   fotosDePropiedad,
   propiedadPorId,
@@ -26,6 +27,7 @@ const {
   slugEnUso,
   slugificar,
   slugsPublicados,
+  sugeridasParaCorreo,
   vitrina,
 } = await import('@/lib/propiedades');
 
@@ -343,5 +345,58 @@ describe('segmentos: proyectos de inversión, retail y comercial', () => {
     ] as Parameters<typeof vitrina>[0];
 
     expect(vitrina(lista, 'comercial').map((p) => p.slug)).toEqual(['local', 'kiosko']);
+  });
+});
+
+describe('sugeridas para el correo de confirmación', () => {
+  // La propiedad de `beforeEach` es un departamento en venta en Providencia,
+  // en BORRADOR. Acá se publican las que tienen que aparecer.
+  const publicar = (p: Partial<DatosPropiedad>) => crearPropiedad(datos({ estado: 'PUBLICADA', ...p }));
+
+  const referencia = { id: 0, comuna: 'Providencia', condicion: 'usado', tipo: 'departamento', operacion: 'venta' } as const;
+
+  it('trae las de la misma comuna y operación, sin la consultada', async () => {
+    const consultada = await publicar({ slug: 'consultada' });
+    await publicar({ slug: 'vecina' });
+
+    const sugeridas = await sugeridasParaCorreo({ ...referencia, id: consultada });
+
+    expect(sugeridas.map((p) => p.slug)).toEqual(['vecina']);
+  });
+
+  it('deja fuera la otra operación, los borradores y las dadas de baja', async () => {
+    await publicar({ slug: 'arriendo', operacion: 'arriendo' });
+    await crearPropiedad(datos({ slug: 'borrador' }));
+    const baja = await publicar({ slug: 'de-baja' });
+    await darDeBaja(baja);
+    await publicar({ slug: 'vecina' });
+
+    expect((await sugeridasParaCorreo(referencia)).map((p) => p.slug)).toEqual(['vecina']);
+  });
+
+  it('prefiere la comuna de la consultada antes que su misma línea', async () => {
+    await publicar({ slug: 'otra-comuna', comuna: 'Ñuñoa' });
+    await publicar({ slug: 'misma-comuna' });
+
+    expect((await sugeridasParaCorreo(referencia)).map((p) => p.slug)).toEqual(['misma-comuna', 'otra-comuna']);
+  });
+
+  it('pone primero las que tienen foto y corta en tres', async () => {
+    for (const slug of ['sin-foto-1', 'sin-foto-2', 'sin-foto-3']) await publicar({ slug });
+    const conFoto = await publicar({ slug: 'con-foto' });
+    await agregarFoto(conFoto, 'propiedades/9/foto.jpg', 0);
+
+    const sugeridas = await sugeridasParaCorreo(referencia);
+
+    expect(sugeridas).toHaveLength(3);
+    expect(sugeridas[0].slug).toBe('con-foto');
+    expect(sugeridas[0].imagenes).toEqual(['/fotos/propiedades/9/foto.jpg']);
+  });
+
+  it('sin propiedad consultada manda las destacadas', async () => {
+    await publicar({ slug: 'corriente' });
+    await publicar({ slug: 'destacada', destacada: true });
+
+    expect((await sugeridasParaCorreo(null)).map((p) => p.slug)).toEqual(['destacada']);
   });
 });

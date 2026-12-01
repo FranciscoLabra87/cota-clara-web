@@ -1,10 +1,10 @@
-import { motivosFicha, tituloPropiedad } from '@/data/properties';
+import { motivosFicha, nombreTipo, type Propiedad, tituloPropiedad } from '@/data/properties';
 import { site } from '@/data/site';
 import { ipDe } from '@/lib/auth';
 import { interesadoDesdeSolicitud } from '@/lib/crm';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
-import { enviarConfirmacion, enviarLead, type FichaLead, type Lead } from '@/lib/leads';
-import { publicadaParaAviso } from '@/lib/propiedades';
+import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
+import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
 import { guardarSolicitud, marcarCorreo, superaConfirmaciones, superaElTope } from '@/lib/solicitudes';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -17,9 +17,9 @@ const json = (cuerpo: unknown, status = 200) => Response.json(cuerpo, { status }
  * la base no deja medir el tope, no se manda: ante la duda, no escribirle a
  * un correo que pudo poner cualquiera.
  */
-async function confirmar(lead: Lead, ficha: FichaLead | null): Promise<string> {
+async function confirmar(lead: Lead, ficha: FichaLead | null, similares: SimilarLead[]): Promise<string> {
   if (await superaConfirmaciones(lead.email).catch(() => true)) return 'omitida';
-  return (await enviarConfirmacion(lead, ficha)).estado;
+  return (await enviarConfirmacion(lead, ficha, similares)).estado;
 }
 
 /**
@@ -27,17 +27,40 @@ async function confirmar(lead: Lead, ficha: FichaLead | null): Promise<string> {
  * la ficha. Si no existe o no está publicada, el aviso sale igual, solo con el
  * slug: el lead no se pierde por eso.
  */
-async function fichaDe(slug: string): Promise<FichaLead | null> {
+async function propiedadDe(slug: string): Promise<PropiedadAdmin | null> {
   if (!slug) return null;
-  const p = await publicadaParaAviso(slug).catch(() => null);
-  if (!p) return null;
+  return publicadaParaAviso(slug).catch(() => null);
+}
+
+const precioDe = (p: Propiedad) => {
   const periodo = periodoPrecio(p.precio);
-  return {
-    titulo: tituloPropiedad(p),
-    precio: `${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''} · ${p.operacion === 'venta' ? 'Venta' : 'Arriendo'}`,
-    url: `${site.url}/propiedades/${p.slug}`,
-    panel: `${site.url}/panel/propiedades/${p.id}/seguimiento`,
-  };
+  return `${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''}`;
+};
+
+const fichaDe = (p: PropiedadAdmin): FichaLead => ({
+  titulo: tituloPropiedad(p),
+  precio: `${precioDe(p)} · ${p.operacion === 'venta' ? 'Venta' : 'Arriendo'}`,
+  url: `${site.url}/propiedades/${p.slug}`,
+  panel: `${site.url}/panel/propiedades/${p.id}/seguimiento`,
+});
+
+/**
+ * Las propiedades que van al pie de la confirmación: las parecidas a la
+ * consultada, o las destacadas si no se preguntó por ninguna. Si la consulta
+ * falla, el correo sale sin ellas: son un agregado, no el mensaje.
+ */
+async function similaresDe(p: PropiedadAdmin | null): Promise<SimilarLead[]> {
+  const referencia = p ? { id: p.id, comuna: p.comuna, condicion: p.condicion, tipo: p.tipo, operacion: p.operacion } : null;
+  const lista = await sugeridasParaCorreo(referencia).catch(() => []);
+  return lista.map((s) => ({
+    titulo: tituloPropiedad(s),
+    detalle: [nombreTipo(s.tipo), s.comuna].filter(Boolean).join(' · '),
+    precio: precioDe(s),
+    // Absolutas y reducidas: el correo se abre fuera del sitio y la tarjeta
+    // muestra la foto a 120 px.
+    url: `${site.url}/propiedades/${s.slug}`,
+    foto: s.imagenes?.[0] ? `${site.url}${s.imagenes[0]}?w=256` : null,
+  }));
 }
 
 export async function POST(request: Request) {
@@ -98,8 +121,12 @@ export async function POST(request: Request) {
 
   // El aviso con todos los datos va al equipo y la confirmación a la persona.
   // Salen en paralelo.
-  const ficha = await fichaDe(lead.propiedad);
-  const [envio, confirmacion] = await Promise.all([enviarLead(lead, ficha), id !== null ? confirmar(lead, ficha) : 'sin-guardar']);
+  const propiedad = await propiedadDe(lead.propiedad);
+  const ficha = propiedad ? fichaDe(propiedad) : null;
+  // Las sugeridas solo las lleva la confirmación, así que no se consultan si
+  // esa no va a salir.
+  const similares = id !== null ? await similaresDe(propiedad) : [];
+  const [envio, confirmacion] = await Promise.all([enviarLead(lead, ficha), id !== null ? confirmar(lead, ficha, similares) : 'sin-guardar']);
   if (id !== null) await marcarCorreo(id, envio.estado).catch(() => {});
 
   // En el log van el id y el estado, nunca los datos de la persona.
