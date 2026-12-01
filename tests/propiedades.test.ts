@@ -323,16 +323,25 @@ describe('segmentos: proyectos de inversión, retail y comercial', () => {
 
   it('la vitrina de la portada pone primero las destacadas y corta en tres', async () => {
     const lista = [
-      { slug: 'n1', condicion: 'nuevo', destacada: false },
-      { slug: 'u1', condicion: 'usado', destacada: true },
-      { slug: 'n2', condicion: 'nuevo', destacada: true },
-      { slug: 'n3', condicion: 'nuevo', destacada: false },
-      { slug: 'n4', condicion: 'nuevo', destacada: false },
-      { slug: 'c1', condicion: 'comercial', destacada: false },
+      { slug: 'n1', condicion: 'nuevo', destacada: false, tipo: 'departamento', publicada: '2026-03-01' },
+      { slug: 'u1', condicion: 'usado', destacada: true, tipo: 'departamento', publicada: '2026-01-01' },
+      { slug: 'n2', condicion: 'nuevo', destacada: true, tipo: 'departamento', publicada: '2025-01-01' },
+      { slug: 'n3', condicion: 'nuevo', destacada: false, tipo: 'departamento', publicada: '2026-02-01' },
+      { slug: 'n4', condicion: 'nuevo', destacada: false, tipo: 'departamento', publicada: '2026-01-15' },
+      { slug: 'c1', condicion: 'comercial', destacada: false, tipo: 'local', publicada: '2026-01-01' },
     ] as Parameters<typeof vitrina>[0];
 
     expect(vitrina(lista, 'nuevo').map((p) => p.slug)).toEqual(['n2', 'n1', 'n3']);
     expect(vitrina(lista, 'usado').map((p) => p.slug)).toEqual(['u1']);
     expect(vitrina(lista, 'comercial').map((p) => p.slug)).toEqual(['c1']);
+  });
+
+  it('la vitrina deja los kioskos para el final, igual que el listado', async () => {
+    const lista = [
+      { slug: 'kiosko', condicion: 'comercial', destacada: false, tipo: 'kiosko', publicada: '2026-12-01' },
+      { slug: 'local', condicion: 'comercial', destacada: false, tipo: 'local', publicada: '2026-01-01' },
+    ] as Parameters<typeof vitrina>[0];
+
+    expect(vitrina(lista, 'comercial').map((p) => p.slug)).toEqual(['local', 'kiosko']);
   });
 });

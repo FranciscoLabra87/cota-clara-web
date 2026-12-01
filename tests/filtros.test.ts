@@ -166,6 +166,39 @@ describe('el orden con que abre el listado', () => {
   it('«Más recientes» sigue siendo solo por fecha', () => {
     expect(orden('recientes')).toEqual(['nueva-sin-foto', 'vieja-con-foto', 'destacada-vieja']);
   });
+
+  it('un kiosko nuevo con foto queda detrás de todo lo demás', () => {
+    const lista: Propiedad[] = [
+      propiedad({ slug: 'kiosko-nuevo', tipo: 'kiosko', publicada: '2026-12-01', imagenes: ['/fotos/propiedades/1/a.jpg'] }),
+      propiedad({ slug: 'local-viejo', tipo: 'local', publicada: '2025-06-01', imagenes: ['/fotos/propiedades/2/b.jpg'] }),
+    ];
+    expect(filtrarPropiedades(lista, filtrosVacios).map((p) => p.slug)).toEqual(['local-viejo', 'kiosko-nuevo']);
+  });
+
+  it('pero una destacada manda, aunque sea un kiosko', () => {
+    const lista: Propiedad[] = [
+      propiedad({ slug: 'local', tipo: 'local', publicada: '2026-12-01', imagenes: ['/fotos/propiedades/1/a.jpg'] }),
+      propiedad({ slug: 'kiosko-destacado', tipo: 'kiosko', destacada: true, publicada: '2025-01-01', imagenes: ['/fotos/propiedades/2/b.jpg'] }),
+    ];
+    expect(filtrarPropiedades(lista, filtrosVacios)[0].slug).toBe('kiosko-destacado');
+  });
+
+  it('entre kioskos sigue mandando la fecha', () => {
+    const lista: Propiedad[] = [
+      propiedad({ slug: 'kiosko-viejo', tipo: 'kiosko', publicada: '2025-01-01' }),
+      propiedad({ slug: 'kiosko-nuevo', tipo: 'kiosko', publicada: '2026-12-01' }),
+    ];
+    expect(filtrarPropiedades(lista, filtrosVacios).map((p) => p.slug)).toEqual(['kiosko-nuevo', 'kiosko-viejo']);
+  });
+
+  it('relegar no esconde: el kiosko sigue estando y el filtro por tipo lo encuentra', () => {
+    const lista: Propiedad[] = [
+      propiedad({ slug: 'kiosko', tipo: 'kiosko' }),
+      propiedad({ slug: 'local', tipo: 'local' }),
+    ];
+    expect(filtrarPropiedades(lista, filtrosVacios)).toHaveLength(2);
+    expect(filtrarPropiedades(lista, { ...filtrosVacios, tipo: 'kiosko' }).map((p) => p.slug)).toEqual(['kiosko']);
+  });
 });
 
 describe('el filtro de precio sin operación elegida', () => {

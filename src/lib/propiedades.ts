@@ -1,5 +1,6 @@
 import { ubicacionPublicaSoloComuna, type Condicion, type Operacion, type Propiedad, type ResumenStock, type TipoPropiedad } from '@/data/properties';
 import { obtenerDB } from './db';
+import { filtrarPropiedades, filtrosVacios } from './filters';
 import { resumenesStock } from './unidades';
 
 // Inventario en D1. El sitio público solo ve las PUBLICADA; el panel ve todo.
@@ -173,10 +174,16 @@ export async function propiedadesDestacadas(): Promise<Propiedad[]> {
   return todas.filter((p) => p.destacada);
 }
 
-/** Para la portada: hasta `cuantas` del segmento, primero las destacadas y después las más recientes. */
+/**
+ * Para la portada: hasta `cuantas` del segmento, con el mismo criterio que
+ * abre el listado. Primero las destacadas, después las que tienen foto,
+ * después los tipos que no están relegados y al final por fecha.
+ */
 export function vitrina(lista: Propiedad[], condicion: Condicion, cuantas = 3): Propiedad[] {
-  const delSegmento = lista.filter((p) => p.condicion === condicion);
-  return [...delSegmento.filter((p) => p.destacada), ...delSegmento.filter((p) => !p.destacada)].slice(0, cuantas);
+  return filtrarPropiedades(
+    lista.filter((p) => p.condicion === condicion),
+    filtrosVacios,
+  ).slice(0, cuantas);
 }
 
 export async function propiedadPorSlug(slug: string): Promise<Propiedad | null> {

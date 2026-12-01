@@ -125,13 +125,22 @@ export type ResumenStock = {
   superficieMax: number;
 };
 
-export const tipos: { value: TipoPropiedad; label: string }[] = [
+/**
+ * `relegado` deja un tipo al final de la vitrina y del listado, detrás de
+ * todos los demás, sin sacarlo de ninguna parte: un kiosko de 3 m² a UF 2 al
+ * mes es inventario real, pero no es con lo que se abre el catálogo. Dentro
+ * del grupo relegado el orden sigue siendo el de siempre.
+ */
+export const tipos: { value: TipoPropiedad; label: string; relegado?: true }[] = [
   { value: 'departamento', label: 'Departamento' },
   { value: 'casa', label: 'Casa' },
   { value: 'oficina', label: 'Oficina' },
   { value: 'local', label: 'Local' },
-  { value: 'kiosko', label: 'Kiosko' },
+  { value: 'kiosko', label: 'Kiosko', relegado: true },
 ];
+
+/** Si el tipo va al final de la vitrina y del listado. */
+export const tipoRelegado = (tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.relegado === true;
 
 /**
  * Qué pide quien escribe desde la ficha de una propiedad. Se guarda tal cual

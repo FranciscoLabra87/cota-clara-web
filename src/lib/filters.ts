@@ -1,4 +1,4 @@
-import type { Operacion, Precio, Propiedad } from '@/data/properties';
+import { tipoRelegado, type Operacion, type Precio, type Propiedad } from '@/data/properties';
 
 export type OpcionPrecio = { value: string; label: string };
 
@@ -88,8 +88,9 @@ export type Filtros = {
 /**
  * El orden con que abre el listado. No es «lo más nuevo»: ordenado por fecha,
  * la vitrina abría con los kioscos de 3 m² a UF 2 porque fueron los últimos
- * en cargarse. Primero las destacadas, después las que tienen foto y recién
- * ahí por fecha. Nada se esconde: cambia el orden, no el conjunto.
+ * en cargarse. Primero las destacadas, después las que tienen foto, después
+ * los tipos que no están relegados y recién ahí por fecha. Nada se esconde:
+ * cambia el orden, no el conjunto.
  */
 export const ORDEN_POR_DEFECTO = 'sugerido';
 
@@ -141,9 +142,14 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
     case 'recientes':
       return resultado.sort(porFecha);
     default:
-      // Un aviso sin foto nunca abre la vitrina, por nuevo que sea.
+      // Ni un aviso sin foto ni un kiosko abren la vitrina, por nuevos que
+      // sean; una destacada sí, la haya marcado el equipo como la haya marcado.
       return resultado.sort(
-        (a, b) => Number(b.destacada) - Number(a.destacada) || conFoto(b) - conFoto(a) || porFecha(a, b),
+        (a, b) =>
+          Number(b.destacada) - Number(a.destacada) ||
+          conFoto(b) - conFoto(a) ||
+          Number(tipoRelegado(a.tipo)) - Number(tipoRelegado(b.tipo)) ||
+          porFecha(a, b),
       );
   }
 }
