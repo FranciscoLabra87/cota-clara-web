@@ -96,8 +96,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // El aviso con todos los datos va al equipo (contacto@), que es el respaldo
-  // por correo; la confirmación, a la persona. Salen en paralelo.
+  // El aviso con todos los datos va al equipo y la confirmación a la persona.
+  // Salen en paralelo.
   const ficha = await fichaDe(lead.propiedad);
   const [envio, confirmacion] = await Promise.all([enviarLead(lead, ficha), id !== null ? confirmar(lead, ficha) : 'sin-guardar']);
   if (id !== null) await marcarCorreo(id, envio.estado).catch(() => {});

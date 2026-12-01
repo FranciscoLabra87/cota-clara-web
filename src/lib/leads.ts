@@ -112,6 +112,8 @@ export function htmlLead(lead: Lead, ficha?: FichaLead | null) {
 </html>`;
 }
 
+const CORREO_FORMULARIO_CONTACTO = 'informaciones@cotaclara.cl';
+
 const destinos = () =>
   (process.env.LEADS_TO || site.email)
     .split(',')
@@ -215,7 +217,7 @@ export async function enviarLead(lead: Lead, ficha?: FichaLead | null): Promise<
   // La solicitud se guarda en D1 antes de llegar acá. El correo es un aviso
   // al equipo (por Resend o el SMTP del hosting), nunca el registro principal.
   const envio = await enviarCorreo({
-    to: destinos(),
+    to: lead.variante === 'contacto' ? CORREO_FORMULARIO_CONTACTO : destinos(),
     replyTo: lead.email,
     subject: asuntoLead(lead, ficha),
     text: textoLead(lead, ficha),

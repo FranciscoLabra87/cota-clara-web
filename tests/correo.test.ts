@@ -14,6 +14,7 @@ vi.mock('@/lib/smtp', () => ({
 }));
 
 const { configuracionCorreo, enviarCorreo } = await import('@/lib/correo');
+const { enviarLead } = await import('@/lib/leads');
 
 const mensaje = {
   to: 'cliente@example.com',
@@ -36,9 +37,47 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   delete process.env.RESEND_API_KEY;
   delete process.env.LEADS_FROM;
   delete process.env.SMTP_HOST;
+});
+
+describe('avisos de formularios', () => {
+  const lead = {
+    variante: 'contacto',
+    nombre: 'Camila Rojas',
+    email: 'camila@example.com',
+    telefono: '+56 9 1234 5678',
+    tipo: '',
+    comuna: '',
+    motivo: '',
+    fecha: '',
+    mensaje: 'Quiero saber más sobre sus servicios.',
+    propiedad: '',
+  };
+
+  it.each([undefined, 'avisos@example.com'])('envía los datos de contacto a informaciones con LEADS_TO=%s', async (destino) => {
+    vi.stubEnv('LEADS_TO', destino);
+    const fetch = responder(200, { id: 'resend-1' });
+
+    await enviarLead(lead);
+
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({
+      to: ['informaciones@cotaclara.cl'],
+      reply_to: lead.email,
+      text: expect.stringContaining(lead.mensaje),
+    });
+  });
+
+  it.each(['tasacion', 'visita'])('envía los avisos de %s al destino configurado', async (variante) => {
+    vi.stubEnv('LEADS_TO', 'avisos@example.com');
+    const fetch = responder(200, { id: 'resend-1' });
+
+    await enviarLead({ ...lead, variante });
+
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).to).toEqual(['avisos@example.com']);
+  });
 });
 
 describe('por dónde sale', () => {
