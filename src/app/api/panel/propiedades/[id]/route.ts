@@ -1,6 +1,6 @@
 import { errorJson, esAdmin, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerFotos } from '@/lib/db';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { actualizarPropiedad, darDeBaja, eliminarPropiedad, propiedadPorId, slugEnUso } from '@/lib/propiedades';
 import { validarPropiedad } from '@/lib/validar-propiedad';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -46,7 +46,7 @@ export async function POST(request: Request, { params }: Params) {
  * irreversible y se lleva las fotos de R2, va con `?definitivo=1`.
  */
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

@@ -9,13 +9,15 @@
 
 PRAGMA foreign_keys = ON;
 
--- Personas con acceso al panel. ADMIN gestiona usuarios; EDITOR no.
+-- Personas con acceso al panel. ADMIN gestiona usuarios; EDITOR no. BROKER es
+-- el corredor externo que promociona nuestras propiedades: entra a fichas,
+-- proyectos, tareas y a las solicitudes que trajo su propio enlace.
 CREATE TABLE IF NOT EXISTS usuarios (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   rut_norm          TEXT NOT NULL UNIQUE,         -- sin puntos ni guion, en mayúsculas
   nombre            TEXT NOT NULL,
   email             TEXT,
-  rol               TEXT NOT NULL CHECK(rol IN ('ADMIN','EDITOR')),
+  rol               TEXT NOT NULL CHECK(rol IN ('ADMIN','EDITOR','BROKER')),
   password_hash     TEXT NOT NULL,                -- PBKDF2-SHA256, 100.000 iteraciones
   password_salt     TEXT NOT NULL,
   password_temporal INTEGER NOT NULL DEFAULT 1,   -- 1 = debe cambiarla al entrar
@@ -23,8 +25,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
   bloqueado_hasta   TEXT,
   ultimo_login      TEXT,
   activo            INTEGER NOT NULL DEFAULT 1,
-  creado_en         TEXT NOT NULL DEFAULT (datetime('now'))
+  creado_en         TEXT NOT NULL DEFAULT (datetime('now')),
+  codigo_broker     TEXT                          -- solo los BROKER: va en su enlace ?b=CODIGO
 );
+-- Único solo entre los que tienen código: el equipo lo deja en NULL.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_codigo_broker
+  ON usuarios(codigo_broker) WHERE codigo_broker IS NOT NULL;
 
 -- Sesiones activas. En la base se guarda solo el SHA-256 del token: si la
 -- tabla se filtra, no se pueden secuestrar sesiones.
@@ -162,11 +168,13 @@ CREATE TABLE IF NOT EXISTS solicitudes (
   respuesta_intentada_en TEXT,
   respondida_en TEXT,
   respondida_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  broker_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,  -- el broker cuyo enlace la trajo
   ip        TEXT,
   creada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_solicitudes_creada ON solicitudes(creada_en);
 CREATE INDEX IF NOT EXISTS idx_solicitudes_ip ON solicitudes(ip, creada_en);
+CREATE INDEX IF NOT EXISTS idx_solicitudes_broker ON solicitudes(broker_id, creada_en);
 
 -- Visitas a las fichas públicas, sumadas por día. Una fila por propiedad y
 -- por día, no una por visita: así la tabla crece con el calendario y no con

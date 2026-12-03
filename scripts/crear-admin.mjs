@@ -43,7 +43,7 @@ const rol = values.rol ?? 'ADMIN';
 
 if (!validarRut(rut)) salir('Falta --rut o el dígito verificador no calza.');
 if (nombre.length < 2) salir('Falta --nombre.');
-if (!['ADMIN', 'EDITOR'].includes(rol)) salir('--rol tiene que ser ADMIN o EDITOR.');
+if (!['ADMIN', 'EDITOR', 'BROKER'].includes(rol)) salir('--rol tiene que ser ADMIN, EDITOR o BROKER.');
 
 const clave = generarClaveTemporal();
 const { hash, salt } = await hashPassword(clave);

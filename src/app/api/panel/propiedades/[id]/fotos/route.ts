@@ -1,7 +1,7 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerDB, obtenerFotos } from '@/lib/db';
 import { claveFoto, detectarMime, MAX_BYTES_IMAGEN } from '@/lib/imagenes';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { propiedadPorId, urlFoto } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ const MAX_FOTOS = 20;
  * La primera foto es la portada de la ficha.
  */
 export async function PUT(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -61,7 +61,7 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

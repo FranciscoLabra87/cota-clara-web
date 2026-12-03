@@ -1,14 +1,14 @@
 import { PropiedadesPanel } from '@/components/PropiedadesPanel';
 import { esAdmin } from '@/lib/auth';
 import { horaDeChile } from '@/lib/fecha';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { propiedadesDelPanel } from '@/lib/propiedades';
 import { visitasPorPropiedad } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PanelPropiedadesPage() {
-  const sesion = await exigirSesion();
+  const sesion = await exigirEquipo();
   const [propiedades, visitas] = await Promise.all([propiedadesDelPanel({ incluirBajas: true }), visitasPorPropiedad()]);
   // La fecha de baja se formatea acá: si la armara el navegador dependería de
   // su zona horaria y el HTML del servidor no calzaría.

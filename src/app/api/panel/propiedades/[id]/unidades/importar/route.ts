@@ -1,6 +1,6 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { analizarUnidades, ErrorImportacion } from '@/lib/importar-unidades';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { aplicarImportacion, ErrorUnidad, planearImportacion } from '@/lib/unidades';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ const MAX_TEXTO = 2_000_000;
  * aplicarla a ciegas pisa precios y estados sin que nadie lo vea.
  */
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

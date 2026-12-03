@@ -10,7 +10,9 @@ import { generarToken, hashToken } from '@/lib/crypto';
 // salt son de relleno: evita gastar 100.000 iteraciones de PBKDF2 por prueba.
 
 type Opciones = {
-  rol?: 'ADMIN' | 'EDITOR';
+  rol?: 'ADMIN' | 'EDITOR' | 'BROKER';
+  /** Código de difusión, solo para las cuentas de broker. */
+  codigoBroker?: string;
   claveTemporal?: boolean;
   activo?: boolean;
   expirada?: boolean;
@@ -19,14 +21,14 @@ type Opciones = {
 let correlativo = 0;
 
 export async function sesionDePrueba(opciones: Opciones = {}) {
-  const { rol = 'ADMIN', claveTemporal = false, activo = true, expirada = false } = opciones;
+  const { rol = 'ADMIN', claveTemporal = false, activo = true, expirada = false, codigoBroker } = opciones;
   correlativo += 1;
 
   const usuario = await env.DB.prepare(
-    `INSERT INTO usuarios (rut_norm, nombre, rol, password_hash, password_salt, password_temporal, activo)
-     VALUES (?, ?, ?, 'hash-de-relleno', 'salt-de-relleno', ?, ?) RETURNING id`,
+    `INSERT INTO usuarios (rut_norm, nombre, rol, password_hash, password_salt, password_temporal, activo, codigo_broker)
+     VALUES (?, ?, ?, 'hash-de-relleno', 'salt-de-relleno', ?, ?, ?) RETURNING id`,
   )
-    .bind(`1111111${correlativo}`, `Persona ${correlativo}`, rol, claveTemporal ? 1 : 0, activo ? 1 : 0)
+    .bind(`1111111${correlativo}`, `Persona ${correlativo}`, rol, claveTemporal ? 1 : 0, activo ? 1 : 0, codigoBroker ?? null)
     .first<{ id: number }>();
 
   const token = generarToken();

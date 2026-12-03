@@ -1,11 +1,11 @@
 import { errorJson, esAdmin, ipDe, json, obtenerDB, registrar, sesionDeRequest } from '@/lib/auth';
+import { asegurarCodigoBroker } from '@/lib/brokers';
+import { esRol } from '@/lib/roles';
+import type { Rol } from '@/lib/sesion';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string }> };
-
-const ROLES = ['ADMIN', 'EDITOR'] as const;
-type Rol = (typeof ROLES)[number];
 
 // Cambia el rol de otra cuenta. El cambio rige en la siguiente acción de esa
 // persona, sin cerrarle la sesión: el rol se lee de la base en cada request.
@@ -25,7 +25,7 @@ export async function POST(request: Request, { params }: Params) {
     return errorJson('Solicitud inválida', 400);
   }
   const rol = body.rol;
-  if (typeof rol !== 'string' || !ROLES.includes(rol as Rol)) return errorJson('El rol no es válido', 422);
+  if (!esRol(rol)) return errorJson('El rol no es válido', 422);
 
   // El propio rol no se toca: un administrador que se baja a editor por error
   // ya no puede deshacerlo. Y como quien pide el cambio es un administrador
@@ -38,6 +38,10 @@ export async function POST(request: Request, { params }: Params) {
   if (usuario.rol === rol) return json({ ok: true, rol });
 
   await db.prepare(`UPDATE usuarios SET rol = ? WHERE id = ?`).bind(rol, id).run();
+  // Al pasar a broker se le asigna su código si no tenía. Al salir de broker
+  // el código se conserva: las solicitudes que trajo siguen apuntando a él, y
+  // si vuelve a serlo su enlace antiguo sigue funcionando.
+  if (rol === 'BROKER') await asegurarCodigoBroker(id).catch(() => null);
   await registrar('ROL_CAMBIADO', {
     usuarioId: sesion.usuario_id,
     detalle: { objetivo_id: id, antes: usuario.rol, rol },

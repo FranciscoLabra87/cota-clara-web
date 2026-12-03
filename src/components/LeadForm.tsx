@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
+import { normalizarCodigoBroker, PARAM_BROKER } from '@/lib/broker-codigo';
 import { comunas } from '@/data/site';
 import { tipos } from '@/data/properties';
 
@@ -24,6 +25,29 @@ type Props = {
 };
 
 type Errores = Partial<Record<string, string>>;
+
+// El broker externo comparte la ficha con su código en el enlace
+// (?b=CODIGO). Se guarda en la pestaña para que siga valiendo si la persona
+// navega a otra página antes de escribir, y el servidor lo resuelve: acá no
+// se sabe de quién es ni si existe.
+const LLAVE_BROKER = 'cota_broker';
+
+function recordarBroker() {
+  try {
+    const codigo = normalizarCodigoBroker(new URLSearchParams(window.location.search).get(PARAM_BROKER));
+    if (codigo) sessionStorage.setItem(LLAVE_BROKER, codigo);
+  } catch {
+    // Sin sessionStorage (modo privado estricto) la solicitud entra sin broker.
+  }
+}
+
+function brokerRecordado(): string {
+  try {
+    return normalizarCodigoBroker(sessionStorage.getItem(LLAVE_BROKER));
+  } catch {
+    return '';
+  }
+}
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -50,6 +74,8 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
   const [errores, setErrores] = useState<Errores>({});
   const [motivo, setMotivo] = useState(motivos?.[0] ?? '');
   const pideFecha = variante === 'visita' && (!motivos || motivo === motivos[1]);
+
+  useEffect(recordarBroker, []);
 
   // Los botones de la cabecera de la ficha enlazan acá. El navegador ya hace
   // el scroll; esto elige el motivo y deja el cursor en el nombre.
@@ -82,7 +108,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...datos, variante, propiedad }),
+        body: JSON.stringify({ ...datos, variante, propiedad, broker: brokerRecordado() || undefined }),
       });
       if (!res.ok) throw new Error(String(res.status));
       form.reset();

@@ -7,7 +7,10 @@ import { hashToken } from './crypto';
 
 export const COOKIE_SESION = 'cota_sesion';
 
-export type Rol = 'ADMIN' | 'EDITOR';
+// ADMIN gestiona cuentas y publica en redes; EDITOR hace el resto del panel;
+// BROKER es externo: fichas, proyectos, tareas y las solicitudes que trajo su
+// enlace. Lo que puede cada uno se decide en guardias.ts y panel-api.ts.
+export type Rol = 'ADMIN' | 'EDITOR' | 'BROKER';
 
 export type Sesion = {
   usuario_id: number;

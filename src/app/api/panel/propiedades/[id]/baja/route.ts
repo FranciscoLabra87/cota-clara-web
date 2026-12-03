@@ -1,5 +1,5 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { darDeBaja, propiedadPorId, reactivarPropiedad } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
  * publicada: volver al sitio es una decisión aparte.
  */
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

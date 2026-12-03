@@ -1,6 +1,7 @@
 import { motivosFicha, nombreTipo, type Propiedad, tituloPropiedad } from '@/data/properties';
 import { site } from '@/data/site';
 import { ipDe } from '@/lib/auth';
+import { brokerPorCodigo, nombreDeBroker } from '@/lib/brokers';
 import { interesadoDesdeSolicitud } from '@/lib/crm';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
@@ -96,6 +97,11 @@ export async function POST(request: Request) {
 
   const ip = ipDe(request);
 
+  // El código del broker viaja en su enlace de difusión y lo reenvía el
+  // formulario. Se resuelve contra la base: si no existe, no está activo o no
+  // es un broker, la solicitud entra igual, sin dueño.
+  const brokerId = await brokerPorCodigo(body.broker).catch(() => null);
+
   // Si la base no responde, el tope no se puede medir: se sigue adelante y el
   // correo queda como único camino.
   if (await superaElTope(ip).catch(() => false)) {
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
   // configurado; la solicitud no puede depender de eso.
   let id: number | null = null;
   try {
-    id = await guardarSolicitud(lead, ip);
+    id = await guardarSolicitud(lead, ip, brokerId);
   } catch (e) {
     console.error('[lead] no se pudo guardar:', e instanceof Error ? e.message : 'error desconocido');
   }
@@ -126,7 +132,12 @@ export async function POST(request: Request) {
   // Las sugeridas solo las lleva la confirmación, así que no se consultan si
   // esa no va a salir.
   const similares = id !== null ? await similaresDe(propiedad) : [];
-  const [envio, confirmacion] = await Promise.all([enviarLead(lead, ficha), id !== null ? confirmar(lead, ficha, similares) : 'sin-guardar']);
+  // El nombre del broker va solo en el aviso al equipo, nunca en la confirmación.
+  const broker = brokerId !== null ? await nombreDeBroker(brokerId).catch(() => null) : null;
+  const [envio, confirmacion] = await Promise.all([
+    enviarLead(lead, ficha, broker),
+    id !== null ? confirmar(lead, ficha, similares) : 'sin-guardar',
+  ]);
   if (id !== null) await marcarCorreo(id, envio.estado).catch(() => {});
 
   // En el log van el id y el estado, nunca los datos de la persona.

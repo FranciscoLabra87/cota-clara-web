@@ -1,6 +1,6 @@
 import { errorJson, json } from '@/lib/auth';
 import { ErrorCrm, esTipoManual, MAX_DETALLE, registrarActividad } from '@/lib/crm';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +9,7 @@ type Params = { params: Promise<{ id: string }> };
 // Anota una llamada, una visita física, un mensaje o una nota. Quién la hizo
 // sale de la sesión, no del formulario.
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

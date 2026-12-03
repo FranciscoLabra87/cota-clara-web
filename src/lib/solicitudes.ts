@@ -19,6 +19,9 @@ export type Solicitud = Omit<Lead, 'variante'> & {
   respuestaIntentadaEn: string | null;
   respondidaEn: string | null;
   respondidaPorNombre: string | null;
+  /** El broker cuyo enlace trajo la solicitud, si vino por uno. */
+  brokerId: number | null;
+  brokerNombre: string | null;
   /** Fecha y hora UTC en que llegó, como la entrega SQLite. */
   creadaEn: string;
 };
@@ -66,11 +69,19 @@ export async function superaConfirmaciones(email: string): Promise<boolean> {
   return (fila?.n ?? 0) > MAX_CONFIRMACIONES_POR_CORREO;
 }
 
-/** Las que esperan respuesta: nuevas, o cuya respuesta por correo falló. */
-export async function solicitudesSinResponder(): Promise<number> {
+/**
+ * Las que esperan respuesta: nuevas, o cuya respuesta por correo falló. Con
+ * `brokerId` cuenta solo las que trajo ese broker, que son las únicas que ve.
+ */
+export async function solicitudesSinResponder(brokerId?: number): Promise<number> {
   const db = await obtenerDB();
   const fila = await db
-    .prepare(`SELECT COUNT(*) AS n FROM solicitudes WHERE estado IN ('pendiente', 'error')`)
+    .prepare(
+      brokerId === undefined
+        ? `SELECT COUNT(*) AS n FROM solicitudes WHERE estado IN ('pendiente', 'error')`
+        : `SELECT COUNT(*) AS n FROM solicitudes WHERE estado IN ('pendiente', 'error') AND broker_id = ?`,
+    )
+    .bind(...(brokerId === undefined ? [] : [brokerId]))
     .first<{ n: number }>();
   return fila?.n ?? 0;
 }
@@ -80,13 +91,13 @@ export async function solicitudesSinResponder(): Promise<number> {
 // borra pasado un día. Se aprovecha cada solicitud nueva para hacerlo.
 const LIMPIAR_IPS = `UPDATE solicitudes SET ip = NULL WHERE ip IS NOT NULL AND creada_en < datetime('now', '-1 day')`;
 
-export async function guardarSolicitud(lead: Lead, ip: string | null): Promise<number> {
+export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: number | null = null): Promise<number> {
   const db = await obtenerDB();
   const [insercion] = await db.batch<{ id: number }>([
     db
       .prepare(
-        `INSERT INTO solicitudes (variante, nombre, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO solicitudes (variante, nombre, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip, broker_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .bind(
         varianteDe(lead.variante),
@@ -100,6 +111,7 @@ export async function guardarSolicitud(lead: Lead, ip: string | null): Promise<n
         lead.mensaje,
         lead.propiedad,
         ip,
+        brokerId,
       ),
     db.prepare(LIMPIAR_IPS),
   ]);
@@ -114,19 +126,27 @@ export async function marcarCorreo(id: number, estado: EstadoCorreo): Promise<vo
 
 type Fila = Omit<Solicitud, 'creadaEn'> & { creada_en: string };
 
-/** Las más nuevas primero. La ip no sale de la base: el panel no la necesita. */
-export async function solicitudesRecientes(limite = 200): Promise<Solicitud[]> {
+/**
+ * Las más nuevas primero. La ip no sale de la base: el panel no la necesita.
+ * Con `brokerId` devuelve solo las que trajo el enlace de ese broker.
+ */
+export async function solicitudesRecientes(limite = 200, brokerId?: number): Promise<Solicitud[]> {
   const db = await obtenerDB();
+  const deUnBroker = brokerId !== undefined;
   const { results } = await db
     .prepare(
       `SELECT s.id, s.variante, s.nombre, s.email, s.telefono, s.tipo, s.comuna, s.motivo, s.fecha, s.mensaje,
               s.propiedad, s.correo, s.estado, s.respuesta_texto AS respuestaTexto, s.nota_respuesta AS notaRespuesta,
               s.respuesta_email_id AS respuestaEmailId, s.respuesta_intentada_en AS respuestaIntentadaEn,
-              s.respondida_en AS respondidaEn, u.nombre AS respondidaPorNombre, s.creada_en
-       FROM solicitudes s LEFT JOIN usuarios u ON u.id = s.respondida_por
+              s.respondida_en AS respondidaEn, u.nombre AS respondidaPorNombre,
+              s.broker_id AS brokerId, b.nombre AS brokerNombre, s.creada_en
+       FROM solicitudes s
+       LEFT JOIN usuarios u ON u.id = s.respondida_por
+       LEFT JOIN usuarios b ON b.id = s.broker_id
+       ${deUnBroker ? 'WHERE s.broker_id = ?' : ''}
        ORDER BY s.creada_en DESC, s.id DESC LIMIT ?`,
     )
-    .bind(limite)
+    .bind(...(deUnBroker ? [brokerId, limite] : [limite]))
     .all<Fila>();
   return results.map(({ creada_en, ...resto }) => ({ ...resto, creadaEn: creada_en }));
 }

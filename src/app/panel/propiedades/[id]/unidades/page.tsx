@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { UnidadesPanel } from '@/components/UnidadesPanel';
 import { segmentos, tituloPropiedad } from '@/data/properties';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { formatNumero } from '@/lib/format';
 import { propiedadPorId } from '@/lib/propiedades';
 import { stockDeProyecto } from '@/lib/unidades';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }> };
 
 export default async function UnidadesPage({ params }: Params) {
-  await exigirSesion();
+  await exigirEquipo();
 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();

@@ -1,6 +1,6 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { guardarFicha, validarFicha } from '@/lib/ficha-tecnica';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { propiedadPorId } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 // Guarda los antecedentes técnicos de una propiedad. Reemplaza el conjunto
 // completo: lo que el formulario manda vacío queda sin dato.
 export async function PUT(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { CapacidadPanel } from '@/components/CapacidadPanel';
-import { esAdmin, formatearRut } from '@/lib/auth';
+import { EnlaceBroker } from '@/components/EnlaceBroker';
+import { esAdmin, esBroker, formatearRut } from '@/lib/auth';
+import { asegurarCodigoBroker } from '@/lib/brokers';
 import { medirCapacidad } from '@/lib/capacidad';
 import { exigirSesion } from '@/lib/guardias';
+import { nombreRol } from '@/lib/roles';
 import { solicitudesSinResponder } from '@/lib/solicitudes';
 import { pendientesDe } from '@/lib/tareas';
 
@@ -11,23 +14,33 @@ export const dynamic = 'force-dynamic';
 export default async function PanelPage() {
   const sesion = await exigirSesion();
   const primerNombre = sesion.nombre.trim().split(/\s+/)[0];
+  const broker = esBroker(sesion.rol);
   const pendientes = await pendientesDe(sesion.usuario_id);
-  const sinResponder = await solicitudesSinResponder();
+  const sinResponder = await solicitudesSinResponder(broker ? sesion.usuario_id : undefined);
   const capacidad = esAdmin(sesion.rol) ? await medirCapacidad() : null;
+  // Si el código se perdió o la cuenta pasó a broker por SQL, se crea acá.
+  const codigoBroker = broker ? await asegurarCodigoBroker(sesion.usuario_id).catch(() => null) : null;
 
   return (
     <>
       <h1 className="panel__title">Hola, {primerNombre}</h1>
       <p className="panel__intro">
-        Entraste como <strong>{formatearRut(sesion.rut_norm)}</strong>, con rol{' '}
-        {sesion.rol === 'ADMIN' ? 'de administrador' : 'de editor'}.
+        Entraste como <strong>{formatearRut(sesion.rut_norm)}</strong>, con rol de {nombreRol(sesion.rol).toLowerCase()}.
       </p>
+
+      {codigoBroker ? <EnlaceBroker codigo={codigoBroker} /> : null}
 
       {sinResponder > 0 ? (
         <p className="panel__pendientes" role="status">
           <span className="panel__contador panel__contador--grande">{sinResponder}</span>
           <span>
-            {sinResponder === 1 ? 'Hay 1 solicitud del sitio sin responder.' : `Hay ${sinResponder} solicitudes del sitio sin responder.`}
+            {broker
+              ? sinResponder === 1
+                ? 'Llegó 1 solicitud por tu enlace.'
+                : `Llegaron ${sinResponder} solicitudes por tu enlace.`
+              : sinResponder === 1
+                ? 'Hay 1 solicitud del sitio sin responder.'
+                : `Hay ${sinResponder} solicitudes del sitio sin responder.`}
           </span>
           <Link className="button button--primary button--sm" href="/panel/solicitudes">
             Ver solicitudes
@@ -36,6 +49,7 @@ export default async function PanelPage() {
       ) : null}
 
       <div className="panel__grid">
+        {broker ? null : (
         <article className="panel__card">
           <h2 className="panel__card-title">Drive</h2>
           <p className="panel__card-text">
@@ -46,11 +60,15 @@ export default async function PanelPage() {
             Abrir el Drive
           </Link>
         </article>
+        )}
         <article className="panel__card">
           <h2 className="panel__card-title">Fichas de propiedades</h2>
-          <p className="panel__card-text">Crea una ficha comercial visual con los datos del aviso o una ficha técnico-legal con antecedentes detallados. Elige las fotos y descarga el PDF.</p>
+          <p className="panel__card-text">{broker
+            ? 'Arma la ficha comercial de cualquier propiedad, elige las fotos y descarga el PDF para presentarla. Desde ahí también copias el enlace de cada una con tu código.'
+            : 'Crea una ficha comercial visual con los datos del aviso o una ficha técnico-legal con antecedentes detallados. Elige las fotos y descarga el PDF.'}</p>
           <Link className="button button--primary button--sm" href="/panel/fichas">Generar fichas</Link>
         </article>
+        {broker ? null : (
         <article className="panel__card">
           <h2 className="panel__card-title">Propiedades</h2>
           <p className="panel__card-text">
@@ -61,6 +79,7 @@ export default async function PanelPage() {
             Gestionar propiedades
           </Link>
         </article>
+        )}
 
         <article className="panel__card">
           <h2 className="panel__card-title">Proyectos y stock</h2>
@@ -87,6 +106,7 @@ export default async function PanelPage() {
           </Link>
         </article>
 
+        {broker ? null : (
         <article className="panel__card">
           <h2 className="panel__card-title">CRM</h2>
           <p className="panel__card-text">
@@ -97,12 +117,14 @@ export default async function PanelPage() {
             Abrir el CRM
           </Link>
         </article>
+        )}
 
         <article className="panel__card">
           <h2 className="panel__card-title">Solicitudes</h2>
           <p className="panel__card-text">
-            Lo que llega por los formularios del sitio: consultas, tasaciones y visitas. Quedan guardadas aunque el aviso por correo no
-            salga.
+            {broker
+              ? 'Las consultas que llegaron por tu enlace de difusión, con lo que escribió cada persona. Las responde el equipo de Cota Clara.'
+              : 'Lo que llega por los formularios del sitio: consultas, tasaciones y visitas. Quedan guardadas aunque el aviso por correo no salga.'}
           </p>
           <Link className="button button--primary button--sm" href="/panel/solicitudes">
             Ver solicitudes

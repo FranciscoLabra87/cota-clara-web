@@ -1,5 +1,5 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { actualizarTipologia, eliminarTipologia, ErrorUnidad } from '@/lib/unidades';
 import { validarTipologia } from '@/lib/validar-unidad';
 
@@ -13,7 +13,7 @@ async function ids(params: Params['params']) {
 }
 
 export async function PUT(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const { propiedadId, tipologiaId } = await ids(params);
@@ -45,7 +45,7 @@ export async function PUT(request: Request, { params }: Params) {
 
 /** Las unidades que la usaban quedan sin tipología, no se borran con ella. */
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const { propiedadId, tipologiaId } = await ids(params);

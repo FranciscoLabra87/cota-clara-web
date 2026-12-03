@@ -1,7 +1,7 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { DriveExplorer, type CarpetaVista } from '@/components/DriveExplorer';
 import { EXTENSIONES, leerDrive, MAX_ARCHIVO, type Entorno } from '@/lib/drive';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ const FORMATO = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago',
 const horaDeChile = (utc: string) => FORMATO.format(new Date(`${utc.replace(' ', 'T')}Z`));
 
 export default async function DrivePage() {
-  const sesion = await exigirSesion();
+  const sesion = await exigirEquipo();
   const { env } = await getCloudflareContext({ async: true });
   const drive = await leerDrive(env as unknown as Entorno);
 

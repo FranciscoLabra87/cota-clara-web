@@ -1,14 +1,14 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { errorJson, json } from '@/lib/auth';
 import { ErrorDrive, iniciarSubida, type Entorno } from '@/lib/drive';
-import { exigirSesionApi } from '@/lib/panel-api';
+import { exigirEquipoApi } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
 // Abre una subida: revisa tipo, tamaño y cuota, y reserva el espacio. Las
 // partes se mandan después a /drive/subidas/:id/partes/:n.
 export async function POST(request: Request) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const body = (await request.json().catch(() => null)) as { nombre?: unknown; tamano?: unknown } | null;

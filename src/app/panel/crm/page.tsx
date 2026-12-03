@@ -3,14 +3,14 @@ import { segmentos, tituloPropiedad } from '@/data/properties';
 import { nombreActividad, resumenes } from '@/lib/crm';
 import { horaDeChile } from '@/lib/fecha';
 import { formatNumero } from '@/lib/format';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { propiedadesDelPanel } from '@/lib/propiedades';
 import { visitasPorPropiedad } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CrmPage() {
-  await exigirSesion();
+  await exigirEquipo();
 
   const [propiedades, numeros, visitas] = await Promise.all([propiedadesDelPanel(), resumenes(), visitasPorPropiedad()]);
 

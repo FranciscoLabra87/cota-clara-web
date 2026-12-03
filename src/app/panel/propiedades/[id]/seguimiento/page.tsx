@@ -5,7 +5,7 @@ import { segmentos, tituloPropiedad } from '@/data/properties';
 import { esAdmin } from '@/lib/auth';
 import { actividadesDe, interesadosDe, resumenes } from '@/lib/crm';
 import { horaDeChile } from '@/lib/fecha';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { idDeRuta } from '@/lib/panel-api';
 import { propiedadPorId } from '@/lib/propiedades';
 import { listarTareas } from '@/lib/tareas';
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }> };
 
 export default async function SeguimientoPage({ params }: Params) {
-  const sesion = await exigirSesion();
+  const sesion = await exigirEquipo();
   const id = idDeRuta((await params).id);
   if (!id) notFound();
 

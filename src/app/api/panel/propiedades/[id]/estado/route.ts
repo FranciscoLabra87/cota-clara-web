@@ -1,6 +1,6 @@
 import { ubicacionPublicaSoloComuna } from '@/data/properties';
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { cambiarEstado, propiedadPorId, type Estado } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 const ESTADOS: Estado[] = ['BORRADOR', 'PUBLICADA'];
 
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

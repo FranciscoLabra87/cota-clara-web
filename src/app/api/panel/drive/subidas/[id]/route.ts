@@ -1,7 +1,7 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { cancelarSubida, completarSubida, ErrorDrive, type Entorno } from '@/lib/drive';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +9,7 @@ type Params = { params: Promise<{ id: string }> };
 
 // Cierra la subida: R2 arma el archivo con las partes y se confirma el tamaño.
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: Params) {
 
 // Cancela una subida a medias y libera la cuota que tenía reservada.
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

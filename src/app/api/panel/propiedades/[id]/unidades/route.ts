@@ -1,6 +1,6 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { esEstadoUnidad } from '@/data/properties';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { cambiarEstadoUnidades, crearUnidad, ErrorUnidad, stockDeProyecto } from '@/lib/unidades';
 import { validarUnidad } from '@/lib/validar-unidad';
 
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 
 /** El stock completo del proyecto, como lo ve el panel: con lo vendido y lo bloqueado. */
 export async function GET(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: Params) {
 }
 
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: Params) {
  * inmobiliaria ("se vendieron la 302 y la 1201").
  */
 export async function PATCH(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

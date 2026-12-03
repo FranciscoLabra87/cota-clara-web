@@ -1,5 +1,5 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { actualizarUnidad, eliminarUnidad, ErrorUnidad } from '@/lib/unidades';
 import { validarUnidad } from '@/lib/validar-unidad';
 
@@ -13,7 +13,7 @@ async function ids(params: Params['params']) {
 }
 
 export async function PUT(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const { propiedadId, unidadId } = await ids(params);
@@ -44,7 +44,7 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const { propiedadId, unidadId } = await ids(params);

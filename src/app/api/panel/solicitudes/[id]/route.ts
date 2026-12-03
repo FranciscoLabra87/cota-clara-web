@@ -1,5 +1,5 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { enviarRespuesta } from '@/lib/respuesta-email';
 import { configuracionCorreo } from '@/lib/correo';
 import {
@@ -37,7 +37,7 @@ async function terminarEnvio(request: Request, solicitud: SolicitudParaEnvio, us
 }
 
 export async function POST(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
   const id = idDeRuta((await params).id);
   if (!id) return errorJson('Solicitud no válida', 400);
@@ -69,7 +69,7 @@ export async function POST(request: Request, { params }: Params) {
 }
 
 export async function PATCH(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
   const id = idDeRuta((await params).id);
   if (!id) return errorJson('Solicitud no válida', 400);
@@ -88,7 +88,7 @@ export async function PATCH(request: Request, { params }: Params) {
 // Borrar una solicitud es lo que cumple la promesa de privacidad del sitio:
 // quien escribió puede pedir que se eliminen sus datos.
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

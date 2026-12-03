@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { esAdmin, sesionActual, type Sesion } from './auth';
+import { esAdmin, esEquipo, sesionActual, type Sesion } from './auth';
 
 // Guardias para Server Components del panel. Van aparte de auth.ts porque
 // `redirect()` lanza una excepción de Next y no sirve dentro de un route
@@ -23,5 +23,14 @@ export async function exigirSesion(): Promise<Sesion> {
 export async function exigirAdmin(): Promise<Sesion> {
   const sesion = await exigirSesion();
   if (!esAdmin(sesion.rol)) redirect('/panel');
+  return sesion;
+}
+
+// Solo el equipo de Cota Clara. Un BROKER es externo: ve fichas, proyectos,
+// tareas y sus propias solicitudes, y nada más. Va página por página, igual
+// que exigirAdmin: la autorización no se delega en el layout.
+export async function exigirEquipo(): Promise<Sesion> {
+  const sesion = await exigirSesion();
+  if (!esEquipo(sesion.rol)) redirect('/panel');
   return sesion;
 }

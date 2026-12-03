@@ -1,4 +1,5 @@
 import { SolicitudesPanel, type SolicitudFila } from '@/components/SolicitudesPanel';
+import { esBroker } from '@/lib/auth';
 import { exigirSesion } from '@/lib/guardias';
 import { configuracionCorreo } from '@/lib/correo';
 import { solicitudesRecientes } from '@/lib/solicitudes';
@@ -13,14 +14,17 @@ const FORMATO = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago',
 const horaDeChile = (utc: string) => FORMATO.format(new Date(`${utc.replace(' ', 'T')}Z`));
 
 export default async function SolicitudesPage() {
-  await exigirSesion();
+  const sesion = await exigirSesion();
+  // El broker ve solo las que trajo su enlace, y no las responde ni las borra:
+  // el trato con el cliente lo lleva Cota Clara.
+  const broker = esBroker(sesion.rol);
 
-  const solicitudes: SolicitudFila[] = (await solicitudesRecientes()).map(({ creadaEn, respondidaEn, ...resto }) => ({
+  const solicitudes: SolicitudFila[] = (await solicitudesRecientes(200, broker ? sesion.usuario_id : undefined)).map(({ creadaEn, respondidaEn, ...resto }) => ({
     ...resto,
     respondidaEn,
     llego: horaDeChile(creadaEn),
     respondidaCuando: respondidaEn ? horaDeChile(respondidaEn) : null,
   }));
 
-  return <SolicitudesPanel solicitudes={solicitudes} correoListo={configuracionCorreo().lista} />;
+  return <SolicitudesPanel solicitudes={solicitudes} correoListo={configuracionCorreo().lista} soloLectura={broker} />;
 }

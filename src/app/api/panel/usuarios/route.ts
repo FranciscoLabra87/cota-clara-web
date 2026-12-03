@@ -12,10 +12,12 @@ import {
   sesionDeRequest,
   validarRut,
 } from '@/lib/auth';
+import { asegurarCodigoBroker } from '@/lib/brokers';
+import { esRol } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
-const ROLES = ['ADMIN', 'EDITOR'] as const;
+
 
 export async function POST(request: Request) {
   const sesion = await sesionDeRequest(request);
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   if (!validarRut(rut)) return errorJson('El RUT no es válido', 422);
   if (nombre.length < 2) return errorJson('Escribe el nombre', 422);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return errorJson('El correo no es válido', 422);
-  if (!ROLES.includes(rol as (typeof ROLES)[number])) return errorJson('El rol no es válido', 422);
+  if (!esRol(rol)) return errorJson('El rol no es válido', 422);
 
   const db = await obtenerDB();
   const existe = await db.prepare(`SELECT id FROM usuarios WHERE rut_norm = ?`).bind(rut).first();
@@ -56,11 +58,15 @@ export async function POST(request: Request) {
     .bind(rut, nombre, email || null, rol, hash, salt)
     .first<{ id: number }>();
 
+  // El broker necesita su código de difusión desde el minuto cero: es lo que
+  // ata al panel las solicitudes que trae su enlace.
+  const codigoBroker = rol === 'BROKER' && creado ? await asegurarCodigoBroker(creado.id).catch(() => null) : null;
+
   await registrar('USUARIO_CREADO', {
     usuarioId: sesion.usuario_id,
     detalle: { creado_id: creado?.id, rut: formatearRut(rut), rol },
     ip: ipDe(request),
   });
 
-  return json({ ok: true, id: creado?.id, rut: formatearRut(rut), clave_temporal: clave }, 201);
+  return json({ ok: true, id: creado?.id, rut: formatearRut(rut), clave_temporal: clave, codigo_broker: codigoBroker }, 201);
 }

@@ -1,6 +1,6 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { actualizarInteresado, borrarInteresado, ErrorCrm, esEtapa, moverEtapa, validarInteresado } from '@/lib/crm';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +9,7 @@ type Params = { params: Promise<{ id: string }> };
 // Con `etapa` mueve la tarjeta a otra columna; sin ella, corrige los datos de
 // contacto. Son dos cambios distintos y nunca vienen juntos desde el tablero.
 export async function PATCH(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);
@@ -41,7 +41,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
 // Borra al interesado y su historial: quien lo agregó o un administrador.
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const id = idDeRuta((await params).id);

@@ -4,7 +4,7 @@ import { PropiedadForm } from '@/components/PropiedadForm';
 import { nombreTipo } from '@/data/properties';
 import { comunas } from '@/data/site';
 import { horaDeChile } from '@/lib/fecha';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { fotosDePropiedad, propiedadPorId } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }> };
 
 export default async function EditarPropiedadPage({ params }: Params) {
-  await exigirSesion();
+  await exigirEquipo();
 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();

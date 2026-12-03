@@ -81,10 +81,15 @@ const esReunion = (lead: Lead) => lead.variante === 'visita' && lead.motivo === 
 const escapar = (valor: string) =>
   valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const llenos = (lead: Lead, ficha?: FichaLead | null) =>
-  ORDEN.map((clave) => [ETIQUETAS[clave], clave === 'propiedad' && ficha ? `${ficha.titulo} · ${ficha.precio}` : lead[clave]] as const).filter(
-    ([, valor]) => valor,
-  );
+// El broker que trajo la solicitud va como una fila más del aviso al equipo,
+// al final: es dato nuestro, no de la persona que escribió.
+const llenos = (lead: Lead, ficha?: FichaLead | null, broker?: string | null) =>
+  [
+    ...ORDEN.map(
+      (clave) => [ETIQUETAS[clave], clave === 'propiedad' && ficha ? `${ficha.titulo} · ${ficha.precio}` : lead[clave]] as const,
+    ),
+    ...(broker ? ([['Broker', broker]] as const) : []),
+  ].filter(([, valor]) => valor);
 
 export function asuntoLead(lead: Lead, ficha?: FichaLead | null) {
   const titulo = esReunion(lead) ? 'Solicitud de reunión' : (TITULOS[lead.variante] ?? 'Nuevo contacto');
@@ -92,14 +97,14 @@ export function asuntoLead(lead: Lead, ficha?: FichaLead | null) {
   return detalle ? `${titulo} · ${lead.nombre} · ${detalle}` : `${titulo} · ${lead.nombre}`;
 }
 
-export function textoLead(lead: Lead, ficha?: FichaLead | null) {
-  const filas = llenos(lead, ficha).map(([etiqueta, valor]) => `${etiqueta}: ${valor}`);
+export function textoLead(lead: Lead, ficha?: FichaLead | null, broker?: string | null) {
+  const filas = llenos(lead, ficha, broker).map(([etiqueta, valor]) => `${etiqueta}: ${valor}`);
   const enlaces = ficha ? ['', `Ver la propiedad: ${ficha.url}`, `Seguimiento en el panel: ${ficha.panel}`] : [];
   return [asuntoLead(lead, ficha), '', ...filas, ...enlaces, '', `Responde este correo para contestarle directo a ${lead.nombre}.`].join('\n');
 }
 
-export function htmlLead(lead: Lead, ficha?: FichaLead | null) {
-  const filas = llenos(lead, ficha)
+export function htmlLead(lead: Lead, ficha?: FichaLead | null, broker?: string | null) {
+  const filas = llenos(lead, ficha, broker)
     .map(
       ([etiqueta, valor]) => `<tr>
         <th align="left" style="padding:10px 16px 10px 0;border-bottom:1px solid ${GRIS};color:${AZUL};font-weight:600;vertical-align:top;white-space:nowrap">${escapar(etiqueta)}</th>
@@ -311,7 +316,7 @@ export async function enviarConfirmacion(lead: Lead, ficha?: FichaLead | null, s
   return envio;
 }
 
-export async function enviarLead(lead: Lead, ficha?: FichaLead | null): Promise<EnvioLead> {
+export async function enviarLead(lead: Lead, ficha?: FichaLead | null, broker?: string | null): Promise<EnvioLead> {
   // La solicitud se guarda en D1 antes de llegar acá. El correo es un aviso
   // al equipo (por Resend o el SMTP del hosting), nunca el registro principal.
   const esConsulta = lead.variante === 'contacto' || lead.variante === 'visita';
@@ -319,8 +324,8 @@ export async function enviarLead(lead: Lead, ficha?: FichaLead | null): Promise<
     to: esConsulta ? CORREO_INFORMACIONES : destinos(),
     replyTo: lead.email,
     subject: asuntoLead(lead, ficha),
-    text: textoLead(lead, ficha),
-    html: htmlLead(lead, ficha),
+    text: textoLead(lead, ficha, broker),
+    html: htmlLead(lead, ficha, broker),
   });
   if (envio.estado === 'incierto') return { estado: 'error', detalle: `Aviso sin confirmar: ${envio.detalle}` };
   return envio;

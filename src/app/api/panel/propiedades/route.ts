@@ -1,12 +1,12 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { exigirSesionApi } from '@/lib/panel-api';
+import { exigirEquipoApi } from '@/lib/panel-api';
 import { crearPropiedad, slugEnUso } from '@/lib/propiedades';
 import { validarPropiedad } from '@/lib/validar-propiedad';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   let body: Record<string, unknown>;

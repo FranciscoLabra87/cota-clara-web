@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FichaTecnicaEditor } from '@/components/FichaTecnicaEditor';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 import { propiedadPorId } from '@/lib/propiedades';
 import { fichaDe } from '@/lib/ficha-tecnica';
 import { idDeRuta } from '@/lib/panel-api';
@@ -10,7 +10,7 @@ import { tituloPropiedad } from '@/data/properties';
 export const dynamic = 'force-dynamic';
 
 export default async function FichaPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirSesion();
+  await exigirEquipo();
   const id = idDeRuta((await params).id);
   if (!id) notFound();
   const propiedad = await propiedadPorId(id);

@@ -46,7 +46,16 @@ async function errorDe(res: Response, fallback: string): Promise<string> {
   return typeof cuerpo?.error === 'string' ? cuerpo.error : fallback;
 }
 
-export function SolicitudesPanel({ solicitudes, correoListo }: { solicitudes: SolicitudFila[]; correoListo: boolean }) {
+export function SolicitudesPanel({
+  solicitudes,
+  correoListo,
+  soloLectura = false,
+}: {
+  solicitudes: SolicitudFila[];
+  correoListo: boolean;
+  /** El broker externo mira las suyas: no responde, no reintenta y no borra. */
+  soloLectura?: boolean;
+}) {
   const router = useRouter();
   const [trabajando, setTrabajando] = useState<number | null>(null);
   const [alerta, setAlerta] = useState<string | null>(null);
@@ -146,19 +155,28 @@ export function SolicitudesPanel({ solicitudes, correoListo }: { solicitudes: So
     <>
       <h1 className="panel__title">Solicitudes</h1>
       <p className="panel__intro">
-        Responde las consultas desde aquí y deja una nota interna para el equipo. Cada respuesta queda asociada a su solicitud.
+        {soloLectura
+          ? 'Las consultas que llegaron por tu enlace de difusión. Las responde el equipo de Cota Clara; acá las ves para saber qué pasó con cada una.'
+          : 'Responde las consultas desde aquí y deja una nota interna para el equipo. Cada respuesta queda asociada a su solicitud.'}
       </p>
       <p className="solicitudes__resumen">
-        <strong>{porResponder}</strong> {porResponder === 1 ? 'solicitud por resolver' : 'solicitudes por resolver'}
+        <strong>{porResponder}</strong>{' '}
+        {soloLectura
+          ? porResponder === 1
+            ? 'solicitud todavía sin responder'
+            : 'solicitudes todavía sin responder'
+          : porResponder === 1
+            ? 'solicitud por resolver'
+            : 'solicitudes por resolver'}
       </p>
 
-      {!correoListo ? (
+      {!correoListo && !soloLectura ? (
         <p className="panel__aviso" role="status">
           Las respuestas por correo aún no están habilitadas. Las solicitudes siguen guardadas; pide a un administrador activar el correo antes de responder.
         </p>
       ) : null}
 
-      {sinAviso ? (
+      {sinAviso && !soloLectura ? (
         <p className="panel__aviso" role="status">
           {sinAviso === 1 ? 'Hay 1 aviso al equipo que no salió' : 'Hay ' + sinAviso + ' avisos al equipo que no salieron'} por correo.{' '}
           {sinAviso === 1 ? 'La solicitud está guardada' : 'Las solicitudes están guardadas'} en esta lista.
@@ -213,6 +231,9 @@ export function SolicitudesPanel({ solicitudes, correoListo }: { solicitudes: So
                         {errorActual && !detalleAbierto ? <span className="solicitudes__error" role="alert">{errorActual}</span> : null}
                       </td>
                       <td>
+                        {soloLectura ? (
+                          <span className="solicitudes__meta">La responde el equipo</span>
+                        ) : (
                         <div className="solicitudes__acciones">
                           {confirmando === s.id ? (
                             <>
@@ -251,6 +272,7 @@ export function SolicitudesPanel({ solicitudes, correoListo }: { solicitudes: So
                             </>
                           )}
                         </div>
+                        )}
                       </td>
                     </tr>
                     {detalleAbierto ? (

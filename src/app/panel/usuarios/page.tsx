@@ -12,7 +12,7 @@ export default async function UsuariosPage() {
 
   const { results } = await db
     .prepare(
-      `SELECT id, rut_norm, nombre, email, rol, activo, password_temporal, ultimo_login
+      `SELECT id, rut_norm, nombre, email, rol, codigo_broker, activo, password_temporal, ultimo_login
        FROM usuarios ORDER BY activo DESC, nombre`,
     )
     .all<FilaCruda>();

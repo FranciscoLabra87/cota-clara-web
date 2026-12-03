@@ -148,3 +148,13 @@ export async function registrar(
 export function esAdmin(rol: string) {
   return rol === 'ADMIN';
 }
+
+/** Corredor externo: no es del equipo y ve una parte chica del panel. */
+export function esBroker(rol: string) {
+  return rol === 'BROKER';
+}
+
+/** Del equipo de Cota Clara: todo el panel menos lo de administrador. */
+export function esEquipo(rol: string) {
+  return rol === 'ADMIN' || rol === 'EDITOR';
+}

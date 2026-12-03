@@ -1,7 +1,7 @@
 import { site } from '@/data/site';
 import { errorJson, esAdmin, ipDe, json, registrar } from '@/lib/auth';
 import { configuracionMeta } from '@/lib/meta';
-import { exigirSesionApi } from '@/lib/panel-api';
+import { exigirEquipoApi } from '@/lib/panel-api';
 import { propiedadPorId } from '@/lib/propiedades';
 import { publicarPropiedad } from '@/lib/redes';
 import { captionPropiedad, fotosParaRed, redes, tonos, type Red, type Tono } from '@/lib/redes-caption';
@@ -20,7 +20,7 @@ const esTono = (v: unknown): v is Tono => typeof v === 'string' && tonos.some((t
  * lo que se vio es lo que sale, pero el navegador no puede dictar el contenido.
  */
 export async function POST(request: Request) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
   if (!esAdmin(acceso.sesion.rol)) return errorJson('Solo un administrador puede publicar en redes', 403);
 

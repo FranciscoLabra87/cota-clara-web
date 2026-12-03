@@ -2,7 +2,7 @@ import { errorJson } from '@/lib/auth';
 import { fichaDe } from '@/lib/ficha-tecnica';
 import { generarFichaPdf } from '@/lib/ficha-pdf';
 import { cargarFotosPdf, ErrorRecursosPdf, seleccionarFotosPdf } from '@/lib/ficha-pdf-recursos';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { propiedadPorId } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
   const id = idDeRuta((await params).id);
   if (!id) return errorJson('Propiedad no válida', 400);

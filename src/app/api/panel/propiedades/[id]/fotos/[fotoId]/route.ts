@@ -1,13 +1,13 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerDB, obtenerFotos } from '@/lib/db';
-import { exigirSesionApi, idDeRuta } from '@/lib/panel-api';
+import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string; fotoId: string }> };
 
 export async function DELETE(request: Request, { params }: Params) {
-  const acceso = await exigirSesionApi(request);
+  const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
 
   const { id: idTexto, fotoId: fotoTexto } = await params;

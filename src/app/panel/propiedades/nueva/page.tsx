@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { PropiedadForm } from '@/components/PropiedadForm';
 import { comunas } from '@/data/site';
-import { exigirSesion } from '@/lib/guardias';
+import { exigirEquipo } from '@/lib/guardias';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NuevaPropiedadPage() {
-  await exigirSesion();
+  await exigirEquipo();
 
   return (
     <>

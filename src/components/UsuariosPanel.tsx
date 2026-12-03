@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
+import { descripcionRol, nombreRol, ROLES } from '@/lib/roles';
 
 export type UsuarioFila = {
   id: number;
@@ -9,6 +10,7 @@ export type UsuarioFila = {
   nombre: string;
   email: string | null;
   rol: string;
+  codigo_broker: string | null;
   activo: number;
   password_temporal: number;
   ultimo_login: string | null;
@@ -73,7 +75,8 @@ export function UsuariosPanel({ usuarios, yoId }: { usuarios: UsuarioFila[]; yoI
       <h1 className="panel__title">Usuarios</h1>
       <p className="panel__intro">
         Cada cuenta nueva parte con una contraseña temporal que se muestra una sola vez. Pásasela por un medio seguro: la
-        persona la cambia al entrar. Puedes cambiar el rol y desactivar cualquier cuenta menos la tuya.
+        persona la cambia al entrar. Puedes cambiar el rol y desactivar cualquier cuenta menos la tuya. El broker externo
+        entra solo a fichas, proyectos, tareas y a las solicitudes que trajo su propio enlace.
       </p>
 
       {clave ? (
@@ -117,7 +120,14 @@ export function UsuariosPanel({ usuarios, yoId }: { usuarios: UsuarioFila[]; yoI
                   {u.id === yoId ? <span className="panel__etiqueta">tú</span> : null}
                 </td>
                 <td>{u.rut}</td>
-                <td>{u.rol === 'ADMIN' ? 'Administrador' : 'Editor'}</td>
+                <td>
+                  {nombreRol(u.rol)}
+                  {u.rol === 'BROKER' && u.codigo_broker ? (
+                    <span className="panel__etiqueta" title="Código de su enlace de difusión">
+                      {u.codigo_broker}
+                    </span>
+                  ) : null}
+                </td>
                 <td>
                   {u.activo ? (u.password_temporal ? 'Clave temporal pendiente' : 'Activo') : 'Desactivado'}
                 </td>
@@ -128,14 +138,21 @@ export function UsuariosPanel({ usuarios, yoId }: { usuarios: UsuarioFila[]; yoI
                   </button>
                   {u.id === yoId ? null : (
                     <>
-                      <button
-                        type="button"
-                        className="panel__accion"
-                        onClick={() => pedir(`/api/panel/usuarios/${u.id}/rol`, { rol: u.rol === 'ADMIN' ? 'EDITOR' : 'ADMIN' })}
-                        disabled={trabajando}
-                      >
-                        {u.rol === 'ADMIN' ? 'Hacer editor' : 'Hacer administrador'}
-                      </button>
+                      <label className="panel__accion-rol">
+                        <span className="visually-hidden">Rol de {u.nombre}</span>
+                        <select
+                          className="field__control field__control--select field__control--sm"
+                          value={u.rol}
+                          onChange={(e) => pedir(`/api/panel/usuarios/${u.id}/rol`, { rol: e.target.value })}
+                          disabled={trabajando}
+                        >
+                          {ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {nombreRol(r)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <button
                         type="button"
                         className="panel__accion"
@@ -178,8 +195,11 @@ export function UsuariosPanel({ usuarios, yoId }: { usuarios: UsuarioFila[]; yoI
             Rol
           </label>
           <select className="field__control field__control--select" id={`${id}-rol`} name="rol" defaultValue="EDITOR">
-            <option value="EDITOR">Editor · carga y edita propiedades</option>
-            <option value="ADMIN">Administrador · además gestiona usuarios</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {descripcionRol(r)}
+              </option>
+            ))}
           </select>
         </div>
         <button type="submit" className="button button--primary" disabled={trabajando}>
