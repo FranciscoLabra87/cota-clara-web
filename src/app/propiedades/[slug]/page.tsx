@@ -12,9 +12,9 @@ import { PageHero } from '@/components/PageHero';
 import { PropertyCard } from '@/components/PropertyCard';
 import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
-import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties';
+import { motivosFicha, tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
-import { formatMetros, formatNumero, formatPrecio, periodoPrecio } from '@/lib/format';
+import { formatMetros, formatNumero, formatPrecio, periodoPrecio, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
 import { stockPublicoPorSlug } from '@/lib/unidades';
 
@@ -29,7 +29,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await propiedadPorSlug(slug);
   if (!p) return { title: 'Propiedad no encontrada' };
 
-  const titulo = `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}`;
+  // Sin monto el título queda en el nombre de la propiedad: «… · Consultar»
+  // no le dice nada a quien ve el resultado en el buscador.
+  const titulo = sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}`;
 
   // La portada es la vista previa al compartir la ficha por WhatsApp o redes.
   // Su URL se arma con el host que recibió la visita y no con site.url: hasta
@@ -67,14 +69,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 function galeria(p: Propiedad): GalleryItem[] {
-  const imagenes = p.tipo === 'oficina' ? p.imagenes?.slice(0, 4) : p.imagenes;
+  const tope = p.tipo === 'oficina' ? 4 : undefined;
+  const imagenes = tope ? p.imagenes?.slice(0, tope) : p.imagenes;
+  const alts = tope ? p.altImagenes?.slice(0, tope) : p.altImagenes;
   if (imagenes?.length) {
-    return imagenes.map((src, i) => ({
-      kind: 'foto' as const,
-      src,
-      label: `Foto ${i + 1}`,
-      alt: `${tituloPropiedad(p)}, foto ${i + 1} de ${imagenes.length}`,
-    }));
+    return imagenes.map((src, i) => {
+      // El alt que se escribió al cargar la foto describe lo que se ve; el
+      // genérico solo sirve cuando no hay ninguno.
+      const propio = alts?.[i]?.trim();
+      return {
+        kind: 'foto' as const,
+        src,
+        label: propio || `Foto ${i + 1}`,
+        alt: propio ? `${propio} · ${tituloPropiedad(p)}` : `${tituloPropiedad(p)}, foto ${i + 1} de ${imagenes.length}`,
+      };
+    });
   }
   const fotos: GalleryItem[] = [
     { kind: 'ilustracion', label: 'Fachada', variant: varianteTipo(p.tipo), seed: p.ilustracion.seed, tono: p.ilustracion.tono },
@@ -107,7 +116,7 @@ export default async function PropiedadPage({ params }: Params) {
   if (!p) notFound();
 
   const periodo = periodoPrecio(p.precio);
-  const ubicacion = [p.sector, p.comuna].filter(Boolean).join(', ');
+  const ubicacion = ubicacionTexto(p);
   const catalogo = p.tipo === 'oficina'
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
@@ -284,7 +293,7 @@ export default async function PropiedadPage({ params }: Params) {
               ) : null}
             </div>
 
-            {p.operacion === 'venta' && p.precio.moneda === 'UF' ? (
+            {p.operacion === 'venta' && p.precio.moneda === 'UF' && !sinPrecio(p.precio) ? (
               <div className="property__block">
                 <h2 className="property__title">Calcula tu dividendo</h2>
                 <p className="property__text">Ajusta el pie, el plazo y la tasa para estimar el dividendo mensual de un crédito hipotecario.</p>
@@ -297,7 +306,7 @@ export default async function PropiedadPage({ params }: Params) {
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
-              bajada={`${tituloPropiedad(p)} · ${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''}`}
+              bajada={sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''}`}
               propiedad={p.slug}
               boton="Enviar solicitud"
               motivos={motivosFicha}

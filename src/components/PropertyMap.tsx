@@ -2,11 +2,17 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LayerGroup, Map as LeafletMap, Marker } from 'leaflet';
+import type { Circle, LayerGroup, Map as LeafletMap } from 'leaflet';
+import { RADIO_APROXIMADO_M } from '@/lib/ubicacion-aproximada';
 // Acá y no en el layout: el mapa vive solo en la portada, y desde el layout
 // estos estilos se bajaban en todas las páginas del sitio.
 import 'leaflet/dist/leaflet.css';
 
+/**
+ * Lo que el mapa recibe por propiedad. `latitud` y `longitud` vienen ya
+ * redondeadas por el servidor (ver src/lib/ubicacion-aproximada.ts): son el
+ * centro de un área de ~1 km, no la dirección.
+ */
 export type MapProperty = {
   slug: string;
   titulo: string;
@@ -53,7 +59,7 @@ export function PropertyMap({ propiedades }: { propiedades: MapProperty[] }) {
   const visorElemento = useRef<HTMLDivElement>(null);
   const mapa = useRef<LeafletMap | null>(null);
   const capaMarcadores = useRef<LayerGroup | null>(null);
-  const marcadores = useRef<Map<string, Marker>>(new Map());
+  const marcadores = useRef<Map<string, Circle>>(new Map());
   const [visible, setVisible] = useState(false);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState(false);
@@ -100,33 +106,30 @@ export function PropertyMap({ propiedades }: { propiedades: MapProperty[] }) {
         instancia = L.map(mapaElemento.current, {
           zoomControl: false,
           scrollWheelZoom: false,
+          // El tope de acercamiento acompaña al área: a zoom 18 se leerían los
+          // números de la calle debajo del círculo y el área dejaría de serlo.
+          maxZoom: 15,
         });
         mapa.current = instancia;
         L.tileLayer(TILE_URL, {
-          maxZoom: 18,
+          maxZoom: 15,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(instancia);
         L.control.zoom({ position: 'bottomright' }).addTo(instancia);
         capaMarcadores.current = L.layerGroup().addTo(instancia);
 
-        const icono = L.divIcon({
-          className: 'property-map__pin',
-          html: '<span aria-hidden="true"></span>',
-          iconSize: [24, 30],
-          iconAnchor: [12, 28],
-          popupAnchor: [0, -25],
-        });
-
+        // Un área y no un pin: el pin sobre el callejero de OpenStreetMap
+        // equivale a publicar la dirección, y las fichas no la publican.
         for (const propiedad of propiedades) {
-          const marcador = L.marker([propiedad.latitud, propiedad.longitud], {
-            icon: icono,
-            title: propiedad.titulo,
-            keyboard: true,
-            alt: `Ver ${propiedad.titulo}`,
+          const area = L.circle([propiedad.latitud, propiedad.longitud], {
+            radius: RADIO_APROXIMADO_M,
+            className: 'property-map__area',
+            interactive: true,
+            bubblingMouseEvents: false,
           });
-          marcador.bindPopup(popupDe(propiedad), { maxWidth: 260, minWidth: 210 });
-          marcador.on('click', () => setSeleccionada(propiedad.slug));
-          marcadores.current.set(propiedad.slug, marcador);
+          area.bindPopup(popupDe(propiedad), { maxWidth: 260, minWidth: 210 });
+          area.on('click', () => setSeleccionada(propiedad.slug));
+          marcadores.current.set(propiedad.slug, area);
         }
         setListo(true);
       })
@@ -232,7 +235,10 @@ export function PropertyMap({ propiedades }: { propiedades: MapProperty[] }) {
           </ul>
         </div>
       </div>
-      <p className="property-map__credit">Mapa: © OpenStreetMap contributors. Desplázate por el mapa con los controles o selecciona una propiedad de la lista.</p>
+      <p className="property-map__credit">
+        Cada círculo marca un área referencial de alrededor de un kilómetro, no la dirección de la propiedad. Mapa: © OpenStreetMap
+        contributors. Desplázate por el mapa con los controles o selecciona una propiedad de la lista.
+      </p>
     </div>
   );
 }

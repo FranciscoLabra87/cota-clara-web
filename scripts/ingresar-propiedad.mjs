@@ -19,8 +19,7 @@
 //     "operacion": "venta",
 //     "tipo": "departamento",
 //     "comuna": "Santiago",
-//     "sector": "Carmen / Santa Isabel",
-//     "direccion": "Carmen 390, Santiago, Chile",
+//     "sector": "Santiago Centro",
 //     "titulo": "Departamento en Santiago Centro · 2 dormitorios",
 //     "resumen": "...",
 //     "precio": { "valor": 3100, "moneda": "UF" },
@@ -28,15 +27,22 @@
 //     "superficieUtil": 56,
 //     "descripcion": ["párrafo", "párrafo"],
 //     "caracteristicas": ["Bodega", "Piscina techada"],
-//     "carpeta": "C:/Users/.../CARMEN 390",
-//     "fotos": ["38945a.jpg", "38945b.jpg"],
+//     "carpeta": "C:/Users/.../depto-santiago-centro",
+//     "fotos": [{ "archivo": "01-living.jpg", "alt": "Living-comedor con salida a la terraza" }],
 //     "video": "Depto Santiago Centro 2D.mp4",
+//     "mapa": false,
 //     "estado": "PUBLICADA"
 //   }
 //
 // Sin "fotos" toma todas las imágenes de la carpeta ordenadas por nombre; la
-// primera es la portada. Sin "latitud"/"longitud" geocodifica "direccion" en
-// Nominatim (OpenStreetMap), que es de donde salen las teselas del mapa.
+// primera es la portada y ninguna lleva alt. Una foto puede ser el nombre
+// suelto o { "archivo", "alt" }.
+//
+// Nada de lo que se guarda publica la dirección: ni el "sector", ni el
+// "titulo", ni el slug, ni los alt. Con "direccion" se geocodifica en
+// Nominatim para ubicar el área del mapa, que el sitio redondea a ~1 km; si
+// el aviso no trae dirección va "mapa": false y la ficha sale sin área, en
+// vez de inventarle una. "precio.valor": 0 es «a consultar».
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -149,7 +155,10 @@ if (!CONDICIONES.includes(condicion)) salir(`"condicion" tiene que ser ${CONDICI
 if (!MONEDAS.includes(moneda)) salir('"precio.moneda" tiene que ser UF o CLP.');
 if (!ESTADOS.includes(estado)) salir('"estado" tiene que ser BORRADOR o PUBLICADA.');
 if (!comuna) salir('Falta "comuna".');
-if (!(numero(f.precio?.valor) >= 1)) salir('Falta "precio.valor".');
+// Un 0 es «a consultar»: la columna es NOT NULL y 0 no es un monto posible,
+// así que sirve de «todavía no hay valor». El sitio lo muestra como
+// «Consultar» y lo deja fuera del filtro y del orden por precio.
+if (!(numero(f.precio?.valor, -1) >= 0)) salir('Falta "precio.valor" (0 = a consultar).');
 
 const descripcion = lista(f.descripcion);
 const resumen = texto(f.resumen);
@@ -177,14 +186,20 @@ if (carpeta && !existsSync(carpeta)) salir(`No encuentro la carpeta ${carpeta}.`
 const rutaDe = (nombre) => (isAbsolute(nombre) ? nombre : join(carpeta, nombre));
 const esImagen = (nombre) => /\.(jpe?g|png|webp)$/i.test(nombre);
 
-const nombresFotos = lista(f.fotos).length
-  ? lista(f.fotos)
+// Cada foto es un nombre suelto o un objeto { archivo, alt }: el alt describe
+// lo que se ve y es lo que lee quien usa lector de pantalla o se queda sin
+// imágenes. Sin él la galería arma uno genérico.
+const entradasFotos = Array.isArray(f.fotos) && f.fotos.length
+  ? f.fotos.map((x) => (typeof x === 'string' ? { archivo: x, alt: '' } : { archivo: texto(x?.archivo), alt: texto(x?.alt) }))
   : carpeta
-    ? readdirSync(carpeta).filter(esImagen).sort()
+    ? readdirSync(carpeta).filter(esImagen).sort().map((archivo) => ({ archivo, alt: '' }))
     : [];
 
-for (const nombre of nombresFotos) if (!existsSync(rutaDe(nombre))) salir(`No encuentro la foto ${rutaDe(nombre)}.`);
-if (nombresFotos.length > MAX_FOTOS) salir(`Son ${nombresFotos.length} fotos y el máximo es ${MAX_FOTOS}.`);
+for (const foto of entradasFotos) {
+  if (!foto.archivo) salir('Una de las fotos no tiene "archivo".');
+  if (!existsSync(rutaDe(foto.archivo))) salir(`No encuentro la foto ${rutaDe(foto.archivo)}.`);
+}
+if (entradasFotos.length > MAX_FOTOS) salir(`Son ${entradasFotos.length} fotos y el máximo es ${MAX_FOTOS}.`);
 
 const nombreVideo = texto(f.video);
 if (nombreVideo && !existsSync(rutaDe(nombreVideo))) salir(`No encuentro el video ${rutaDe(nombreVideo)}.`);
@@ -214,7 +229,13 @@ if (latitud === null && texto(f.direccion)) {
 }
 
 if (estado === 'PUBLICADA' && (latitud === null || longitud === null)) {
-  salir('Una propiedad publicada necesita latitud y longitud, o no tendrá pin en el mapa. Ponlas en la ficha o usa "estado": "BORRADOR".');
+  // Con "mapa": false se publica a propósito sin coordenadas: es lo que
+  // corresponde cuando el aviso no trae dirección y la regla del dueño
+  // prohíbe inventar uno. La ficha sale igual, solo que sin área en el mapa.
+  if (f.mapa !== false) {
+    salir('Una propiedad publicada necesita latitud y longitud, o no saldrá en el mapa. Ponlas en la ficha, o agrega "mapa": false si va sin ubicación, o usa "estado": "BORRADOR".');
+  }
+  paso('Sin coordenadas y con "mapa": false: la ficha se publica sin área en el mapa de la portada.');
 }
 
 // ------------------------------------------------------------------ insert
@@ -223,7 +244,10 @@ if (consultar(`SELECT id FROM propiedades WHERE slug = '${slug.replace(/'/g, "''
   salir(`Ya hay una propiedad con el slug ${slug}. Cámbialo en la ficha o edita la que existe desde el panel.`);
 }
 
-const sql = (v) => (v === null || v === undefined || v === '' ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
+// Un texto vacío es '' y no NULL: sector, orientación y casi todas las
+// columnas de texto son NOT NULL con DEFAULT ''. Las que sí aceptan NULL
+// (precio_periodo) lo escriben a mano donde se arma la columna.
+const sql = (v) => (v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
 const num = (v) => (v === null || v === undefined ? 'NULL' : String(Number(v)));
 const hoy = new Date().toISOString().slice(0, 10);
 
@@ -277,12 +301,12 @@ paso(`Propiedad ${id} creada (${estado}).`);
 // ------------------------------------------------------- fotos y video a R2
 
 const filasFotos = [];
-nombresFotos.forEach((nombre, i) => {
-  const ext = nombre.split('.').pop().toLowerCase();
+entradasFotos.forEach((foto, i) => {
+  const ext = foto.archivo.split('.').pop().toLowerCase();
   const clave = `propiedades/${id}/${i + 1}-${randomUUID()}.${ext === 'jpeg' ? 'jpg' : ext}`;
-  subirAR2(clave, rutaDe(nombre), MIMES[ext]);
-  filasFotos.push(`(${num(id)}, ${sql(clave)}, '', ${i})`);
-  paso(`Foto ${i + 1}/${nombresFotos.length} subida.`);
+  subirAR2(clave, rutaDe(foto.archivo), MIMES[ext]);
+  filasFotos.push(`(${num(id)}, ${sql(clave)}, ${sql(foto.alt)}, ${i})`);
+  paso(`Foto ${i + 1}/${entradasFotos.length} subida.`);
 });
 
 let claveVideo = null;
@@ -317,7 +341,7 @@ if (values.remote && !values.seco && estado === 'PUBLICADA') {
 }
 
 console.log(`
-  Listo. Propiedad ${id} · ${nombresFotos.length} fotos${claveVideo ? ' · con video' : ''} · ${estado}
+  Listo. Propiedad ${id} · ${entradasFotos.length} fotos${claveVideo ? ' · con video' : ''} · ${estado}
 
     Ficha    ${SITIO}/propiedades/${slug}
     Panel    ${SITIO}/panel/propiedades/${id}

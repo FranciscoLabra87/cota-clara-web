@@ -1,6 +1,6 @@
 import { nombreTipo, tituloPropiedad, type Propiedad } from '@/data/properties';
 import { site } from '@/data/site';
-import { formatNumero, formatPrecio } from './format';
+import { formatMonto, formatNumero, formatPrecio } from './format';
 import type { FichaTecnica } from './ficha-tecnica';
 
 export type FilaFicha = { etiqueta: string; valor: string };
@@ -8,7 +8,7 @@ export type SeccionFicha = { titulo: string; filas: FilaFicha[] };
 const sinDato = 'No informado';
 const texto = (v: string | undefined) => v?.trim() || sinDato;
 const medida = (v: number | undefined, unidad: string) => v && v > 0 ? `${formatNumero(v, Number.isInteger(v) ? 0 : 2)} ${unidad}` : sinDato;
-const monto = (v: number | undefined) => v == null ? sinDato : formatPrecio({ valor: v, moneda: 'CLP' });
+const monto = (v: number | undefined) => v == null ? sinDato : formatMonto(v);
 
 /** Selección explícita de campos exportables: las notas nunca pasan a la versión cliente. */
 export function presentarFicha(p: Propiedad & { id: number; estado: string }, f: FichaTecnica, interna: boolean) {

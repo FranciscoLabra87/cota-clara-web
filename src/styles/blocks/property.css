@@ -158,7 +158,13 @@
   position: absolute;
   bottom: var(--space-4);
   left: var(--space-4);
+  /* El pie lleva el texto alternativo de la foto, que puede ser largo: se
+     frena antes del boton de pantalla completa (40 px mas su margen) en vez
+     de pasarle por debajo. */
+  right: calc(var(--space-4) * 2 + 40px);
   z-index: 2;
+  width: fit-content;
+  max-width: 100%;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   background: rgb(7 31 49 / 0.82);

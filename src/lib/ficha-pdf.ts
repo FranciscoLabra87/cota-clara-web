@@ -2,7 +2,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf
 import fontkit from '@pdf-lib/fontkit';
 import { fuentesPdf } from './ficha-pdf-fuentes';
 import { presentarFicha } from './ficha-presentacion';
-import { formatNumero, formatPrecio } from './format';
+import { formatMonto, formatNumero, formatPrecio } from './format';
 import { site } from '@/data/site';
 import type { PropiedadAdmin } from './propiedades';
 import type { FichaTecnica } from './ficha-tecnica';
@@ -136,8 +136,8 @@ export async function generarFichaPdf(p: PropiedadAdmin, antecedentes: FichaTecn
   top += Math.ceil(destacados.length / 2) * 21 + 19;
 
   const columnas: [string, string][] = [[p.operacion === 'arriendo' ? 'ARRIENDO' : 'VENTA', `${formatPrecio(p.precio)}${p.precio.periodo === 'mes' ? ' / mes' : ''}`]];
-  if (p.gastosComunes != null) columnas.push(['GASTOS COMUNES / MES', formatPrecio({ valor: p.gastosComunes, moneda: 'CLP' })]);
-  if (p.operacion === 'arriendo' && p.precio.moneda === 'CLP' && p.gastosComunes != null) columnas.push(['TOTAL MENSUAL DE REFERENCIA', formatPrecio({ valor: p.precio.valor + p.gastosComunes, moneda: 'CLP' })]);
+  if (p.gastosComunes != null) columnas.push(['GASTOS COMUNES / MES', formatMonto(p.gastosComunes)]);
+  if (p.operacion === 'arriendo' && p.precio.moneda === 'CLP' && p.gastosComunes != null) columnas.push(['TOTAL MENSUAL DE REFERENCIA', formatMonto(p.precio.valor + p.gastosComunes)]);
   portada.drawRectangle({ x: M, y: H - top - 82, width: ANCHO, height: 82, color: azul });
   columnas.forEach(([label, dato], i) => {
     const x = M + 16 + i * ANCHO / columnas.length;

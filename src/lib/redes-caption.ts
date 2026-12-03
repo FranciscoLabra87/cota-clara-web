@@ -1,6 +1,6 @@
 import { nombreTipo, tituloPropiedad, ubicacionPublicaSoloComuna, type Propiedad } from '@/data/properties';
 import { site } from '@/data/site';
-import { formatNumero, formatPrecio } from './format';
+import { formatMonto, formatNumero, formatPrecio } from './format';
 
 /**
  * Qué texto lleva una propiedad cuando se publica en redes. Vive aparte del
@@ -117,7 +117,7 @@ function lineaPrecio(p: Propiedad): string {
   if (p.operacion === 'arriendo') {
     const mes = p.precio.periodo === 'mes' ? ' / mes' : '';
     const gastos = p.gastosComunes != null && p.gastosComunes > 0
-      ? ` + ${formatPrecio({ valor: p.gastosComunes, moneda: 'CLP' })} de gastos comunes`
+      ? ` + ${formatMonto(p.gastosComunes)} de gastos comunes`
       : '';
     return `Arriendo ${valor}${mes}${gastos}.`;
   }

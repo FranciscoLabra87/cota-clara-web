@@ -46,8 +46,33 @@ const slugs = (f: Partial<typeof filtrosVacios>) =>
   filtrarPropiedades(inventario, { ...filtrosVacios, ...f }).map((p) => p.slug);
 
 describe('filtros', () => {
-  it('sin filtros devuelve todo, de lo más nuevo a lo más viejo', () => {
-    expect(slugs({})).toEqual(['arriendo-oficina', 'depto-barato', 'casa-nunoa', 'depto-caro']);
+  it('sin filtros devuelve todo: vivienda primero y por fecha, con lo comercial detrás', () => {
+    expect(slugs({})).toEqual(['depto-barato', 'casa-nunoa', 'depto-caro', 'arriendo-oficina']);
+  });
+
+  it('el orden sugerido releva oficinas, locales y kioscos detrás de la vivienda', () => {
+    const comerciales: Propiedad[] = [
+      propiedad({ slug: 'kiosko', tipo: 'kiosko', publicada: '2026-05-01' }),
+      propiedad({ slug: 'local', tipo: 'local', publicada: '2026-05-01' }),
+      propiedad({ slug: 'oficina', tipo: 'oficina', publicada: '2026-05-01' }),
+      propiedad({ slug: 'casa', tipo: 'casa', publicada: '2026-01-01' }),
+    ];
+    expect(filtrarPropiedades(comerciales, filtrosVacios).map((p) => p.slug)).toEqual(['casa', 'local', 'oficina', 'kiosko']);
+  });
+
+  it('una propiedad sin precio no se cuela en un tope ni abre el orden por precio', () => {
+    const conConsultar: Propiedad[] = [
+      ...inventario,
+      propiedad({ slug: 'sin-precio', precio: { valor: 0, moneda: 'UF' }, publicada: '2026-06-01' }),
+    ];
+    const orden = (f: Partial<typeof filtrosVacios>) =>
+      filtrarPropiedades(conConsultar, { ...filtrosVacios, ...f }).map((p) => p.slug);
+    expect(orden({ operacion: 'venta', precio: '8000' })).not.toContain('sin-precio');
+    expect(orden({ orden: 'precio-asc' })[0]).toBe('depto-barato');
+    expect(orden({ orden: 'precio-asc' }).at(-1)).toBe('sin-precio');
+    expect(orden({ orden: 'precio-desc' }).at(-1)).toBe('sin-precio');
+    // Y no aporta un «Hasta UF 0» a la lista de topes.
+    expect(opcionesPrecioDisponibles(conConsultar, 'venta').some((o) => o.label.includes('UF 0'))).toBe(false);
   });
 
   it('filtra por operación, tipo y comuna', () => {

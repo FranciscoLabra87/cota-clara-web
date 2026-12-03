@@ -17,10 +17,11 @@ export function PropertyMedia({ propiedad, className, sizes = '(max-width: 700px
   const foto = propiedad.imagenes?.[0];
   if (foto) {
     // El alt describe la propiedad y no va vacío: es lo que se lee si la foto
-    // no carga y lo que indexa la búsqueda de imágenes.
-    return (
-      <Image src={foto} alt={tituloPropiedad(propiedad)} fill sizes={sizes} className={className} priority={priority} />
-    );
+    // no carga y lo que indexa la búsqueda de imágenes. Si la portada trae su
+    // propio texto, ese describe mejor lo que se ve.
+    const propio = propiedad.altImagenes?.[0]?.trim();
+    const alt = propio ? `${propio} · ${tituloPropiedad(propiedad)}` : tituloPropiedad(propiedad);
+    return <Image src={foto} alt={alt} fill sizes={sizes} className={className} priority={priority} />;
   }
   return (
     <Illustration

@@ -1,4 +1,5 @@
-import { tipoRelegado, type Operacion, type Precio, type Propiedad } from '@/data/properties';
+import { rangoTipo, type Operacion, type Precio, type Propiedad } from '@/data/properties';
+import { sinPrecio } from '@/lib/format';
 
 export type OpcionPrecio = { value: string; label: string };
 
@@ -30,9 +31,10 @@ const textoPrecio = (moneda: Precio['moneda'], valor: number) =>
 function opcionesDeTodo(propiedades: Propiedad[]): OpcionPrecio[] {
   const opciones: OpcionPrecio[] = [];
   for (const moneda of ['UF', 'CLP'] as const) {
-    const valores = [...new Set(propiedades.filter((p) => p.precio.moneda === moneda).map((p) => p.precio.valor))].sort(
-      (a, b) => a - b,
-    );
+    // Las que están «a consultar» no aportan topes: darían un «Hasta UF 0».
+    const valores = [
+      ...new Set(propiedades.filter((p) => p.precio.moneda === moneda && !sinPrecio(p.precio)).map((p) => p.precio.valor)),
+    ].sort((a, b) => a - b);
     if (!valores.length) continue;
     opciones.push({ value: moneda, label: `Solo ${moneda === 'UF' ? 'UF' : 'pesos'} (sin límite)` });
     const ultimo = valores.length - 1;
@@ -47,7 +49,7 @@ function opcionesDeTodo(propiedades: Propiedad[]): OpcionPrecio[] {
 /** Los topes de la segunda moneda salen de los precios publicados. */
 export function opcionesPrecioDisponibles(propiedades: Propiedad[], operacion: Operacion | null): OpcionPrecio[] {
   if (!operacion) return opcionesDeTodo(propiedades);
-  const precios = propiedades.filter((p) => p.operacion === operacion).map((p) => p.precio);
+  const precios = propiedades.filter((p) => p.operacion === operacion && !sinPrecio(p.precio)).map((p) => p.precio);
   if (!precios.length) return rangosPrecio[operacion];
 
   const principal = monedaPrincipal[operacion];
@@ -126,17 +128,23 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
     // En un proyecto los dormitorios son el rango de sus tipologías, no el
     // número de la propiedad: basta que alguna tipología llegue al pedido.
     if (f.dormitorios && dormitoriosTope(p) < Number(f.dormitorios)) return false;
+    // Una propiedad «a consultar» no tiene monto que comparar: queda fuera de
+    // cualquier tope en vez de colarse como si valiera 0.
+    if (precio && sinPrecio(p.precio)) return false;
     if (precio && (p.precio.moneda !== precio.moneda || (precio.max && p.precio.valor > precio.max))) return false;
     return true;
   });
   const porMoneda = (a: Propiedad, b: Propiedad) => (a.precio.moneda === b.precio.moneda ? 0 : a.precio.moneda === 'UF' ? -1 : 1);
   const porFecha = (a: Propiedad, b: Propiedad) => b.publicada.localeCompare(a.publicada);
   const conFoto = (p: Propiedad) => (p.imagenes?.length ? 1 : 0);
+  // Las que no tienen precio van al final de los dos órdenes por precio, en vez
+  // de abrir el listado como la más barata del catálogo.
+  const porSinPrecio = (a: Propiedad, b: Propiedad) => Number(sinPrecio(a.precio)) - Number(sinPrecio(b.precio));
   switch (f.orden) {
     case 'precio-asc':
-      return resultado.sort((a, b) => porMoneda(a, b) || a.precio.valor - b.precio.valor);
+      return resultado.sort((a, b) => porSinPrecio(a, b) || porMoneda(a, b) || a.precio.valor - b.precio.valor);
     case 'precio-desc':
-      return resultado.sort((a, b) => porMoneda(a, b) || b.precio.valor - a.precio.valor);
+      return resultado.sort((a, b) => porSinPrecio(a, b) || porMoneda(a, b) || b.precio.valor - a.precio.valor);
     case 'superficie':
       return resultado.sort((a, b) => superficieTope(b) - superficieTope(a));
     case 'recientes':
@@ -148,7 +156,7 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
         (a, b) =>
           Number(b.destacada) - Number(a.destacada) ||
           conFoto(b) - conFoto(a) ||
-          Number(tipoRelegado(a.tipo)) - Number(tipoRelegado(b.tipo)) ||
+          rangoTipo(a.tipo) - rangoTipo(b.tipo) ||
           porFecha(a, b),
       );
   }

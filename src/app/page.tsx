@@ -15,6 +15,7 @@ import { opcionesPrecioDisponibles } from '@/lib/filters';
 import { formatPrecio } from '@/lib/format';
 import { jsonLd } from '@/lib/json-ld';
 import { propiedadesPublicadas, vitrina } from '@/lib/propiedades';
+import { aproximarUbicacion } from '@/lib/ubicacion-aproximada';
 
 // La portada muestra una vitrina por segmento y cuenta propiedades por comuna, así que
 // también lee de D1 en cada visita.
@@ -64,20 +65,22 @@ export default async function HomePage() {
     .map((condicion) => ({ condicion, lista: vitrina(propiedades, condicion) }))
     .filter((v) => v.lista.length > 0);
   const comunasConPropiedades = comunasDisponibles(propiedades);
-  const propiedadesMapa: MapProperty[] = propiedades.flatMap((p) =>
-    p.latitud != null && p.longitud != null && Number.isFinite(p.latitud) && Number.isFinite(p.longitud)
-      ? [{
-          slug: p.slug,
-          titulo: tituloPropiedad(p),
-          comuna: p.comuna,
-          sector: p.sector,
-          latitud: p.latitud,
-          longitud: p.longitud,
-          precio: formatPrecio(p.precio),
-          operacion: p.operacion,
-        }]
-      : [],
-  );
+  // El mapa recibe la ubicación ya redondeada: la coordenada exacta no sale
+  // del servidor, ni siquiera dentro del HTML de la portada.
+  const propiedadesMapa: MapProperty[] = propiedades.flatMap((p) => {
+    if (p.latitud == null || p.longitud == null || !Number.isFinite(p.latitud) || !Number.isFinite(p.longitud)) return [];
+    const { latitud, longitud } = aproximarUbicacion(p.latitud, p.longitud);
+    return [{
+      slug: p.slug,
+      titulo: tituloPropiedad(p),
+      comuna: p.comuna,
+      sector: p.sector,
+      latitud,
+      longitud,
+      precio: formatPrecio(p.precio),
+      operacion: p.operacion,
+    }];
+  });
 
   return (
     <>

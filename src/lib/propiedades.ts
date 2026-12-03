@@ -75,7 +75,7 @@ const CLAVE_VIDEO = /^videos-propiedades\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{12}
 
 export const urlVideoPropiedad = (slug: string) => `/videos-propiedades/${slug}`;
 
-function aPropiedad(f: Fila, fotos: string[], stock: ResumenStock | undefined, publica: boolean): PropiedadAdmin {
+function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, publica: boolean): PropiedadAdmin {
   const soloComuna = publica && ubicacionPublicaSoloComuna(f.tipo);
   return {
     id: f.id,
@@ -116,26 +116,32 @@ function aPropiedad(f: Fila, fotos: string[], stock: ResumenStock | undefined, p
     destacada: !!f.destacada,
     publicada: f.publicada,
     ilustracion: { seed: f.ilustracion_seed, tono: f.ilustracion_tono },
-    ...(fotos.length ? { imagenes: fotos } : {}),
+    ...(fotos.length ? { imagenes: fotos.map((x) => x.src) } : {}),
+    // Los textos alternativos van en paralelo a `imagenes` y no dentro, para no
+    // tocar todo lo que ya recorre el arreglo de URLs. Una foto sin alt escrito
+    // queda con '' y la galería arma el suyo.
+    ...(fotos.some((x) => x.alt) ? { altImagenes: fotos.map((x) => x.alt) } : {}),
   };
 }
 
 // Una sola consulta para las fotos de todas las propiedades del listado, en
 // vez de una por ficha.
-async function fotosPorPropiedad(ids: number[]): Promise<Map<number, string[]>> {
-  const mapa = new Map<number, string[]>();
+type Foto = { src: string; alt: string };
+
+async function fotosPorPropiedad(ids: number[]): Promise<Map<number, Foto[]>> {
+  const mapa = new Map<number, Foto[]>();
   if (!ids.length) return mapa;
 
   const db = await obtenerDB();
   const huecos = ids.map(() => '?').join(',');
   const { results } = await db
-    .prepare(`SELECT propiedad_id, clave FROM propiedad_fotos WHERE propiedad_id IN (${huecos}) ORDER BY orden, id`)
+    .prepare(`SELECT propiedad_id, clave, alt FROM propiedad_fotos WHERE propiedad_id IN (${huecos}) ORDER BY orden, id`)
     .bind(...ids)
-    .all<{ propiedad_id: number; clave: string }>();
+    .all<{ propiedad_id: number; clave: string; alt: string }>();
 
   for (const fila of results) {
     const actuales = mapa.get(fila.propiedad_id) ?? [];
-    actuales.push(urlFoto(fila.clave));
+    actuales.push({ src: urlFoto(fila.clave), alt: (fila.alt ?? '').trim() });
     mapa.set(fila.propiedad_id, actuales);
   }
   return mapa;
@@ -177,7 +183,7 @@ export async function propiedadesDestacadas(): Promise<Propiedad[]> {
 /**
  * Para la portada: hasta `cuantas` del segmento, con el mismo criterio que
  * abre el listado. Primero las destacadas, después las que tienen foto,
- * después los tipos que no están relegados y al final por fecha.
+ * después los tipos por su rango y al final por fecha.
  */
 export function vitrina(lista: Propiedad[], condicion: Condicion, cuantas = 3): Propiedad[] {
   return filtrarPropiedades(

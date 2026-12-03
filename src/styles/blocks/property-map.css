@@ -107,33 +107,20 @@
   pointer-events: none;
 }
 
-.property-map__pin {
-  border: 0;
-  background: none;
+/* El area aproximada que reemplaza al pin: la ficha no publica la direccion,
+   asi que el mapa marca una zona y no un punto. */
+.property-map__area {
+  fill: var(--color-terracota-600);
+  fill-opacity: 0.18;
+  stroke: var(--color-terracota-600);
+  stroke-width: 2;
+  stroke-opacity: 0.75;
+  cursor: pointer;
 }
 
-.property-map__pin span {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  transform: rotate(45deg);
-  border: 2px solid var(--color-blanco);
-  border-radius: 50% 50% 50% 3px;
-  background: var(--color-terracota-600);
-  box-shadow: 0 3px 9px rgb(7 31 49 / 0.4);
-}
-
-.property-map__pin span::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--color-blanco);
+.property-map__area:hover,
+.property-map__area:focus {
+  fill-opacity: 0.3;
 }
 
 .property-map__popup {

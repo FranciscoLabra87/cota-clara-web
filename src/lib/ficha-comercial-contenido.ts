@@ -1,5 +1,5 @@
 import { nombreTipo, tituloPropiedad, type Propiedad, type TipoPropiedad } from '@/data/properties';
-import { formatMetros, formatNumero, formatPrecio } from './format';
+import { formatMetros, formatMonto, formatNumero, formatPrecio } from './format';
 
 /**
  * Qué muestra una ficha comercial y en qué orden. Vive aparte del dibujo del PDF
@@ -115,7 +115,7 @@ function campos(p: Propiedad): Partial<Record<Clave, Campo>> {
     };
   }
   if (p.gastosComunes != null && p.gastosComunes >= 0) {
-    mapa.gastos = { dato: ['Gastos comunes', `${formatPrecio({ valor: p.gastosComunes, moneda: 'CLP' })} / mes`] };
+    mapa.gastos = { dato: ['Gastos comunes', `${formatMonto(p.gastosComunes)} / mes`] };
   }
   return mapa;
 }
@@ -178,7 +178,7 @@ export function dividendoReferencial(p: Propiedad): string | null {
   if (!Number.isFinite(dividendo) || dividendo <= 0) return null;
   return p.precio.moneda === 'UF'
     ? `UF ${formatNumero(dividendo, 1)} / mes`
-    : `${formatPrecio({ valor: Math.round(dividendo), moneda: 'CLP' })} / mes`;
+    : `${formatMonto(Math.round(dividendo))} / mes`;
 }
 
 function bandaPrecios(p: Propiedad): { precios: Dato[]; nota: string } {
@@ -188,9 +188,9 @@ function bandaPrecios(p: Propiedad): { precios: Dato[]; nota: string } {
   if (p.operacion === 'arriendo') {
     const precios: Dato[] = [['ARRIENDO MENSUAL', valor]];
     if (p.gastosComunes != null && p.gastosComunes >= 0) {
-      precios.push(['GASTOS COMUNES / MES', formatPrecio({ valor: p.gastosComunes, moneda: 'CLP' })]);
+      precios.push(['GASTOS COMUNES / MES', formatMonto(p.gastosComunes)]);
       if (p.precio.valor > 0 && p.precio.moneda === 'CLP') {
-        precios.push(['TOTAL MENSUAL REFERENCIAL', formatPrecio({ valor: p.precio.valor + p.gastosComunes, moneda: 'CLP' })]);
+        precios.push(['TOTAL MENSUAL REFERENCIAL', formatMonto(p.precio.valor + p.gastosComunes)]);
       }
     }
     return {

@@ -12,6 +12,7 @@ const paraListado = (p: Propiedad): Propiedad => ({
   descripcion: [],
   caracteristicas: [],
   ...(p.imagenes?.length ? { imagenes: p.imagenes.slice(0, 1) } : {}),
+  ...(p.altImagenes?.length ? { altImagenes: p.altImagenes.slice(0, 1) } : {}),
 });
 
 type Props = { title: string; lead: string; propiedades: Propiedad[]; miga?: string; soloOficinas?: boolean };

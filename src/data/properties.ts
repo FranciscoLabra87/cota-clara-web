@@ -57,6 +57,8 @@ export type Propiedad = {
   ilustracion: { seed: number; tono: 'dia' | 'atardecer' };
   /** Fotos servidas desde R2 en /fotos/. Si existen, reemplazan a las ilustraciones. */
   imagenes?: string[];
+  /** Texto alternativo de cada foto, en el mismo orden que `imagenes`. Puede venir vacío. */
+  altImagenes?: string[];
   /** MP4 público servido por slug, sin exponer su clave privada de R2. */
   video?: string;
   /** Resumen del stock, solo en los proyectos (condicion 'nuevo') que tienen unidades cargadas. */
@@ -126,21 +128,24 @@ export type ResumenStock = {
 };
 
 /**
- * `relegado` deja un tipo al final de la vitrina y del listado, detrás de
- * todos los demás, sin sacarlo de ninguna parte: un kiosko de 3 m² a UF 2 al
- * mes es inventario real, pero no es con lo que se abre el catálogo. Dentro
- * del grupo relegado el orden sigue siendo el de siempre.
+ * `rango` ordena los tipos dentro de la vitrina y del listado, sin sacar a
+ * ninguno de ninguna parte: un kiosko de 3 m² a UF 2 al mes es inventario
+ * real, pero no es con lo que se abre el catálogo. Vivienda primero (rango 0),
+ * después oficinas y locales (1) y al final los kioscos (2); dentro de cada
+ * grupo el orden sigue siendo el de siempre. Sin esto, las 27 unidades
+ * comerciales que entraron juntas copaban las primeras 24 tarjetas de
+ * arriendo y los departamentos y casas quedaban detrás de «Ver más».
  */
-export const tipos: { value: TipoPropiedad; label: string; relegado?: true }[] = [
+export const tipos: { value: TipoPropiedad; label: string; rango?: number }[] = [
   { value: 'departamento', label: 'Departamento' },
   { value: 'casa', label: 'Casa' },
-  { value: 'oficina', label: 'Oficina' },
-  { value: 'local', label: 'Local' },
-  { value: 'kiosko', label: 'Kiosko', relegado: true },
+  { value: 'oficina', label: 'Oficina', rango: 1 },
+  { value: 'local', label: 'Local', rango: 1 },
+  { value: 'kiosko', label: 'Kiosko', rango: 2 },
 ];
 
-/** Si el tipo va al final de la vitrina y del listado. */
-export const tipoRelegado = (tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.relegado === true;
+/** Qué tan atrás va el tipo en la vitrina y en el listado: 0 es el frente. */
+export const rangoTipo = (tipo: TipoPropiedad) => tipos.find((t) => t.value === tipo)?.rango ?? 0;
 
 /**
  * Qué pide quien escribe desde la ficha de una propiedad. Se guarda tal cual
@@ -225,6 +230,19 @@ const limpiarTitulo = (titulo: string) =>
 
 export const tituloPropiedad = (p: Propiedad) =>
   p.titulo?.trim() ? limpiarTitulo(p.titulo) : `${nombreTipo(p.tipo)} · ${p.comuna}`;
+
+/**
+ * La ubicación que se muestra: sector y comuna, sin repetirse. Un sector como
+ * «Santiago Centro», que ya nombra su comuna, daría «Santiago Centro,
+ * Santiago». Nunca incluye la calle: el sector no la lleva.
+ */
+export function ubicacionTexto(p: Pick<Propiedad, 'sector' | 'comuna'>): string {
+  const sector = p.sector.trim();
+  const comuna = p.comuna.trim();
+  if (!sector) return comuna;
+  if (!comuna || sector.toLowerCase().includes(comuna.toLowerCase())) return sector;
+  return `${sector}, ${comuna}`;
+}
 
 export const comunasDisponibles = (propiedades: Propiedad[]) =>
   [...new Set(propiedades.map((p) => p.comuna.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es-CL'));
