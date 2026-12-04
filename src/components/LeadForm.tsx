@@ -15,6 +15,8 @@ type Props = {
   bajada?: string;
   propiedad?: string;
   boton?: string;
+  etiquetaMensaje?: string;
+  motivoContacto?: string;
   /** Opciones de «¿Qué necesitas?»; la segunda pide fecha. Solo en la ficha. */
   motivos?: readonly string[];
   /**
@@ -68,7 +70,7 @@ function validar(datos: Record<string, string>, variante: Variante): Errores {
   return e;
 }
 
-export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, ancla }: Props) {
+export function LeadForm({ variante, titulo, bajada, propiedad, boton, etiquetaMensaje = 'Mensaje', motivoContacto, motivos, ancla }: Props) {
   const id = useId();
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'listo' | 'error'>('inicial');
   const [errores, setErrores] = useState<Errores>({});
@@ -150,6 +152,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
   return (
     <form className="lead-form" id={ancla} noValidate onSubmit={onSubmit} aria-labelledby={`${id}-titulo`}>
       {ancla ? <div className="lead-form__ancla" id={`${ancla}-reunion`} /> : null}
+      {variante === 'contacto' && motivoContacto ? <input type="hidden" name="motivo" value={motivoContacto} /> : null}
       <div className="lead-form__head">
         <p className="lead-form__title" id={`${id}-titulo`}>
           {titulo}
@@ -252,9 +255,9 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
       {variante !== 'tasacion' ? (
         <div className={fieldClass('mensaje')}>
           <label className="field__label" htmlFor={`${id}-mensaje`}>
-            Mensaje {variante === 'visita' ? <span className="field__optional">(opcional)</span> : null}
+            {etiquetaMensaje} {variante === 'visita' ? <span className="field__optional">(opcional)</span> : null}
           </label>
-          <textarea className="field__control field__control--textarea" rows={4} {...campo('mensaje')} />
+          <textarea className="field__control field__control--textarea" rows={4} required={variante === 'contacto'} {...campo('mensaje')} />
           {error('mensaje')}
         </div>
       ) : null}
