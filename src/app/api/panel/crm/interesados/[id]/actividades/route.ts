@@ -1,5 +1,6 @@
 import { errorJson, json } from '@/lib/auth';
-import { ErrorCrm, esTipoManual, MAX_DETALLE, registrarActividad } from '@/lib/crm';
+import { esTipoManual, MAX_DETALLE } from '@/features/crm/modelo';
+import { ErrorCrm, registrarActividad } from '@/features/crm/servidor';
 import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
@@ -15,12 +16,14 @@ export async function POST(request: Request, { params }: Params) {
   const id = idDeRuta((await params).id);
   if (!id) return errorJson('Interesado no válido', 400);
 
-  let body: Record<string, unknown>;
+  let entrada: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    entrada = await request.json();
   } catch {
     return errorJson('Solicitud inválida', 400);
   }
+  if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) return errorJson('Solicitud inválida', 400);
+  const body = entrada as Record<string, unknown>;
 
   if (!esTipoManual(body.tipo)) return errorJson('Elige qué quieres registrar', 422);
   const detalle = typeof body.detalle === 'string' ? body.detalle.trim() : '';

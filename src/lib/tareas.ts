@@ -116,8 +116,9 @@ const aTarea = (f: Fila): Tarea => ({
  * Las tareas abiertas y las hechas en los últimos 30 días: las hechas más
  * viejas salen del tablero para que no lo tapen. Primero las que vencen antes.
  */
-export async function listarTareas(filtro: { propiedadId?: number } = {}): Promise<Tarea[]> {
+export async function listarTareas(filtro: { propiedadId?: number; interesadoId?: number } = {}): Promise<Tarea[]> {
   const db = await obtenerDB();
+  const { propiedadId, interesadoId } = filtro;
   const { results } = await db
     .prepare(
       `SELECT t.id, t.titulo, t.detalle, t.estado, t.responsable_id, u.nombre AS responsable_nombre, t.vence_en,
@@ -128,10 +129,11 @@ export async function listarTareas(filtro: { propiedadId?: number } = {}): Promi
        LEFT JOIN propiedades p ON p.id = t.propiedad_id
        LEFT JOIN crm_interesados i ON i.id = t.interesado_id
        WHERE (t.estado <> 'hecha' OR t.completada_en >= datetime('now', '-30 days'))
-         ${filtro.propiedadId ? 'AND t.propiedad_id = ?' : ''}
+         ${propiedadId ? 'AND t.propiedad_id = ?' : ''}
+         ${interesadoId ? 'AND t.interesado_id = ?' : ''}
        ORDER BY t.vence_en IS NULL, t.vence_en, t.id DESC`,
     )
-    .bind(...(filtro.propiedadId ? [filtro.propiedadId] : []))
+    .bind(...(propiedadId ? [propiedadId] : []), ...(interesadoId ? [interesadoId] : []))
     .all<Fila>();
   return results.map(aTarea);
 }

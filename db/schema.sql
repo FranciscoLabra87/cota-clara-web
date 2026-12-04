@@ -227,13 +227,24 @@ CREATE TABLE IF NOT EXISTS crm_interesados (
   nombre         TEXT NOT NULL,
   telefono       TEXT NOT NULL DEFAULT '',
   email          TEXT NOT NULL DEFAULT '',
-  etapa          TEXT NOT NULL DEFAULT 'nuevo'
-                 CHECK(etapa IN ('nuevo','contactado','agendada','visito','negociacion','cerrado','descartado')),
   origen         TEXT NOT NULL DEFAULT 'manual' CHECK(origen IN ('manual','formulario')),
   solicitud_id   INTEGER UNIQUE,                -- la solicitud del sitio que lo creó, si vino del formulario
   creado_por     INTEGER,
   creado_en      TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  etapa          TEXT NOT NULL DEFAULT 'nuevo'
+                 CHECK(etapa IN ('nuevo','contactado','buscando','agendada','confirmada','visito','negociacion','cerrado','descartado')),
+  perfil_profesional TEXT NOT NULL DEFAULT '',
+  renta          TEXT NOT NULL DEFAULT 'sin_evaluar' CHECK(renta IN ('sin_evaluar','cumple','no_cumple')),
+  sector         TEXT NOT NULL DEFAULT '',
+  plazo          TEXT NOT NULL DEFAULT 'sin_definir' CHECK(plazo IN ('sin_definir','inmediata','tres_meses','seis_meses','proximo_ano')),
+  valoracion     TEXT NOT NULL DEFAULT 'sin_valorar' CHECK(valoracion IN ('sin_valorar','grata','neutra','dificil')),
+  canal          TEXT NOT NULL DEFAULT 'manual' CHECK(canal IN ('manual','meta','whatsapp','otro')),
+  marketing_aceptado_en TEXT,
+  marketing_aceptado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  semaforo       TEXT NOT NULL DEFAULT 'sin_evaluar' CHECK(semaforo IN ('sin_evaluar','rojo','amarillo','verde')),
+  problema       TEXT NOT NULL DEFAULT '',
+  diagnostico    TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (propiedad_id) REFERENCES propiedades(id) ON DELETE CASCADE,
   FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id) ON DELETE SET NULL,
   FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL
@@ -354,3 +365,21 @@ CREATE TABLE IF NOT EXISTS redes_publicaciones (
 );
 CREATE INDEX IF NOT EXISTS idx_redes_publicaciones_propiedad
   ON redes_publicaciones(propiedad_id, red, estado);
+
+CREATE TABLE IF NOT EXISTS agenda_eventos (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  clave          TEXT UNIQUE,
+  titulo         TEXT NOT NULL,
+  fecha          TEXT NOT NULL,
+  hora           TEXT NOT NULL,
+  lugar          TEXT NOT NULL DEFAULT '',
+  detalle        TEXT NOT NULL DEFAULT '',
+  creado_por     INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_agenda_eventos_fecha ON agenda_eventos(fecha, hora, id);
+
+INSERT OR IGNORE INTO agenda_eventos (clave, titulo, fecha, hora, lugar, detalle)
+VALUES ('desayuno-don-claudio-20261209', 'Desayuno en Edificio Don Claudio', '2026-12-09', '10:00',
+        'Goycolea 777, La Cisterna',
+        'Desayuno con Valdivieso Brokers para conocer el proyecto y compartir con la comunidad. La inscripción se hace por el chat de soporte de JetBrokers. Cupos limitados.');

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CapacidadPanel } from '@/components/CapacidadPanel';
 import { EnlaceBroker } from '@/components/EnlaceBroker';
+import { proximoEvento } from '@/features/agenda/servidor';
 import { esAdmin, esBroker, formatearRut } from '@/lib/auth';
 import { asegurarCodigoBroker } from '@/lib/brokers';
 import { medirCapacidad } from '@/lib/capacidad';
@@ -8,6 +9,7 @@ import { exigirSesion } from '@/lib/guardias';
 import { nombreRol } from '@/lib/roles';
 import { solicitudesSinResponder } from '@/lib/solicitudes';
 import { pendientesDe } from '@/lib/tareas';
+import { diaDeChile } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +17,11 @@ export default async function PanelPage() {
   const sesion = await exigirSesion();
   const primerNombre = sesion.nombre.trim().split(/\s+/)[0];
   const broker = esBroker(sesion.rol);
-  const pendientes = await pendientesDe(sesion.usuario_id);
-  const sinResponder = await solicitudesSinResponder(broker ? sesion.usuario_id : undefined);
+  const [pendientes, sinResponder, evento] = await Promise.all([
+    pendientesDe(sesion.usuario_id),
+    solicitudesSinResponder(broker ? sesion.usuario_id : undefined),
+    broker ? null : proximoEvento(diaDeChile()),
+  ]);
   const capacidad = esAdmin(sesion.rol) ? await medirCapacidad() : null;
   // Si el código se perdió o la cuenta pasó a broker por SQL, se crea acá.
   const codigoBroker = broker ? await asegurarCodigoBroker(sesion.usuario_id).catch(() => null) : null;
@@ -110,13 +115,27 @@ export default async function PanelPage() {
         <article className="panel__card">
           <h2 className="panel__card-title">CRM</h2>
           <p className="panel__card-text">
-            Qué pasa con cada propiedad: sus interesados en un tablero por etapas, las llamadas, las visitas físicas y lo que dijo
-            cada cliente.
+            Registra interesados de Meta y otros canales, consulta sus datos y sigue las conversaciones y visitas del equipo.
           </p>
           <Link className="button button--primary button--sm" href="/panel/crm">
             Abrir el CRM
           </Link>
         </article>
+        )}
+
+        {broker ? null : (
+          <article className="panel__card">
+            <h2 className="panel__card-title">Agenda</h2>
+            <p className="panel__card-text">
+              {evento ? (
+                <>
+                  <strong>{evento.titulo}</strong><br />
+                  {evento.fecha.split('-').reverse().join('/')} · {evento.hora} h (Chile)
+                </>
+              ) : 'No hay eventos próximos.'}
+            </p>
+            <Link className="button button--primary button--sm" href="/panel/agenda">Ver agenda</Link>
+          </article>
         )}
 
         <article className="panel__card">

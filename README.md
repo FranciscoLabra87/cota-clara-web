@@ -23,13 +23,19 @@ Requiere Node 20.9 o superior.
 | `/propiedades/[slug]` | Ficha: galería con visor, características, ubicación, simulador de dividendo para ventas en UF y formulario de visita |
 | `/servicios/[slug]` | Corretaje, tasaciones, asesoría y gestión patrimonial |
 | `/contacto` | Formulario, canales y privacidad |
+| `/panel/crm` | Registro interno de interesados, ficha de contacto y seguimiento. Incluye la vista por propiedad |
+| `/panel/agenda` | Eventos del equipo con hora de Chile y archivo de calendario con aviso 24 horas antes |
 
 ## Estructura
 
 ```
 src/
   app/            páginas, layout, API de contacto, sitemap y robots
-  components/     componentes React (Header, PropertyCard, Gallery, LeadForm…)
+  components/     componentes compartidos del sitio
+    panel/        navegación, sesión y controles de Corporativos
+  features/
+    crm/          componentes y estilos del CRM, filtros, modelo y acceso a D1
+    agenda/       componentes y estilos de Agenda, modelo, acceso a D1 y calendario
   data/           contenido de marca, tipos y servicios
   lib/            consultas a D1, fotos R2, formato de precios y filtros
   styles/
@@ -41,7 +47,7 @@ src/
 ## BEM
 
 - Bloque: `.property-card` · Elemento: `.property-card__price` · Modificador: `.badge--venta`.
-- Selectores planos, sin anidar ni usar IDs. Cada bloque vive en `src/styles/blocks/<bloque>.css` y se importa en `src/app/globals.css`.
+- Selectores planos, sin anidar ni usar IDs. Los estilos compartidos viven en `src/styles/blocks/` y los de CRM y Agenda en `src/features/<módulo>/estilos/`. Se importan en `src/app/globals.css`.
 - Los valores salen de `tokens.css` (`--color-petroleo`, `--color-terracota`, `--ff-display`…).
 
 ## Identidad
@@ -59,3 +65,21 @@ Para una base nueva, ejecuta `npm run db:local-schema` o `npm run db:schema`. En
 Las direcciones del origen están truncadas; se publica la comuna sin inventar un sector. El aviso 202039 mezcla Valparaíso en el título y descripción con Concón en el texto de dirección. El proyecto 201760 ofrece varias tipologías y no tiene un programa único; los campos ausentes quedan sin mostrar. Verifica la vigencia y disponibilidad de cada aviso antes de operar con clientes.
 
 Antes de usar el sitio para captar solicitudes, revisa el contacto y los honorarios en `src/data/site.ts` y `src/data/services.ts`, configura los secretos `RESEND_API_KEY` y `LEADS_FROM` para el envío de formularios y activa el dominio final. El valor actual de `site.url` apunta a `www.cotaclara.cl`.
+
+## Migración del registro de interesados
+
+En una D1 existente que ya tiene el CRM, aplica una vez la migración antes de publicar el panel actualizado.
+
+```bash
+npx wrangler d1 execute cota-clara-db --remote --file=db/migrations/20261203_leads.sql
+```
+
+Para una D1 local existente, usa `--local --persist-to .wrangler/state` en lugar de `--remote`. Una base nueva ya recibe el esquema actualizado con `npm run db:local-schema` o `npm run db:schema`.
+
+## Agenda de Corporativos
+
+En una base existente, aplica la migración de la agenda antes del despliegue. La migración agrega el desayuno del Edificio Don Claudio como primer evento.
+
+```bash
+npx wrangler d1 execute cota-clara-db --remote --file=db/migrations/20261203_agenda.sql
+```

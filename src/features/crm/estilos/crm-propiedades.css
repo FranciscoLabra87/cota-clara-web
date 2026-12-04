@@ -1,0 +1,154 @@
+.crm-propiedades__filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-superficie-tinte);
+}
+
+.crm-propiedades__resultados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin: var(--space-3) 0;
+  color: var(--color-texto-suave);
+  font-size: var(--fs-sm);
+}
+
+.crm-propiedades__resultados p,
+.crm-propiedades__vacio {
+  margin: 0;
+}
+
+.crm-propiedades__resultados strong {
+  color: var(--color-petroleo);
+}
+
+.crm-propiedades__vacio {
+  padding: var(--space-5);
+  border: 1px dashed var(--color-borde-control);
+  border-radius: var(--radius-card);
+  background: var(--color-superficie-tinte);
+  color: var(--color-texto-suave);
+}
+
+.crm-propiedades__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-propiedades__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+}
+
+.crm-propiedades__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.crm-propiedades__cabecera h2 {
+  margin: var(--space-1) 0;
+  color: var(--color-petroleo);
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+}
+
+.crm-propiedades__etiqueta,
+.crm-propiedades__ubicacion {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--fs-sm);
+}
+
+.crm-propiedades__etiqueta {
+  font-weight: 600;
+}
+
+.crm-propiedades__estado {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-gris-50);
+  color: var(--color-texto-suave);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.crm-propiedades__estado[data-publicada='true'] {
+  background: var(--color-petroleo-100);
+  color: var(--color-petroleo-700);
+}
+
+.crm-propiedades__metricas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-superficie-tinte);
+}
+
+.crm-propiedades__metricas dt,
+.crm-propiedades__metricas span {
+  color: var(--color-texto-suave);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.crm-propiedades__metricas dd {
+  margin: 0;
+  color: var(--color-petroleo);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-propiedades__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.crm-propiedades__contacto {
+  min-width: 0;
+}
+
+.crm-propiedades__contacto p {
+  margin: 0;
+}
+
+.crm-propiedades__resultados .button,
+.crm-propiedades__pie .button {
+  min-height: 44px;
+}
+
+@media (min-width: 75rem) {
+  .crm-propiedades__filtros {
+    grid-template-columns: minmax(14rem, 1.35fr) repeat(3, minmax(0, 1fr));
+  }
+}

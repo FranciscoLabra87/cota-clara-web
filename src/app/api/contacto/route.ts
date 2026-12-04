@@ -2,7 +2,7 @@ import { motivosFicha, nombreTipo, type Propiedad, tituloPropiedad } from '@/dat
 import { site } from '@/data/site';
 import { ipDe } from '@/lib/auth';
 import { brokerPorCodigo, nombreDeBroker } from '@/lib/brokers';
-import { interesadoDesdeSolicitud } from '@/lib/crm';
+import { interesadoDesdeSolicitud } from '@/features/crm/servidor';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
 import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
