@@ -138,6 +138,23 @@ export async function tipologiasDeProyecto(propiedadId: number): Promise<Tipolog
   return results.map(aTipologia);
 }
 
+/** Los planos del folleto son públicos aunque no haya inventario de unidades. */
+export async function tipologiasConPlanoPublicas(slug: string): Promise<Tipologia[]> {
+  const db = await obtenerDB();
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNAS_TIPOLOGIA} FROM tipologias
+       WHERE plano_clave <> '' AND propiedad_id = (
+         SELECT id FROM propiedades
+          WHERE slug = ? AND estado = 'PUBLICADA' AND condicion = 'nuevo'
+            AND operacion = 'venta' AND baja_en IS NULL
+       ) ORDER BY orden, id`,
+    )
+    .bind(slug)
+    .all<FilaTipologia>();
+  return results.map(aTipologia);
+}
+
 export async function unidadesDeProyecto(propiedadId: number, soloPublicas = false): Promise<Unidad[]> {
   const db = await obtenerDB();
   const consulta = soloPublicas

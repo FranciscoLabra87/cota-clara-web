@@ -12,11 +12,12 @@ import { PageHero } from '@/components/PageHero';
 import { PropertyCard } from '@/components/PropertyCard';
 import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
+import { PlanosTipologias } from '@/components/PlanosTipologias';
 import { motivosFicha, tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, periodoPrecio, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
-import { stockPublicoPorSlug } from '@/lib/unidades';
+import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -120,10 +121,12 @@ export default async function PropiedadPage({ params }: Params) {
   const catalogo = p.tipo === 'oficina'
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
-  // El stock se consulta solo si el resumen dice que hay unidades: así una
-  // ficha de retail no paga dos consultas por nada.
-  const stock = p.stock?.total ? await stockPublicoPorSlug(p.slug) : null;
-  const publicadas = await propiedadesPublicadas();
+  const esProyecto = p.condicion === 'nuevo' && p.operacion === 'venta';
+  const [stock, tipologias, publicadas] = await Promise.all([
+    p.stock?.total ? stockPublicoPorSlug(p.slug) : null,
+    esProyecto ? tipologiasConPlanoPublicas(p.slug) : [],
+    propiedadesPublicadas(),
+  ]);
   // Antes bastaba con compartir comuna u operación, así que la ficha de un
   // departamento de 2 dormitorios cerraba recomendando tres locales
   // comerciales. El tipo ahora no se negocia; dentro de ese grupo pesan la
@@ -182,6 +185,11 @@ export default async function PropiedadPage({ params }: Params) {
             <span className="property-head__location">
               <Icon name="pin" /> {ubicacion}
             </span>
+            {tipologias.length ? (
+              <a className="button button--outline-light button--sm" href="#tipologias">
+                Ver tipologías
+              </a>
+            ) : null}
           </div>
           <div className="property-head__cierre">
             <p className="property-head__price">
@@ -338,6 +346,8 @@ export default async function PropiedadPage({ params }: Params) {
           </aside>
         </div>
       </section>
+
+      {tipologias.length ? <PlanosTipologias tipologias={tipologias} /> : null}
 
       {relacionadas.length ? (
         <section className="section" aria-labelledby="relacionadas-titulo">

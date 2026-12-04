@@ -26,6 +26,7 @@ const {
   resumenesStock,
   stockDeProyecto,
   stockPublicoPorSlug,
+  tipologiasConPlanoPublicas,
   unidadesDeProyecto,
 } = await import('@/lib/unidades');
 const { analizarUnidades } = await import('@/lib/importar-unidades');
@@ -385,6 +386,36 @@ describe('stock público', () => {
     const id = await crearPropiedad(datos());
     await crearUnidad(id, unidad('302', 4520));
     expect((await propiedadPorSlug('eco-estacion'))?.stock).toMatchObject({ total: 1, disponibles: 1, desdeUF: 4520 });
+  });
+});
+
+describe('planos públicos', () => {
+  const modelo = { codigo: 'B1', dormitorios: 1, banos: 1, superficieUtil: 29.26, superficieTerraza: 2.04, orden: 0 };
+  const plano = 'propiedades/90/1-71adba6e-9971-4633-9d8b-181aab4d9887.webp';
+
+  it('publica el plano y las superficies aunque el proyecto no tenga stock', async () => {
+    const id = await crearPropiedad(datos());
+    const tipologiaId = await crearTipologia(id, modelo);
+    await crearTipologia(id, { ...modelo, codigo: 'B2' });
+    await env.DB.prepare('UPDATE tipologias SET plano_clave = ? WHERE id = ?').bind(plano, tipologiaId).run();
+
+    expect((await propiedadPorSlug('eco-estacion'))?.stock).toBeUndefined();
+    expect(await tipologiasConPlanoPublicas('eco-estacion')).toEqual([
+      { ...modelo, id: tipologiaId, plano: `/fotos/${plano}` },
+    ]);
+  });
+
+  it('oculta los planos de proyectos en borrador o dados de baja', async () => {
+    const borrador = await crearPropiedad(datos({ slug: 'borrador', estado: 'BORRADOR' }));
+    const dadoDeBaja = await crearPropiedad(datos({ slug: 'baja' }));
+    const borradorTipo = await crearTipologia(borrador, modelo);
+    const bajaTipo = await crearTipologia(dadoDeBaja, modelo);
+    await env.DB.prepare('UPDATE tipologias SET plano_clave = ? WHERE id IN (?, ?)')
+      .bind(plano, borradorTipo, bajaTipo).run();
+    await env.DB.prepare("UPDATE propiedades SET baja_en = datetime('now') WHERE id = ?").bind(dadoDeBaja).run();
+
+    expect(await tipologiasConPlanoPublicas('borrador')).toEqual([]);
+    expect(await tipologiasConPlanoPublicas('baja')).toEqual([]);
   });
 });
 
