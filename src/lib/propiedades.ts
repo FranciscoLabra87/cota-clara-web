@@ -33,6 +33,7 @@ type Fila = {
   precio_valor: number;
   precio_moneda: 'UF' | 'CLP';
   precio_periodo: string | null;
+  precio_desde: number;
   dormitorios: number;
   banos: number;
   estacionamientos: number;
@@ -61,7 +62,7 @@ type Fila = {
   fotos_total: number;
 };
 
-const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, folleto_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
+const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, folleto_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo, precio_desde,
   dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
   orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
   destacada, publicada, estado, baja_en, ilustracion_seed, ilustracion_tono,
@@ -115,6 +116,7 @@ function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, pub
       valor: f.precio_valor,
       moneda: f.precio_moneda,
       ...(f.precio_periodo === 'mes' ? { periodo: 'mes' as const } : {}),
+      ...(f.precio_desde === 1 ? { desde: true } : {}),
     },
     dormitorios: f.dormitorios,
     banos: f.banos,

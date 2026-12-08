@@ -15,7 +15,7 @@ import { TablaTipologias } from '@/components/TablaTipologias';
 import { PlanosTipologias } from '@/components/PlanosTipologias';
 import { motivosFicha, tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
-import { formatMetros, formatNumero, formatPrecio, periodoPrecio, sinPrecio } from '@/lib/format';
+import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
 import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   // Sin monto el título queda en el nombre de la propiedad: «… · Consultar»
   // no le dice nada a quien ve el resultado en el buscador.
-  const titulo = sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}`;
+  const titulo = sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecioPropiedad(p)}`;
 
   // La portada es la vista previa al compartir la ficha por WhatsApp o redes.
   // Su URL se arma con el host que recibió la visita y no con site.url: hasta
@@ -117,6 +117,7 @@ export default async function PropiedadPage({ params }: Params) {
   if (!p) notFound();
 
   const periodo = periodoPrecio(p.precio);
+  const desde = precioEsDesde(p);
   const ubicacion = ubicacionTexto(p);
   const catalogo = p.tipo === 'oficina'
     ? { href: '/oficinas', label: 'Oficinas' }
@@ -193,8 +194,7 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
           <div className="property-head__cierre">
             <p className="property-head__price">
-              {/* En un proyecto el precio es el de la unidad disponible más barata. */}
-              {p.stock?.disponibles ? <span className="property-head__desde">Desde </span> : null}
+              {desde ? <span className="property-head__desde">Desde </span> : null}
               {formatPrecio(p.precio)}
               {periodo ? <span className="property-head__period"> {periodo}</span> : null}
             </p>
@@ -322,7 +322,7 @@ export default async function PropiedadPage({ params }: Params) {
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
-              bajada={sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''}`}
+              bajada={sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecioPropiedad(p)}${periodo ? ` ${periodo}` : ''}`}
               propiedad={p.slug}
               boton="Enviar solicitud"
               motivos={motivosFicha}
@@ -387,7 +387,7 @@ export default async function PropiedadPage({ params }: Params) {
           ficha larga y no hay nada a la vista para pedir información. */}
       <div className="property-cta">
         <p className="property-cta__price">
-          {p.stock?.disponibles ? <span className="property-cta__desde">Desde </span> : null}
+          {desde ? <span className="property-cta__desde">Desde </span> : null}
           {formatPrecio(p.precio)}
           {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
         </p>

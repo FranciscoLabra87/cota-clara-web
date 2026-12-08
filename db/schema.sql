@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS propiedades (
   precio_valor     INTEGER NOT NULL,
   precio_moneda    TEXT NOT NULL CHECK(precio_moneda IN ('UF','CLP')),
   precio_periodo   TEXT,                                  -- 'mes' en arriendo
+  precio_desde     INTEGER NOT NULL DEFAULT 0 CHECK(precio_desde IN (0, 1)),
   dormitorios      INTEGER NOT NULL DEFAULT 0,
   banos            INTEGER NOT NULL DEFAULT 0,
   estacionamientos INTEGER NOT NULL DEFAULT 0,

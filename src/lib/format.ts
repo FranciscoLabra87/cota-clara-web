@@ -1,4 +1,4 @@
-import type { Precio } from '@/data/properties';
+import type { Precio, ResumenStock } from '@/data/properties';
 
 const entero = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
 const uf = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
@@ -38,6 +38,22 @@ export function formatMonto(valor: number, moneda: Precio['moneda'] = 'CLP'): st
 export function formatPrecio(precio: Precio): string {
   if (sinPrecio(precio)) return PRECIO_A_CONSULTAR;
   return formatMonto(precio.valor, precio.moneda);
+}
+
+type PrecioConStock = {
+  precio: Precio;
+  stock?: Pick<ResumenStock, 'total' | 'disponibles'>;
+};
+
+export function precioEsDesde({ precio, stock }: PrecioConStock): boolean {
+  if (sinPrecio(precio)) return false;
+  // Si ya existe inventario, el mínimo de las unidades disponibles tiene prioridad.
+  return stock?.total ? stock.disponibles > 0 : precio.desde === true;
+}
+
+export function formatPrecioPropiedad(propiedad: PrecioConStock): string {
+  const monto = formatPrecio(propiedad.precio);
+  return precioEsDesde(propiedad) ? `Desde ${monto}` : monto;
 }
 
 export function periodoPrecio(precio: Precio): string | null {

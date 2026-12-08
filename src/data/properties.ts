@@ -19,6 +19,8 @@ export type Precio = {
   valor: number;
   moneda: 'UF' | 'CLP';
   periodo?: 'mes';
+  /** Precio inicial informado, independiente del stock de unidades. */
+  desde?: boolean;
 };
 
 export type Propiedad = {

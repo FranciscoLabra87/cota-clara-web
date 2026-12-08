@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { PropertyMedia } from './PropertyMedia';
-import { formatNumero, formatPrecio, periodoPrecio } from '@/lib/format';
+import { formatNumero, formatPrecio, periodoPrecio, precioEsDesde } from '@/lib/format';
 import { tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
 
 export function PropertyCard({
@@ -17,8 +17,7 @@ export function PropertyCard({
   const periodo = periodoPrecio(propiedad.precio);
   const titulo = tituloPropiedad(propiedad);
 
-  // En un proyecto con unidades cargadas la tarjeta muestra rangos y un
-  // "desde": los números sueltos de la propiedad describen una vivienda sola.
+  // Las unidades cargadas dan los rangos de dormitorios y superficie.
   const stock = propiedad.stock?.total ? propiedad.stock : null;
   const rango = (minimo: number, maximo: number, sufijo = '') =>
     Math.round(minimo) === Math.round(maximo)
@@ -99,7 +98,7 @@ export function PropertyCard({
         ) : null}
         <div className="property-card__footer">
           <p className="property-card__price">
-            {stock && stock.disponibles > 0 ? <span className="property-card__desde">Desde </span> : null}
+            {precioEsDesde(propiedad) ? <span className="property-card__desde">Desde </span> : null}
             {formatPrecio(propiedad.precio)}
             {periodo ? <span className="property-card__period"> {periodo}</span> : null}
           </p>
