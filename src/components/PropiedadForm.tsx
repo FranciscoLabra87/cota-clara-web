@@ -244,7 +244,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-sector`}>
-                Sector <span className="field__optional">{soloComuna ? '(opcional, solo para el equipo)' : '(opcional)'}</span>
+                Sector <span className="field__optional">(opcional, solo para el equipo)</span>
               </label>
               <input className="field__control" defaultValue={propiedad?.sector ?? ''} {...campo('sector')} />
             </div>
@@ -262,9 +262,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
           </div>
           <p className="field__hint">
-            {soloComuna
-              ? 'La ficha pública muestra la comuna. Usa la comuna como ubicación en el título, enlace, resumen y descripción.'
-              : 'Estas coordenadas ubican el pin público en el mapa. Completa ambas antes de publicar y confirma con quien ofrece la propiedad que se puede mostrar esa ubicación.'}
+            El sector y las coordenadas son datos para el equipo. Usa la comuna como referencia general en los textos de la ficha.
           </p>
           <div className="field">
             <label className="field__label" htmlFor={`${id}-titulo`}>

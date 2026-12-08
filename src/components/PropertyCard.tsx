@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Icon } from './Icon';
 import { PropertyMedia } from './PropertyMedia';
 import { formatNumero, formatPrecio, periodoPrecio, precioEsDesde } from '@/lib/format';
-import { tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
+import { tituloPropiedad, type Propiedad } from '@/data/properties';
 
 export function PropertyCard({
   propiedad,
@@ -48,10 +48,6 @@ export function PropertyCard({
         {propiedad.etiquetas[0] ? <span className="property-card__tag">{propiedad.etiquetas[0]}</span> : null}
       </div>
       <div className="property-card__body">
-        <p className="property-card__location">
-          <Icon name="pin" className="property-card__location-icon" />
-          {ubicacionTexto(propiedad)}
-        </p>
         <Heading className="property-card__title">
           <Link className="property-card__link" href={`/propiedades/${propiedad.slug}`}>
             {titulo}

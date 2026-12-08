@@ -13,7 +13,7 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
 import { PlanosTipologias } from '@/components/PlanosTipologias';
-import { motivosFicha, tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
+import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
@@ -107,7 +107,6 @@ function galeria(p: Propiedad): GalleryItem[] {
       planta: p.tipo === 'oficina' ? 'oficina' : 'vivienda',
     });
   }
-  if (p.sector) items.push({ kind: 'ilustracion', label: 'Entorno', variant: 'mapa', seed: p.ilustracion.seed, etiqueta: p.sector });
   return items;
 }
 
@@ -118,7 +117,6 @@ export default async function PropiedadPage({ params }: Params) {
 
   const periodo = periodoPrecio(p.precio);
   const desde = precioEsDesde(p);
-  const ubicacion = ubicacionTexto(p);
   const catalogo = p.tipo === 'oficina'
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
@@ -183,9 +181,6 @@ export default async function PropiedadPage({ params }: Params) {
                 {e}
               </span>
             ))}
-            <span className="property-head__location">
-              <Icon name="pin" /> {ubicacion}
-            </span>
             {tipologias.length ? (
               <a className="button button--outline-light button--sm" href="#tipologias">
                 Ver tipologías
@@ -298,16 +293,6 @@ export default async function PropiedadPage({ params }: Params) {
                 </ul>
               </div>
             ) : null}
-
-            <div className="property__block">
-              <h2 className="property__title">Ubicación</h2>
-              <p className="property__text">{ubicacion}.</p>
-              {p.sector ? (
-                <div className="property__map">
-                  <Illustration variant="mapa" seed={p.ilustracion.seed} etiqueta={p.sector} label={`Mapa referencial de ${ubicacion}`} />
-                </div>
-              ) : null}
-            </div>
 
             {p.operacion === 'venta' && p.precio.moneda === 'UF' && !sinPrecio(p.precio) ? (
               <div className="property__block">

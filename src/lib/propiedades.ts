@@ -1,4 +1,4 @@
-import { ubicacionPublicaSoloComuna, type Condicion, type Operacion, type Propiedad, type ResumenStock, type TipoPropiedad } from '@/data/properties';
+import type { Condicion, Operacion, Propiedad, ResumenStock, TipoPropiedad } from '@/data/properties';
 import { obtenerDB } from './db';
 import { filtrarPropiedades, filtrosVacios } from './filters';
 import { resumenesStock } from './unidades';
@@ -95,7 +95,6 @@ function claveFolletoValida(clave: string | null | undefined, slug: string): cla
 }
 
 function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, publica: boolean): PropiedadAdmin {
-  const soloComuna = publica && ubicacionPublicaSoloComuna(f.tipo);
   return {
     id: f.id,
     estado: f.estado,
@@ -110,8 +109,8 @@ function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, pub
     ...(f.video_clave && CLAVE_VIDEO.test(f.video_clave) ? { video: urlVideoPropiedad(f.slug) } : {}),
     ...(claveFolletoValida(f.folleto_clave, f.slug) ? { folleto: `/folletos-propiedades/${f.slug}` } : {}),
     comuna: f.comuna,
-    sector: soloComuna ? '' : f.sector,
-    ...(soloComuna || f.latitud == null || f.longitud == null ? {} : { latitud: f.latitud, longitud: f.longitud }),
+    sector: publica ? '' : f.sector,
+    ...(!publica && f.latitud != null && f.longitud != null ? { latitud: f.latitud, longitud: f.longitud } : {}),
     precio: {
       valor: f.precio_valor,
       moneda: f.precio_moneda,

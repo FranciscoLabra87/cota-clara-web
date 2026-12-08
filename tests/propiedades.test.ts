@@ -148,7 +148,7 @@ describe('borrador y publicada', () => {
     expect(await slugsPublicados()).toEqual([{ slug: 'departamento-providencia', publicada: '2026-11-12' }]);
   });
 
-  it.each(['oficina', 'local', 'kiosko'] as const)('protege la ubicación guardada de un inmueble de tipo %s', async (tipo) => {
+  it.each(['casa', 'departamento', 'oficina', 'local', 'kiosko'] as const)('protege la ubicación guardada de un inmueble de tipo %s', async (tipo) => {
     const ubicacion = { sector: 'Av. Privada 123', latitud: -33.43, longitud: -70.61 };
     const slug = `${tipo}-providencia-1`;
     const otro = await crearPropiedad(datos({ tipo, slug, estado: 'PUBLICADA', ...ubicacion }));

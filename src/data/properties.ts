@@ -31,7 +31,7 @@ export type Propiedad = {
   condicion: Condicion;
   comuna: string;
   sector: string;
-  /** Coordenadas publicadas para ubicar el pin en el mapa. */
+  /** Coordenadas de la propiedad para uso interno del panel. */
   latitud?: number;
   longitud?: number;
   precio: Precio;
