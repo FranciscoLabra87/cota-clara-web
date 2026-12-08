@@ -1,8 +1,9 @@
 import { motivosFicha, nombreTipo, type Propiedad, tituloPropiedad } from '@/data/properties';
 import { site } from '@/data/site';
 import { ipDe } from '@/lib/auth';
+import { formatearRut, generarToken, normalizarRut, validarRut } from '@/lib/crypto';
 import { brokerPorCodigo, nombreDeBroker } from '@/lib/brokers';
-import { interesadoDesdeSolicitud } from '@/lib/crm';
+import { interesadoDesdeSolicitud } from '@/features/crm/servidor';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
 import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
@@ -78,6 +79,10 @@ export async function POST(request: Request) {
   const lead: Lead = {
     variante: texto(body.variante, 20),
     nombre: texto(body.nombre, 120),
+    // El RUT solo lo pide la reserva de visita. Se guarda con puntos y guion,
+    // como se lee. Si viene mal escrito se descarta en vez de rechazar la
+    // solicitud: el dato se puede pedir después por teléfono, el contacto no.
+    rut: ((valor) => (validarRut(valor) ? formatearRut(valor) : ''))(normalizarRut(body.rut)),
     email: texto(body.email, 160),
     telefono: texto(body.telefono, 40),
     tipo: texto(body.tipo, 40),
@@ -94,6 +99,11 @@ export async function POST(request: Request) {
 
   // Desde la ficha solo hay dos motivos; cualquier otra cosa es pedir información.
   if (lead.variante === 'visita' && !(motivosFicha as readonly string[]).includes(lead.motivo)) lead.motivo = motivosFicha[0];
+
+  // La llave del segundo paso de la reserva. Se guarda con la solicitud y se
+  // devuelve una sola vez, en esta respuesta: es lo único que autoriza a
+  // colgarle una visita a esta solicitud y no a la de otra persona.
+  const reservaClave = lead.variante === 'visita' && lead.propiedad ? generarToken() : null;
 
   const ip = ipDe(request);
 
@@ -112,7 +122,7 @@ export async function POST(request: Request) {
   // configurado; la solicitud no puede depender de eso.
   let id: number | null = null;
   try {
-    id = await guardarSolicitud(lead, ip, brokerId);
+    id = await guardarSolicitud(lead, ip, brokerId, reservaClave);
   } catch (e) {
     console.error('[lead] no se pudo guardar:', e instanceof Error ? e.message : 'error desconocido');
   }
@@ -149,7 +159,9 @@ export async function POST(request: Request) {
   // Guardada o avisada por correo: de cualquiera de las dos formas llegó.
   if (id !== null || envio.estado === 'enviado') {
     console.info('[lead] recibida', id ?? 'sin guardar', envio.estado, confirmacion);
-    return json({ ok: true });
+    // La clave solo sirve si la solicitud quedó guardada: sin fila que
+    // referenciar, el segundo paso no tiene de dónde colgarse.
+    return json({ ok: true, ...(id !== null && reservaClave ? { clave: reservaClave } : {}) });
   }
 
   // Ni guardada ni avisada: recién ahí se le dice a la persona que no llegó.

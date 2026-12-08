@@ -1,4 +1,4 @@
-/* Bloques: explorer (listado), filters */
+/* Bloques: explorer (listado), filters, catalogo-consulta */
 .explorer {
   display: flex;
   flex-direction: column;
@@ -80,9 +80,19 @@
   color: var(--color-petroleo);
 }
 
-.explorer__empty-text {
-  max-width: 46ch;
-  color: var(--color-texto-suave);
+.explorer__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.catalogo-consulta {
+  margin-block-start: clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: var(--radius-card);
+  background: var(--color-petroleo-100);
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
 /* ─── Ver más ───

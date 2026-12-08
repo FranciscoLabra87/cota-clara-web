@@ -228,7 +228,7 @@ const limpiarTitulo = (titulo: string) =>
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-export const tituloPropiedad = (p: Propiedad) =>
+export const tituloPropiedad = (p: Pick<Propiedad, 'titulo' | 'tipo' | 'comuna'>) =>
   p.titulo?.trim() ? limpiarTitulo(p.titulo) : `${nombreTipo(p.tipo)} · ${p.comuna}`;
 
 /**

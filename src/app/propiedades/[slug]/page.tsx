@@ -7,6 +7,7 @@ import { Gallery, type GalleryItem } from '@/components/Gallery';
 import { Icon } from '@/components/Icon';
 import { Illustration } from '@/components/Illustration';
 import { LeadForm } from '@/components/LeadForm';
+import { ReservaVisita } from '@/components/ReservaVisita';
 import { MortgageCalculator } from '@/components/MortgageCalculator';
 import { PageHero } from '@/components/PageHero';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -198,13 +199,13 @@ export default async function PropiedadPage({ params }: Params) {
               {formatPrecio(p.precio)}
               {periodo ? <span className="property-head__period"> {periodo}</span> : null}
             </p>
-            {/* El propósito de la ficha: que pidan información o una reunión. Llevan al formulario de la columna. */}
+            {/* El propósito de la ficha: que reserven la visita o pidan información. Llevan a los formularios de la columna. */}
             <div className="property-head__acciones">
-              <a className="button button--primary" href="#solicitar">
-                Pedir información
+              <a className="button button--primary" href="#reservar">
+                Reservar una visita
               </a>
-              <a className="button button--outline-light" href="#solicitar-reunion">
-                Agendar una reunión
+              <a className="button button--outline-light" href="#solicitar">
+                Pedir información
               </a>
             </div>
           </div>
@@ -311,6 +312,9 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
 
           <aside className="property__aside" aria-label="Contacto">
+            {/* Dos pasos: primero los datos, que quedan guardados igual, y
+                después el horario. La hora sale de la agenda del equipo. */}
+            <ReservaVisita propiedad={p.slug} titulo={tituloPropiedad(p)} ancla="reservar" />
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
@@ -383,8 +387,8 @@ export default async function PropiedadPage({ params }: Params) {
           {formatPrecio(p.precio)}
           {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
         </p>
-        <a className="button button--primary property-cta__action" href="#solicitar">
-          Pedir información
+        <a className="button button--primary property-cta__action" href="#reservar">
+          Reservar una visita
         </a>
       </div>
     </>

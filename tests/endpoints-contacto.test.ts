@@ -352,6 +352,7 @@ describe('confirmación a quien llenó el formulario', () => {
   const lead = {
     variante: 'tasacion',
     nombre: 'Camila Rojas',
+    rut: '',
     email: 'camila@example.com',
     telefono: '',
     tipo: '',
@@ -492,7 +493,7 @@ describe('formulario de la ficha de una propiedad', () => {
 
   it('el aviso dice qué se pidió y por cuál propiedad', () => {
     const ficha = { titulo: 'Casa con vista', precio: '5.000 UF · Venta', url: 'https://www.cotaclara.cl/propiedades/casa-quilpue', panel: 'https://www.cotaclara.cl/panel/propiedades/1/seguimiento' };
-    const lead = { variante: 'visita', nombre: 'Camila Rojas', email: 'camila@example.com', telefono: '', tipo: '', comuna: '', motivo: 'Agendar una reunión', fecha: '', mensaje: 'Hola', propiedad: 'casa-quilpue' };
+    const lead = { variante: 'visita', nombre: 'Camila Rojas', rut: '', email: 'camila@example.com', telefono: '', tipo: '', comuna: '', motivo: 'Agendar una reunión', fecha: '', mensaje: 'Hola', propiedad: 'casa-quilpue' };
 
     expect(asuntoLead(lead, ficha)).toBe('Solicitud de reunión · Camila Rojas · Casa con vista');
     expect(asuntoLead({ ...lead, motivo: 'Pedir información' }, ficha)).toBe('Consulta por propiedad · Camila Rojas · Casa con vista');

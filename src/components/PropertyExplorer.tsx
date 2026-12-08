@@ -10,7 +10,9 @@ import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, ORDEN_POR
 /** Cuántas tarjetas se pintan de una vez, y cuántas suma cada «Ver más». */
 const POR_TANDA = 24;
 
-export function PropertyExplorer({ propiedades, soloOficinas = false }: { propiedades: Propiedad[]; soloOficinas?: boolean }) {
+type Props = { propiedades: Propiedad[]; soloOficinas?: boolean; anclaConsulta: string };
+
+export function PropertyExplorer({ propiedades, soloOficinas = false, anclaConsulta }: Props) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -216,16 +218,16 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
       ) : (
         <div className="explorer__empty">
           <p className="explorer__empty-title">
-            {soloOficinas && !activos ? 'Por ahora no hay oficinas disponibles.' : `No hay ${plural} con esos filtros.`}
+            {activos ? `No hay ${plural} con esos filtros.` : `Por ahora no hay ${plural} disponibles.`}
           </p>
-          {!soloOficinas || activos ? (
-            <>
-              <p className="explorer__empty-text">Prueba con otra comuna o déjanos tu búsqueda y te avisamos cuando aparezca una.</p>
+          <div className="explorer__empty-actions">
+            <a className="button button--primary" href={`#${anclaConsulta}`}>Cuéntanos qué buscas</a>
+            {activos ? (
               <button type="button" className="button button--outline" onClick={() => aplicar(filtrosVacios)}>
                 Ver todas las {plural}
               </button>
-            </>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       )}
     </div>

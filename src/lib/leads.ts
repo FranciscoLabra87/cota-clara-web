@@ -5,6 +5,8 @@ import { enviarCorreo } from './correo';
 export type Lead = {
   variante: string;
   nombre: string;
+  /** Solo lo pide la reserva de visita; los otros formularios lo dejan vacío. */
+  rut: string;
   email: string;
   telefono: string;
   tipo: string;
@@ -49,14 +51,15 @@ export type EnvioLead =
   | { estado: 'error'; detalle: string };
 
 // Los clientes de correo no soportan variables CSS: aquí los colores van en duro.
-const AZUL = '#0B2F4A';
-const TERRACOTA = '#C65A32';
-const CARBON = '#222222';
-const GRIS = '#E6E6E6';
+export const AZUL = '#0B2F4A';
+export const TERRACOTA = '#C65A32';
+export const CARBON = '#222222';
+export const GRIS = '#E6E6E6';
 
 const ETIQUETAS: Record<keyof Lead, string> = {
   variante: 'Formulario',
   nombre: 'Nombre',
+  rut: 'RUT',
   email: 'Correo',
   telefono: 'Teléfono',
   tipo: 'Tipo de propiedad',
@@ -68,7 +71,7 @@ const ETIQUETAS: Record<keyof Lead, string> = {
 };
 
 // Orden de lectura en el correo; `variante` va en el asunto, no en la tabla.
-const ORDEN: (keyof Lead)[] = ['nombre', 'email', 'telefono', 'propiedad', 'tipo', 'comuna', 'motivo', 'fecha', 'mensaje'];
+const ORDEN: (keyof Lead)[] = ['nombre', 'rut', 'email', 'telefono', 'propiedad', 'tipo', 'comuna', 'motivo', 'fecha', 'mensaje'];
 
 const TITULOS: Record<string, string> = {
   tasacion: 'Solicitud de tasación',
@@ -78,7 +81,7 @@ const TITULOS: Record<string, string> = {
 
 const esReunion = (lead: Lead) => lead.variante === 'visita' && lead.motivo === MOTIVO_REUNION;
 
-const escapar = (valor: string) =>
+export const escapar = (valor: string) =>
   valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // El broker que trajo la solicitud va como una fila más del aviso al equipo,
@@ -179,7 +182,7 @@ const parrafosConfirmacion = (lead: Lead, ficha?: FichaLead | null) => [
   `${queSePidio(lead, ficha)} fue ingresada con éxito. Nuestro equipo la revisará y te contactaremos dentro de un día hábil.`,
 ];
 
-const NO_RESPONDER = 'Este es un correo automático, por favor no lo respondas.';
+export const NO_RESPONDER = 'Este es un correo automático, por favor no lo respondas.';
 
 // ─── Cabecera de marca ───
 //
@@ -190,7 +193,7 @@ const NO_RESPONDER = 'Este es un correo automático, por favor no lo respondas.'
 const LOGO_CORREO = `${site.url}/images/correo/logo-cota-clara.png`;
 
 /** Las vías para apurar la respuesta. Todas salen de site.ts. */
-const contactos = (ficha?: FichaLead | null) => {
+export const contactos = (ficha?: FichaLead | null) => {
   const saludoWhatsApp = ficha ? `Hola, escribo por «${ficha.titulo}» que vi en el sitio.` : 'Hola, acabo de escribirles desde el sitio.';
   return [
     { etiqueta: 'WhatsApp', valor: site.telefono, href: whatsappHref(saludoWhatsApp) },
@@ -223,7 +226,7 @@ export function textoConfirmacion(lead: Lead, ficha?: FichaLead | null, similare
   ].join('\n');
 }
 
-const htmlCabecera = () => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:${AZUL}">
+export const htmlCabecera = () => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:${AZUL}">
         <tr>
           <td style="padding:20px 24px;width:39px"><img src="${LOGO_CORREO}" width="39" height="40" alt="" style="display:block;width:39px;height:40px;border:0"></td>
           <td style="padding:20px 24px 20px 0;border-left:1px solid rgba(255,255,255,.5)">
@@ -233,7 +236,7 @@ const htmlCabecera = () => `<table role="presentation" cellpadding="0" cellspaci
         </tr>
       </table>`;
 
-const htmlContacto = (ficha?: FichaLead | null) => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">
+export const htmlContacto = (ficha?: FichaLead | null) => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">
         ${contactos(ficha)
           .map(
             ({ etiqueta, valor, href }) => `<tr>

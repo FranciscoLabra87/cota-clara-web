@@ -1,13 +1,14 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
-import { actualizarInteresado, borrarInteresado, ErrorCrm, esEtapa, moverEtapa, validarInteresado } from '@/lib/crm';
+import { esEtapa, validarInteresado } from '@/features/crm/modelo';
+import { actualizarInteresado, borrarInteresado, ErrorCrm, moverEtapa } from '@/features/crm/servidor';
 import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string }> };
 
-// Con `etapa` mueve la tarjeta a otra columna; sin ella, corrige los datos de
-// contacto. Son dos cambios distintos y nunca vienen juntos desde el tablero.
+// Con `etapa` mueve la tarjeta a otra columna. El formulario de ficha
+// actualiza los datos del interesado en una petición aparte.
 export async function PATCH(request: Request, { params }: Params) {
   const acceso = await exigirEquipoApi(request);
   if (!acceso.ok) return acceso.respuesta;
@@ -15,12 +16,14 @@ export async function PATCH(request: Request, { params }: Params) {
   const id = idDeRuta((await params).id);
   if (!id) return errorJson('Interesado no válido', 400);
 
-  let body: Record<string, unknown>;
+  let entrada: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    entrada = await request.json();
   } catch {
     return errorJson('Solicitud inválida', 400);
   }
+  if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) return errorJson('Solicitud inválida', 400);
+  const body = entrada as Record<string, unknown>;
 
   try {
     if ('etapa' in body) {
@@ -31,7 +34,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
     const validacion = validarInteresado(body);
     if (!validacion.ok) return errorJson(validacion.error, 422);
-    await actualizarInteresado(id, validacion.datos);
+    await actualizarInteresado(id, validacion.datos, acceso.sesion.usuario_id);
     return json({ ok: true });
   } catch (e) {
     if (e instanceof ErrorCrm) return errorJson(e.message, e.status);

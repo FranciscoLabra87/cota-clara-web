@@ -22,3 +22,6 @@ export const parrafos = (valor: string) =>
     .split(/\n\s*\n/)
     .map((parrafo) => parrafo.trim())
     .filter(Boolean);
+
+/** Igualar mayúsculas y tildes al comparar texto en buscadores. */
+export const normalizarBusqueda = (valor: string) => valor.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');

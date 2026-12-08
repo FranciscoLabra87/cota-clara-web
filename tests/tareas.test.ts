@@ -8,7 +8,7 @@ vi.mock('@/lib/db', () => ({
 }));
 
 const tareas = await import('@/lib/tareas');
-const crm = await import('@/lib/crm');
+const crm = await import('@/features/crm/servidor');
 const { POST: crearRuta } = await import('../src/app/api/panel/tareas/route');
 const { PATCH: cambiarRuta, DELETE: borrarRuta } = await import('../src/app/api/panel/tareas/[id]/route');
 

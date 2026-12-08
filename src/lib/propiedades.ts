@@ -1,4 +1,4 @@
-import { ubicacionPublicaSoloComuna, type Condicion, type Operacion, type Propiedad, type ResumenStock, type TipoPropiedad } from '@/data/properties';
+import { tituloPropiedad, ubicacionPublicaSoloComuna, type Condicion, type Operacion, type Propiedad, type ResumenStock, type TipoPropiedad } from '@/data/properties';
 import { obtenerDB } from './db';
 import { filtrarPropiedades, filtrosVacios } from './filters';
 import { resumenesStock } from './unidades';
@@ -278,6 +278,15 @@ export async function propiedadesDelPanel({ incluirBajas = false } = {}): Promis
     .prepare(`SELECT ${COLUMNAS} FROM propiedades ${filtro} ORDER BY (baja_en IS NOT NULL), actualizado_en DESC, id DESC`)
     .all<Fila>();
   return hidratar(results);
+}
+
+/** Títulos para elegir la propiedad de origen y mostrar los leads de propiedades dadas de baja. */
+export async function propiedadesParaCrm() {
+  const db = await obtenerDB();
+  const { results } = await db
+    .prepare('SELECT id, titulo, tipo, comuna, baja_en FROM propiedades ORDER BY actualizado_en DESC, id DESC')
+    .all<Pick<Fila, 'id' | 'titulo' | 'tipo' | 'comuna' | 'baja_en'>>();
+  return results.map((p) => ({ id: p.id, titulo: tituloPropiedad(p), baja: p.baja_en !== null }));
 }
 
 /** Con el id de cada foto, que el panel necesita para poder borrarlas. */

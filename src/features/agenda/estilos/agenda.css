@@ -1,0 +1,380 @@
+/* Agenda del panel: calendario del mes y la lista del día elegido. */
+
+.agenda {
+  max-width: 64rem;
+}
+
+.agenda__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.agenda__encabezado .panel__intro {
+  margin-bottom: 0;
+}
+
+.agenda__subtitulo {
+  margin: 0 0 var(--space-3);
+  color: var(--color-petroleo);
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+}
+
+.agenda__subtitulo::first-letter {
+  text-transform: uppercase;
+}
+
+/* ─── Aviso de visitas por confirmar ─── */
+
+.agenda__pendientes {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-terracota);
+  background: var(--color-terracota-100);
+  color: var(--color-petroleo);
+  font-weight: 600;
+}
+
+.agenda__salto {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-terracota-700);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ─── Calendario del mes ─── */
+
+.agenda__calendario {
+  margin-bottom: var(--space-8);
+  padding: clamp(var(--space-3), 2vw, var(--space-5));
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+}
+
+.agenda__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.agenda__barra .agenda__subtitulo {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.agenda__semana,
+.agenda__cuadricula {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.agenda__semana-dia {
+  padding-block: var(--space-1);
+  color: var(--color-texto-suave);
+  font-family: var(--ff-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.agenda__celda {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  background: var(--color-blanco);
+  font-family: var(--ff-display);
+  cursor: pointer;
+  transition:
+    border-color 0.24s var(--ease),
+    background-color 0.24s var(--ease);
+}
+
+.agenda__celda:hover {
+  border-color: var(--color-petroleo);
+}
+
+.agenda__celda--vacia {
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.agenda__celda--hoy {
+  background: var(--color-petroleo-100);
+}
+
+.agenda__celda--activa {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.agenda__celda-numero {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.agenda__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-height: 7px;
+}
+
+.agenda__marca {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-petroleo-700);
+}
+
+.agenda__celda--activa .agenda__marca {
+  background: var(--color-blanco);
+}
+
+.agenda__marca--visita {
+  background: var(--color-terracota);
+}
+
+.agenda__marca--cancelada {
+  background: var(--color-borde-control);
+}
+
+/* ─── Lista del día ─── */
+
+.agenda__lista {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda__evento {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  border: 1px solid var(--color-borde);
+  border-left: 3px solid var(--color-petroleo);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+}
+
+.agenda__evento--visita {
+  border-left-color: var(--color-terracota);
+}
+
+.agenda__hora {
+  display: grid;
+  place-items: center;
+  min-width: 3.75rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-petroleo-100);
+  color: var(--color-petroleo);
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.agenda__evento--visita .agenda__hora {
+  background: var(--color-terracota-100);
+}
+
+.agenda__cuerpo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda__fecha-completa,
+.agenda__lugar,
+.agenda__detalle {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.agenda__fecha-completa {
+  font-size: var(--fs-sm);
+}
+
+.agenda__titulo-evento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-petroleo);
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+}
+
+.agenda__estado {
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agenda__estado--pendiente {
+  background: var(--color-terracota-600);
+  color: var(--color-blanco);
+}
+
+.agenda__estado--confirmada {
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.agenda__estado--realizada {
+  background: var(--color-petroleo-100);
+  color: var(--color-petroleo);
+}
+
+.agenda__estado--cancelada {
+  background: var(--color-gris);
+  color: var(--color-texto-suave);
+  text-decoration: line-through;
+}
+
+.agenda__lugar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.agenda__lugar .icon {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+.agenda__detalle {
+  white-space: pre-wrap;
+}
+
+/* ─── Datos y acciones de una visita ─── */
+
+.agenda__visitante {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+}
+
+.agenda__visitante-datos,
+.agenda__visitante-contacto {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.agenda__visitante-contacto {
+  color: var(--color-texto-suave);
+}
+
+.agenda__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Los botones y los enlaces de la fila quedan a la misma altura: un Link es
+   inline y por sí solo no respeta el alto mínimo del área táctil. */
+.agenda__acciones > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.agenda__reagendar summary {
+  padding-block: var(--space-2);
+  color: var(--color-petroleo);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agenda__reagendar-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.agenda__reagendar-form .field {
+  flex: 1 1 8rem;
+}
+
+.agenda__aviso {
+  color: var(--color-petroleo);
+  font-weight: 600;
+}
+
+.agenda__vacio {
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-borde-control);
+  border-radius: var(--radius-card);
+  color: var(--color-texto-suave);
+}
+
+.agenda__formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.agenda__campo-completo {
+  grid-column: 1 / -1;
+}
+
+.agenda__formulario-pie {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 40rem) {
+  .agenda__celda {
+    min-height: 2.75rem;
+    padding: var(--space-1);
+  }
+
+  .agenda__celda-numero {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .agenda__formulario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

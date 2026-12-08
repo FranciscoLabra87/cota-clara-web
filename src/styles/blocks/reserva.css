@@ -1,0 +1,221 @@
+/* Reserva de visita: el formulario de dos pasos de la ficha. */
+
+.reserva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-terracota);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+}
+
+.reserva__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reserva__titulo {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--color-petroleo);
+}
+
+.reserva__intro {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.reserva__pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+
+.reserva__paso {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-pill);
+  font-family: var(--ff-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.reserva__paso--activo {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.reserva__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.reserva__fila > * {
+  flex: 1 1 10rem;
+}
+
+.reserva__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reserva__dias,
+.reserva__horas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.reserva__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 3.75rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-blanco);
+  font-family: var(--ff-display);
+  cursor: pointer;
+  transition:
+    border-color 0.24s var(--ease),
+    background-color 0.24s var(--ease),
+    color 0.24s var(--ease);
+}
+
+.reserva__dia:hover {
+  border-color: var(--color-petroleo);
+}
+
+.reserva__dia--activo {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.reserva__dia-semana {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.reserva__dia-mes {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.reserva__hora {
+  min-width: 4.25rem;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-blanco);
+  font-family: var(--ff-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-petroleo);
+  cursor: pointer;
+  transition:
+    border-color 0.24s var(--ease),
+    background-color 0.24s var(--ease),
+    color 0.24s var(--ease);
+}
+
+.reserva__hora:hover:not(:disabled) {
+  border-color: var(--color-terracota);
+  background: var(--color-terracota-100);
+}
+
+.reserva__hora:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.reserva__hora--sugerida {
+  border-color: var(--color-terracota-600);
+  background: var(--color-terracota-100);
+  text-transform: capitalize;
+}
+
+.reserva__sugerencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+}
+
+.reserva__sugerencias-titulo {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.reserva__nota {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.reserva__alerta {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-error);
+  background: var(--color-gris-50);
+  font-size: var(--fs-sm);
+  color: var(--color-error);
+}
+
+/* El campo trampa para bots: fuera de la vista, pero alcanzable por un script. */
+.reserva__honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reserva--listo {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.reserva__ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}

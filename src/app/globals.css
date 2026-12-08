@@ -1,4 +1,4 @@
-/* Cota Clara — estilos globales. Metodología BEM: un bloque por archivo en styles/blocks. */
+/* Cota Clara — estilos globales. Un archivo BEM por bloque compartido o módulo. */
 @import '../styles/tokens.css';
 @import '../styles/base.css';
 @import '../styles/blocks/button.css';
@@ -26,10 +26,14 @@
 @import '../styles/blocks/site-footer.css';
 @import '../styles/blocks/acceso.css';
 @import '../styles/blocks/panel.css';
+@import '../styles/blocks/reserva.css';
+@import '../features/agenda/estilos/agenda.css';
 @import '../styles/blocks/unidades.css';
 @import '../styles/blocks/capacidad.css';
 @import '../styles/blocks/drive.css';
-@import '../styles/blocks/crm.css';
+@import '../features/crm/estilos/crm.css';
+@import '../features/crm/estilos/crm-interesados.css';
+@import '../features/crm/estilos/crm-propiedades.css';
 @import '../styles/blocks/tareas.css';
 @import '../styles/blocks/ficha-tecnica.css';
 @import '../styles/blocks/ficha-comercial.css';

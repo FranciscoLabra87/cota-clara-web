@@ -1,26 +1,24 @@
-import type { Sesion } from './auth';
-import type { Etapa, TipoActividad, TipoManual } from './crm-etapas';
-import { obtenerDB } from './db';
+import type { Sesion } from '@/lib/auth';
+import { obtenerDB } from '@/lib/db';
+import type { Lead } from '@/lib/leads';
 import { MOTIVO_REUNION } from '@/data/properties';
-import type { Lead } from './leads';
-
-// CRM del panel: los interesados de cada propiedad, la etapa en que va cada
-// uno (las columnas del kanban) y su historial de llamadas, visitas físicas,
-// mensajes y notas. Es interno: el sitio público nunca lee estas tablas.
-
-export {
-  ETAPAS,
-  TIPOS_ACTIVIDAD,
-  esEtapa,
-  esTipoManual,
-  nombreActividad,
-  nombreEtapa,
+import {
+  MAX_DETALLE,
+  type Actividad,
+  type CanalManual,
+  type DatosInteresado,
   type Etapa,
+  type Interesado,
+  type Plazo,
+  type Renta,
+  type Resumen,
+  type Semaforo,
   type TipoActividad,
   type TipoManual,
-} from './crm-etapas';
+  type Valoracion,
+} from './modelo';
 
-/** Las que cuentan como contacto con el cliente para «último contacto». */
+// Los contactos cuentan para el último contacto de la propiedad.
 const CONTACTOS = `('llamada','visita','mensaje')`;
 const CERRADAS = `('cerrado','descartado')`;
 
@@ -33,61 +31,6 @@ export class ErrorCrm extends Error {
   }
 }
 
-export type Interesado = {
-  id: number;
-  propiedadId: number;
-  nombre: string;
-  telefono: string;
-  email: string;
-  etapa: Etapa;
-  origen: 'manual' | 'formulario';
-  creadoPor: number | null;
-  /** UTC, como lo entrega SQLite. */
-  creadoEn: string;
-};
-
-export type Actividad = {
-  id: number;
-  interesadoId: number;
-  tipo: TipoActividad;
-  detalle: string;
-  usuarioNombre: string | null;
-  /** UTC, como lo entrega SQLite. */
-  fecha: string;
-};
-
-export type UltimoContacto = {
-  tipo: TipoActividad;
-  usuarioNombre: string | null;
-  interesadoNombre: string;
-  fecha: string;
-};
-
-export type Resumen = {
-  interesados: number;
-  activos: number;
-  llamadas: number;
-  visitas: number;
-  ultimo: UltimoContacto | null;
-};
-
-// ─── Validación ───
-
-const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export type DatosInteresado = { nombre: string; telefono: string; email: string };
-
-export function validarInteresado(body: Record<string, unknown>): { ok: true; datos: DatosInteresado } | { ok: false; error: string } {
-  const nombre = texto(body.nombre, 120);
-  if (nombre.length < 2) return { ok: false, error: 'Escribe el nombre del interesado' };
-  const email = texto(body.email, 160);
-  if (email && !EMAIL.test(email)) return { ok: false, error: 'El correo no es válido' };
-  return { ok: true, datos: { nombre, telefono: texto(body.telefono, 40), email } };
-}
-
-export const MAX_DETALLE = 2000;
-
 // ─── Lecturas ───
 
 type FilaInteresado = {
@@ -96,11 +39,25 @@ type FilaInteresado = {
   nombre: string;
   telefono: string;
   email: string;
+  perfil_profesional: string;
+  renta: Renta;
+  sector: string;
+  plazo: Plazo;
+  valoracion: Valoracion;
+  semaforo: Semaforo;
+  problema: string;
+  diagnostico: string;
+  canal: CanalManual;
+  marketing_aceptado_en: string | null;
   etapa: Etapa;
   origen: 'manual' | 'formulario';
   creado_por: number | null;
   creado_en: string;
 };
+
+const COLUMNAS_INTERESADO =
+  `id, propiedad_id, nombre, telefono, email, perfil_profesional, renta, sector, plazo, valoracion,
+   semaforo, problema, diagnostico, canal, marketing_aceptado_en, etapa, origen, creado_por, creado_en`;
 
 const aInteresado = (f: FilaInteresado): Interesado => ({
   id: f.id,
@@ -108,37 +65,57 @@ const aInteresado = (f: FilaInteresado): Interesado => ({
   nombre: f.nombre,
   telefono: f.telefono,
   email: f.email,
+  perfilProfesional: f.perfil_profesional,
+  renta: f.renta,
+  sector: f.sector,
+  plazo: f.plazo,
+  valoracion: f.valoracion,
+  semaforo: f.semaforo,
+  problema: f.problema,
+  diagnostico: f.diagnostico,
+  canal: f.origen === 'formulario' ? 'web' : f.canal,
+  aceptaMarketing: f.marketing_aceptado_en !== null,
   etapa: f.etapa,
   origen: f.origen,
   creadoPor: f.creado_por,
   creadoEn: f.creado_en,
 });
 
-export async function interesadosDe(propiedadId: number): Promise<Interesado[]> {
+export async function interesadosDe(propiedadId?: number): Promise<Interesado[]> {
   const db = await obtenerDB();
+  const filtro = propiedadId === undefined ? '' : 'WHERE propiedad_id = ?';
   const { results } = await db
     .prepare(
-      `SELECT id, propiedad_id, nombre, telefono, email, etapa, origen, creado_por, creado_en
-       FROM crm_interesados WHERE propiedad_id = ? ORDER BY actualizado_en DESC, id DESC`,
+      `SELECT ${COLUMNAS_INTERESADO}
+       FROM crm_interesados ${filtro} ORDER BY actualizado_en DESC, id DESC`,
     )
-    .bind(propiedadId)
+    .bind(...(propiedadId === undefined ? [] : [propiedadId]))
     .all<FilaInteresado>();
   return results.map(aInteresado);
 }
 
 /** Todo el historial de los interesados de una propiedad, lo más nuevo primero. */
-export async function actividadesDe(propiedadId: number): Promise<Actividad[]> {
+export function actividadesDe(propiedadId?: number): Promise<Actividad[]> {
+  return listarActividades('i.propiedad_id', propiedadId);
+}
+
+export function actividadesDeInteresado(interesadoId: number): Promise<Actividad[]> {
+  return listarActividades('a.interesado_id', interesadoId);
+}
+
+async function listarActividades(campo: 'i.propiedad_id' | 'a.interesado_id', id?: number): Promise<Actividad[]> {
   const db = await obtenerDB();
+  const filtro = id === undefined ? '' : `WHERE ${campo} = ?`;
   const { results } = await db
     .prepare(
       `SELECT a.id, a.interesado_id, a.tipo, a.detalle, u.nombre AS usuario_nombre, a.fecha
        FROM crm_actividades a
        JOIN crm_interesados i ON i.id = a.interesado_id
        LEFT JOIN usuarios u ON u.id = a.usuario_id
-       WHERE i.propiedad_id = ?
+       ${filtro}
        ORDER BY a.fecha DESC, a.id DESC`,
     )
-    .bind(propiedadId)
+    .bind(...(id === undefined ? [] : [id]))
     .all<{ id: number; interesado_id: number; tipo: TipoActividad; detalle: string; usuario_nombre: string | null; fecha: string }>();
   return results.map((f) => ({
     id: f.id,
@@ -213,62 +190,138 @@ export async function resumenes(propiedadId?: number): Promise<Map<number, Resum
 
 // ─── Escrituras ───
 
-async function existePropiedad(propiedadId: number) {
-  const db = await obtenerDB();
-  return !!(await db.prepare(`SELECT id FROM propiedades WHERE id = ?`).bind(propiedadId).first());
-}
-
 export async function crearInteresado(
   propiedadId: number,
   datos: DatosInteresado,
   usuarioId: number,
+  { etapa = 'nuevo', nota = '' }: { etapa?: Etapa; nota?: string } = {},
 ): Promise<number> {
-  if (!(await existePropiedad(propiedadId))) throw new ErrorCrm('La propiedad no existe', 404);
+  if (nota.length > MAX_DETALLE) throw new ErrorCrm(`La observación pasa de ${MAX_DETALLE} caracteres`, 422);
   const db = await obtenerDB();
-  const fila = await db
+  const insertar = db
     .prepare(
-      `INSERT INTO crm_interesados (propiedad_id, nombre, telefono, email, creado_por)
-       VALUES (?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO crm_interesados (
+         propiedad_id, nombre, telefono, email, perfil_profesional, renta, sector, plazo, valoracion, canal, etapa,
+         creado_por, marketing_aceptado_en, marketing_aceptado_por, semaforo, problema, diagnostico
+       )
+       SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+              CASE WHEN ? THEN datetime('now') END, ?, ?, ?, ?
+       FROM propiedades WHERE id = ? RETURNING id`,
     )
-    .bind(propiedadId, datos.nombre, datos.telefono, datos.email, usuarioId)
-    .first<{ id: number }>();
-  return fila!.id;
+    .bind(
+      datos.nombre,
+      datos.telefono,
+      datos.email ?? '',
+      datos.perfilProfesional ?? '',
+      datos.renta ?? 'sin_evaluar',
+      datos.sector ?? '',
+      datos.plazo ?? 'sin_definir',
+      datos.valoracion ?? 'sin_valorar',
+      datos.canal ?? 'manual',
+      etapa,
+      usuarioId,
+      Number(datos.aceptaMarketing === true),
+      datos.aceptaMarketing ? usuarioId : null,
+      datos.semaforo ?? 'sin_evaluar',
+      datos.problema ?? '',
+      datos.diagnostico ?? '',
+      propiedadId,
+    );
+  // La nota se asocia a la última inserción solo si esta creó la fila en el lote.
+  const sentencias = [insertar];
+  if (nota) {
+    sentencias.push(
+      db
+        .prepare(
+          `INSERT INTO crm_actividades (interesado_id, tipo, detalle, usuario_id)
+           SELECT last_insert_rowid(), 'nota', ?, ? WHERE changes() = 1`,
+        )
+        .bind(nota, usuarioId),
+    );
+  }
+  const [{ results }] = await db.batch<{ id: number }>(sentencias);
+  if (!results.length) throw new ErrorCrm('La propiedad no existe', 404);
+  return results[0].id;
 }
 
-async function interesadoPorId(id: number) {
+export async function interesadoPorId(id: number): Promise<Interesado> {
   const db = await obtenerDB();
   const fila = await db
-    .prepare(
-      `SELECT id, propiedad_id, nombre, telefono, email, etapa, origen, creado_por, creado_en FROM crm_interesados WHERE id = ?`,
-    )
+    .prepare(`SELECT ${COLUMNAS_INTERESADO} FROM crm_interesados WHERE id = ?`)
     .bind(id)
     .first<FilaInteresado>();
   if (!fila) throw new ErrorCrm('El interesado ya no existe', 404);
   return aInteresado(fila);
 }
 
-export async function actualizarInteresado(id: number, datos: DatosInteresado): Promise<void> {
-  await interesadoPorId(id);
+export async function actualizarInteresado(id: number, datos: DatosInteresado, usuarioId: number): Promise<void> {
   const db = await obtenerDB();
-  await db
+  const fila = await db
     .prepare(
-      `UPDATE crm_interesados SET nombre = ?, telefono = ?, email = ?, actualizado_en = datetime('now') WHERE id = ?`,
+      `UPDATE crm_interesados SET
+         nombre = ?1, telefono = ?2, email = COALESCE(?3, email),
+         perfil_profesional = COALESCE(?4, perfil_profesional),
+         renta = COALESCE(?5, renta),
+         sector = COALESCE(?6, sector),
+         plazo = COALESCE(?7, plazo),
+         valoracion = COALESCE(?8, valoracion),
+         canal = CASE WHEN origen = 'manual' THEN COALESCE(?9, canal) ELSE canal END,
+         marketing_aceptado_en = CASE
+           WHEN ?10 = 1 AND (marketing_aceptado_en IS NULL OR email <> ?3 COLLATE NOCASE) THEN datetime('now')
+           WHEN ?10 = 0 OR (?10 IS NULL AND email <> ?3 COLLATE NOCASE) THEN NULL
+           ELSE marketing_aceptado_en
+         END,
+         marketing_aceptado_por = CASE
+           WHEN ?10 = 1 AND (marketing_aceptado_en IS NULL OR email <> ?3 COLLATE NOCASE) THEN ?11
+           WHEN ?10 = 0 OR (?10 IS NULL AND email <> ?3 COLLATE NOCASE) THEN NULL
+           ELSE marketing_aceptado_por
+         END,
+         semaforo = COALESCE(?12, semaforo),
+         problema = COALESCE(?13, problema),
+         diagnostico = COALESCE(?14, diagnostico),
+         actualizado_en = datetime('now')
+       WHERE id = ?15 RETURNING id`,
     )
-    .bind(datos.nombre, datos.telefono, datos.email, id)
-    .run();
+    .bind(
+      datos.nombre,
+      datos.telefono,
+      datos.email ?? null,
+      datos.perfilProfesional ?? null,
+      datos.renta ?? null,
+      datos.sector ?? null,
+      datos.plazo ?? null,
+      datos.valoracion ?? null,
+      datos.canal ?? null,
+      datos.aceptaMarketing === undefined ? null : Number(datos.aceptaMarketing),
+      usuarioId,
+      datos.semaforo ?? null,
+      datos.problema ?? null,
+      datos.diagnostico ?? null,
+      id,
+    )
+    .first<{ id: number }>();
+  if (!fila) throw new ErrorCrm('El interesado ya no existe', 404);
 }
 
 /** Mueve la tarjeta y deja el cambio en el historial, en una sola transacción. */
 export async function moverEtapa(id: number, etapa: Etapa, usuarioId: number): Promise<void> {
-  const actual = await interesadoPorId(id);
-  if (actual.etapa === etapa) return;
   const db = await obtenerDB();
-  await db.batch([
-    db.prepare(`UPDATE crm_interesados SET etapa = ?, actualizado_en = datetime('now') WHERE id = ?`).bind(etapa, id),
+  const [, movimiento] = await db.batch<{ id: number }>([
     db
-      .prepare(`INSERT INTO crm_actividades (interesado_id, tipo, detalle, usuario_id) VALUES (?, 'etapa', ?, ?)`)
-      .bind(id, etapa, usuarioId),
+      .prepare(
+        `INSERT INTO crm_actividades (interesado_id, tipo, detalle, usuario_id)
+         SELECT id, 'etapa', ?, ? FROM crm_interesados WHERE id = ? AND etapa <> ?`,
+      )
+      .bind(etapa, usuarioId, id, etapa),
+    db
+      .prepare(
+        `UPDATE crm_interesados
+         SET etapa = ?1, actualizado_en = CASE WHEN etapa <> ?1 THEN datetime('now') ELSE actualizado_en END
+         WHERE id = ?2 RETURNING id`,
+      )
+      .bind(etapa, id),
   ]);
+  if (!movimiento.results.length) throw new ErrorCrm('El interesado ya no existe', 404);
 }
 
 export async function registrarActividad(

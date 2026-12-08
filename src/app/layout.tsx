@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { SitioPublico } from '@/components/SitioPublico';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { site } from '@/data/site';
 import './globals.css';
@@ -60,12 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
-        <Header />
-        <main id="contenido" className="site-main">
+        <SitioPublico cabecera={<Header />} pie={<Footer />} contacto={<WhatsAppButton />}>
           {children}
-        </main>
-        <Footer />
-        <WhatsAppButton />
+        </SitioPublico>
       </body>
     </html>
   );
