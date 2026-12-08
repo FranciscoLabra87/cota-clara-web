@@ -71,9 +71,15 @@ export type Imagen = {
 export type CopyPiezas = {
   impacto: { rotulo: string; titular: string; bajada: string; dato: string; capsulas: string[] };
   beneficios: { rotulo: string; titular: string };
-  arquitectura: { rotulo: string; titular: string; items: string[] };
+  arquitectura: { rotulo: string; titular: string; items: string[]; fotos?: string[] };
   ubicacion: { rotulo: string; titular: string; items: string[] };
-  inversion: { rotulo: string; titular: string; cuerpo: string; datos: { rotulo: string; valor: string }[] };
+  inversion: {
+    rotulo: string;
+    titular: string;
+    cuerpo: string;
+    datos: { rotulo: string; valor: string }[];
+    foto?: string;
+  };
   conversion: { rotulo: string; titular: string; cuerpo: string; boton: string };
 };
 
@@ -306,7 +312,7 @@ export const martinDeSolier: Proyecto = {
     },
     beneficios: {
       rotulo: 'Las condiciones',
-      titular: 'Lo que hay sobre la mesa, sin letra chica',
+      titular: 'Las condiciones, sin letra chica',
     },
     arquitectura: {
       rotulo: 'El edificio',
@@ -317,6 +323,15 @@ export const martinDeSolier: Proyecto = {
         'Salón gourmet, salón común abierto y hall de acceso',
         'Lavandería, bicicleteros y estacionamientos subterráneos',
         'Departamentos full electric, con cocina amoblada y baño en suite',
+      ],
+      // El mosaico alterna espacio común e interior: cinco fotos del mismo
+      // edificio se parecen demasiado entre ellas si van todas del patio.
+      fotos: [
+        'comun-piscina--2000x1500.jpg',
+        'interior-living-2d--1935x1451.jpg',
+        'comun-gimnasio--1130x848.jpg',
+        'interior-dormitorio-2d--1171x878.jpg',
+        'comun-quincho--1011x759.jpg',
       ],
     },
     ubicacion: {
@@ -340,6 +355,7 @@ export const martinDeSolier: Proyecto = {
         { rotulo: '1 dormitorio', valor: '31,30 m²' },
         { rotulo: '2 dormitorios', valor: '44,34 m²' },
       ],
+      foto: 'interior-living-1d--1986x1490.jpg',
     },
     conversion: {
       rotulo: 'Conversemos',

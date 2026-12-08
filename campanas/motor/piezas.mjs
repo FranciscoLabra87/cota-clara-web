@@ -259,7 +259,9 @@ export async function arquitectura(ctx) {
   const hChica = Math.round((disponible - hGrande) / filas);
 
   let y = yMosaico;
-  const elegidas = proyecto.imagenes.arquitectura.slice(0, 1 + 2 * filas);
+  const elegidas = (c.arquitectura.fotos ?? proyecto.imagenes.arquitectura.map((i) => i.archivo))
+    .slice(0, 1 + 2 * filas)
+    .map((archivo) => ({ archivo }));
   const grande = await foto(elegidas[0].archivo, a.ancho, hGrande);
   partes.push(imagen({ href: grande, x: a.x, y, ancho: a.ancho, alto: hGrande, radio: 14, id: 'arq0' }));
   y += hGrande + hueco;
@@ -336,8 +338,8 @@ export async function inversion(ctx) {
 
   const yFoto = a.y + p.alto;
   const hFoto = Math.max(220, limiteContenido(formato) - yFoto);
-  const elegida = proyecto.imagenes.arquitectura[6] ?? proyecto.imagenes.arquitectura[0];
-  const href = await foto(elegida.archivo, a.ancho, hFoto);
+  const elegida = c.inversion.foto ?? proyecto.imagenes.arquitectura[0].archivo;
+  const href = await foto(elegida, a.ancho, hFoto);
 
   partes.push(p.soltar(a.y));
   partes.push(imagen({ href, x: a.x, y: yFoto, ancho: a.ancho, alto: hFoto, radio: 14, id: 'inv' }));
