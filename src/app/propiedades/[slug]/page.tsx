@@ -216,6 +216,14 @@ export default async function PropiedadPage({ params }: Params) {
           <div className="property__main">
             <Gallery items={galeria(p)} />
 
+            {p.folleto ? (
+              <div className="property__block">
+                <a className="button button--outline button--sm" href={p.folleto} download rel="noopener">
+                  Descargar folleto (PDF)
+                </a>
+              </div>
+            ) : null}
+
             {p.video ? (
               <section className="property-video" aria-labelledby="video-propiedad-titulo">
                 <h2 className="property__title" id="video-propiedad-titulo">Recorrido en video</h2>

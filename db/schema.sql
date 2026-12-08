@@ -115,6 +115,8 @@ CREATE TABLE IF NOT EXISTS propiedades (
   -- Un único MP4 público por propiedad. La clave apunta al prefijo privado
   -- videos-propiedades/ del bucket R2 y nunca se expone directamente.
   video_clave      TEXT,
+  -- Folleto público con clave privada y descarga controlada por publicación.
+  folleto_clave    TEXT,
   -- Las dos siguientes existen en las bases local y de producción desde antes,
   -- están vacías y no las lee ningún código. Van acá para que una base nueva
   -- tenga las mismas columnas que las que ya corren.

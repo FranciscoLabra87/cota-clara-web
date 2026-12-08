@@ -25,6 +25,7 @@ type Fila = {
   operacion: Operacion;
   condicion: Condicion;
   video_clave: string | null;
+  folleto_clave: string | null;
   comuna: string;
   sector: string;
   latitud: number | null;
@@ -60,7 +61,7 @@ type Fila = {
   fotos_total: number;
 };
 
-const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
+const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, folleto_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
   dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
   orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
   destacada, publicada, estado, baja_en, ilustracion_seed, ilustracion_tono,
@@ -84,7 +85,13 @@ export const urlFoto = (clave: string) => `/fotos/${clave}`;
 const SLUG_PUBLICO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CLAVE_VIDEO = /^videos-propiedades\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{12}\.mp4$/;
 
+const CLAVE_FOLLETO = /^folletos-propiedades\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{12}\.pdf$/;
+
 export const urlVideoPropiedad = (slug: string) => `/videos-propiedades/${slug}`;
+
+function claveFolletoValida(clave: string | null | undefined, slug: string): clave is string {
+  return !!clave && CLAVE_FOLLETO.test(clave) && clave.startsWith(`folletos-propiedades/${slug}/`);
+}
 
 function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, publica: boolean): PropiedadAdmin {
   const soloComuna = publica && ubicacionPublicaSoloComuna(f.tipo);
@@ -100,6 +107,7 @@ function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, pub
     operacion: f.operacion,
     condicion: f.condicion,
     ...(f.video_clave && CLAVE_VIDEO.test(f.video_clave) ? { video: urlVideoPropiedad(f.slug) } : {}),
+    ...(claveFolletoValida(f.folleto_clave, f.slug) ? { folleto: `/folletos-propiedades/${f.slug}` } : {}),
     comuna: f.comuna,
     sector: soloComuna ? '' : f.sector,
     ...(soloComuna || f.latitud == null || f.longitud == null ? {} : { latitud: f.latitud, longitud: f.longitud }),
@@ -272,6 +280,18 @@ export async function videoPublicadoPorSlug(slug: string): Promise<string | null
     .first<{ video_clave: string | null }>();
   const clave = fila?.video_clave?.trim();
   return clave && CLAVE_VIDEO.test(clave) ? clave : null;
+}
+
+/** Sirve el folleto solo mientras la propiedad siga publicada. */
+export async function folletoPublicadoPorSlug(slug: string): Promise<string | null> {
+  if (!SLUG_PUBLICO.test(slug)) return null;
+  const db = await obtenerDB();
+  const fila = await db
+    .prepare(`SELECT folleto_clave FROM propiedades WHERE slug = ? AND estado = 'PUBLICADA' AND baja_en IS NULL`)
+    .bind(slug)
+    .first<{ folleto_clave: string | null }>();
+  const clave = fila?.folleto_clave;
+  return claveFolletoValida(clave, slug) ? clave : null;
 }
 
 /** La propiedad publicada que alguien consultó desde su ficha, para armar el aviso del lead. Sin fotos. */

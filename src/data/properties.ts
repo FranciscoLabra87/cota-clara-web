@@ -61,6 +61,8 @@ export type Propiedad = {
   altImagenes?: string[];
   /** MP4 público servido por slug, sin exponer su clave privada de R2. */
   video?: string;
+  /** Folleto público servido por slug desde el bucket privado. */
+  folleto?: string;
   /** Resumen del stock, solo en los proyectos (condicion 'nuevo') que tienen unidades cargadas. */
   stock?: ResumenStock;
 };
