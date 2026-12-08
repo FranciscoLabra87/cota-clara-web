@@ -5,7 +5,7 @@ import type { MapaFicha } from '@/lib/ficha-mapa';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 
 const propiedad: PropiedadAdmin = {
-  id: 81, estado: 'BORRADOR', bajaEn: null, slug: 'casa-prueba', titulo: 'Casa de prueba',
+  id: 81, estado: 'BORRADOR', bajaEn: null, fotosTotal: 0, slug: 'casa-prueba', titulo: 'Casa de prueba',
   tipo: 'casa', operacion: 'venta', condicion: 'usado', comuna: 'La Reina', sector: '',
   precio: { valor: 8900, moneda: 'UF' }, dormitorios: 0, banos: 0,
   estacionamientos: 0, bodegas: 0, superficieUtil: 0, superficieTotal: 0,

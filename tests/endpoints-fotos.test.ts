@@ -23,7 +23,7 @@ vi.mock('@/lib/db', () => ({
 const { POST: subir, PUT: reordenar } = await import('../src/app/api/panel/propiedades/[id]/fotos/route');
 const { DELETE: borrarFoto } = await import('../src/app/api/panel/propiedades/[id]/fotos/[fotoId]/route');
 const { GET: servirFoto } = await import('../src/app/fotos/[...clave]/route');
-const { crearPropiedad, fotosDePropiedad } = await import('@/lib/propiedades');
+const { crearPropiedad, fotosDePropiedad, propiedadesDelPanel } = await import('@/lib/propiedades');
 
 const ruta = (id: string | number) => ({ params: Promise.resolve({ id: String(id) }) });
 const rutaFoto = (id: string | number, fotoId: string | number) => ({
@@ -378,5 +378,92 @@ describe('las fotos reducidas que pide next/image con ?w=', () => {
     const res = await get(clave, '?w=256');
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('image/png');
+  });
+});
+
+
+// La portada y el conteo viven en columnas de `propiedades`, copiadas de
+// propiedad_fotos (ver db/migrations/20261208_portada.sql). Si un endpoint
+// olvidara recalcularlas, el listado mostraría la foto vieja o ninguna, y el
+// panel contaría mal. Acá se comprueba a través de los endpoints de verdad.
+describe('portada desnormalizada', () => {
+  const laDelPanel = async () => (await propiedadesDelPanel()).find((p) => p.id === id)!;
+
+  it('subir la primera foto la deja como portada', async () => {
+    expect((await laDelPanel()).imagenes).toBeUndefined();
+
+    const { url } = await subirPng();
+
+    const p = await laDelPanel();
+    expect(p.imagenes).toEqual([url]);
+    expect(p.fotosTotal).toBe(1);
+  });
+
+  it('subir la segunda no cambia la portada pero sí el conteo', async () => {
+    const { url } = await subirPng();
+    await subirPng();
+
+    const p = await laDelPanel();
+    expect(p.imagenes).toEqual([url]);
+    expect(p.fotosTotal).toBe(2);
+  });
+
+  it('borrar la portada asciende a la siguiente', async () => {
+    const primera = await subirPng();
+    const segunda = await subirPng();
+
+    const res = await borrarFoto(
+      pedir(`/api/panel/propiedades/${id}/fotos/${primera.id}`, cookie, { method: 'DELETE' }),
+      rutaFoto(id, primera.id),
+    );
+    expect(res.status).toBe(200);
+
+    const p = await laDelPanel();
+    expect(p.imagenes).toEqual([segunda.url]);
+    expect(p.fotosTotal).toBe(1);
+  });
+
+  it('reordenar cambia la portada', async () => {
+    const primera = await subirPng();
+    const segunda = await subirPng();
+
+    const res = await reordenar(
+      pedir(`/api/panel/propiedades/${id}/fotos`, cookie, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orden: [segunda.id, primera.id] }),
+      }),
+      ruta(id),
+    );
+    expect(res.status).toBe(200);
+
+    expect((await laDelPanel()).imagenes).toEqual([segunda.url]);
+  });
+
+  it('un reordenamiento rechazado deja la portada como estaba', async () => {
+    const primera = await subirPng();
+    const segunda = await subirPng();
+
+    // Lista vieja: le falta una foto, así que el endpoint responde 409.
+    const res = await reordenar(
+      pedir(`/api/panel/propiedades/${id}/fotos`, cookie, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orden: [segunda.id] }),
+      }),
+      ruta(id),
+    );
+    expect(res.status).toBe(409);
+
+    expect((await laDelPanel()).imagenes).toEqual([primera.url]);
+  });
+
+  it('borrar la única foto deja la propiedad sin portada', async () => {
+    const { id: fotoId } = await subirPng();
+    await borrarFoto(pedir(`/api/panel/propiedades/${id}/fotos/${fotoId}`, cookie, { method: 'DELETE' }), rutaFoto(id, fotoId));
+
+    const p = await laDelPanel();
+    expect(p.imagenes).toBeUndefined();
+    expect(p.fotosTotal).toBe(0);
   });
 });

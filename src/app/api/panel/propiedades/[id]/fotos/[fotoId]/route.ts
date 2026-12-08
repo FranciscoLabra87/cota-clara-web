@@ -1,6 +1,7 @@
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerDB, obtenerFotos } from '@/lib/db';
 import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
+import { recalcularPortada } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,8 @@ export async function DELETE(request: Request, { params }: Params) {
   if (!foto) return errorJson('No existe esa foto', 404);
 
   await db.prepare(`DELETE FROM propiedad_fotos WHERE id = ?`).bind(fotoId).run();
+  // Si la que se borró era la portada, ahora lo es la siguiente.
+  await recalcularPortada(id);
   const bucket = await obtenerFotos();
   await bucket.delete(foto.clave);
 

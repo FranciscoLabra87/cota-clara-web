@@ -24,6 +24,7 @@ const {
   propiedadesDelPanel,
   propiedadesDestacadas,
   propiedadesPublicadas,
+  recalcularPortada,
   slugEnUso,
   slugificar,
   slugsPublicados,
@@ -62,10 +63,15 @@ const datos = (p: Partial<DatosPropiedad> = {}): DatosPropiedad => ({
   ...p,
 });
 
-const agregarFoto = (propiedadId: number, clave: string, orden: number) =>
-  env.DB.prepare('INSERT INTO propiedad_fotos (propiedad_id, clave, alt, orden) VALUES (?, ?, ?, ?)')
+// Inserta la foto y recalcula la portada, que es lo que hacen los endpoints.
+// Sin el recálculo la columna portada_clave queda vacía y los listados no
+// muestran la foto: la desnormalización hay que mantenerla también acá.
+const agregarFoto = async (propiedadId: number, clave: string, orden: number) => {
+  await env.DB.prepare('INSERT INTO propiedad_fotos (propiedad_id, clave, alt, orden) VALUES (?, ?, ?, ?)')
     .bind(propiedadId, clave, '', orden)
     .run();
+  await recalcularPortada(propiedadId);
+};
 
 // La base se arma de cero en cada prueba (ver tests/esquema.ts), así que los
 // ids vuelven a partir de 1 y nada queda colgando entre una y otra.
@@ -200,6 +206,105 @@ describe('orden de las fotos', () => {
     const porSlug = Object.fromEntries((await propiedadesPublicadas()).map((p) => [p.slug, p.imagenes]));
     expect(porSlug['departamento-providencia']).toEqual(['/fotos/propiedades/1/100-a.png']);
     expect(porSlug['casa-con-fotos']).toEqual(['/fotos/propiedades/2/100-z.png']);
+  });
+});
+
+// Los listados traen solo la portada, leída de las columnas desnormalizadas de
+// `propiedades`, para no recorrer todas las fotos del inventario en cada
+// render. Ver db/migrations/20261208_portada.sql.
+describe('portada desnormalizada', () => {
+  it('el listado trae una sola foto aunque la propiedad tenga varias', async () => {
+    await cambiarEstado(id, 'PUBLICADA');
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(id, 'propiedades/1/200-b.png', 1);
+    await agregarFoto(id, 'propiedades/1/300-c.png', 2);
+
+    const [p] = await propiedadesPublicadas();
+    expect(p.imagenes).toEqual(['/fotos/propiedades/1/100-a.png']);
+  });
+
+  it('la ficha sí trae la galería completa', async () => {
+    await cambiarEstado(id, 'PUBLICADA');
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(id, 'propiedades/1/200-b.png', 1);
+
+    const ficha = await propiedadPorSlug('departamento-providencia');
+    expect(ficha!.imagenes).toEqual(['/fotos/propiedades/1/100-a.png', '/fotos/propiedades/1/200-b.png']);
+  });
+
+  it('fotosTotal cuenta todas, no las que vienen en el listado', async () => {
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(id, 'propiedades/1/200-b.png', 1);
+    await agregarFoto(id, 'propiedades/1/300-c.png', 2);
+
+    // El panel muestra este número; si contara imagenes.length diría 1.
+    const [p] = await propiedadesDelPanel();
+    expect(p.fotosTotal).toBe(3);
+    expect(p.imagenes).toHaveLength(1);
+  });
+
+  it('sin fotos no hay imagenes y el conteo es cero', async () => {
+    const [p] = await propiedadesDelPanel();
+    expect(p.imagenes).toBeUndefined();
+    expect(p.fotosTotal).toBe(0);
+  });
+
+  it('el alt de la portada viaja con ella', async () => {
+    await env.DB.prepare('INSERT INTO propiedad_fotos (propiedad_id, clave, alt, orden) VALUES (?, ?, ?, ?)')
+      .bind(id, 'propiedades/1/100-a.png', 'Living con ventanal', 0)
+      .run();
+    await recalcularPortada(id);
+
+    const [p] = await propiedadesDelPanel();
+    expect(p.altImagenes).toEqual(['Living con ventanal']);
+  });
+
+  it('recalcular tras borrar la portada asciende a la siguiente', async () => {
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(id, 'propiedades/1/200-b.png', 1);
+
+    const primera = (await fotosDePropiedad(id))[0];
+    await env.DB.prepare('DELETE FROM propiedad_fotos WHERE id = ?').bind(primera.id).run();
+    await recalcularPortada(id);
+
+    const [p] = await propiedadesDelPanel();
+    expect(p.imagenes).toEqual(['/fotos/propiedades/1/200-b.png']);
+    expect(p.fotosTotal).toBe(1);
+  });
+
+  it('recalcular tras reordenar cambia la portada', async () => {
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(id, 'propiedades/1/200-b.png', 1);
+
+    const fotos = await fotosDePropiedad(id);
+    // Se da vuelta el orden: la segunda pasa a ser la portada.
+    await env.DB.prepare('UPDATE propiedad_fotos SET orden = ? WHERE id = ?').bind(1, fotos[0].id).run();
+    await env.DB.prepare('UPDATE propiedad_fotos SET orden = ? WHERE id = ?').bind(0, fotos[1].id).run();
+    await recalcularPortada(id);
+
+    const [p] = await propiedadesDelPanel();
+    expect(p.imagenes).toEqual(['/fotos/propiedades/1/200-b.png']);
+  });
+
+  it('borrar la última foto deja la portada vacía', async () => {
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await env.DB.prepare('DELETE FROM propiedad_fotos WHERE propiedad_id = ?').bind(id).run();
+    await recalcularPortada(id);
+
+    const [p] = await propiedadesDelPanel();
+    expect(p.imagenes).toBeUndefined();
+    expect(p.fotosTotal).toBe(0);
+  });
+
+  it('el recálculo de una propiedad no toca la portada de otra', async () => {
+    const otra = await crearPropiedad(datos({ slug: 'casa-vecina' }));
+    await agregarFoto(id, 'propiedades/1/100-a.png', 0);
+    await agregarFoto(otra, 'propiedades/2/100-z.png', 0);
+
+    await recalcularPortada(id);
+
+    const porSlug = Object.fromEntries((await propiedadesDelPanel()).map((p) => [p.slug, p.imagenes]));
+    expect(porSlug['casa-vecina']).toEqual(['/fotos/propiedades/2/100-z.png']);
   });
 });
 

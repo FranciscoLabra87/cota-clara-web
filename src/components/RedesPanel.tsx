@@ -10,7 +10,9 @@ import {
 } from '@/lib/redes-caption';
 import { csvDeCartera, nombreArchivo, resumenExportacion } from '@/lib/redes-exportar';
 
-export type PropiedadRedes = Propiedad & { id: number };
+// fotosTotal y no imagenes.length: el listado del panel trae solo la portada,
+// así que el arreglo tiene a lo más un elemento.
+export type PropiedadRedes = Propiedad & { id: number; fotosTotal: number };
 
 type Vista = 'una' | 'todas';
 
@@ -248,7 +250,7 @@ export function RedesPanel({ propiedades, metaListo, publicadas }: Props) {
               >
                 <span className="redes__item-titulo">{tituloPropiedad(p)}</span>
                 <span className="redes__item-dato">
-                  CC-{p.id} · {p.comuna} · {(p.imagenes?.length ?? 0)} fotos
+                  CC-{p.id} · {p.comuna} · {p.fotosTotal} fotos
                   {publicadas[`${p.id}:${opciones.red}`] ? ' · ya publicada' : ''}
                 </span>
               </button>

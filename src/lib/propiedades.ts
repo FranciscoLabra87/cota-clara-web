@@ -7,8 +7,15 @@ import { resumenesStock } from './unidades';
 
 export type Estado = 'BORRADOR' | 'PUBLICADA';
 
-/** Lo que ve el panel: la propiedad, su id, su estado y su fecha de baja (null si sigue activa). */
-export type PropiedadAdmin = Propiedad & { id: number; estado: Estado; bajaEn: string | null };
+/**
+ * Lo que ve el panel: la propiedad, su id, su estado, su fecha de baja (null si
+ * sigue activa) y cuántas fotos tiene.
+ *
+ * `fotosTotal` existe porque los listados traen solo la portada: `imagenes`
+ * ahí tiene a lo más un elemento, así que su largo no sirve para contar. Sale
+ * de la columna desnormalizada, no de contar filas en propiedad_fotos.
+ */
+export type PropiedadAdmin = Propiedad & { id: number; estado: Estado; bajaEn: string | null; fotosTotal: number };
 
 type Fila = {
   id: number;
@@ -48,12 +55,16 @@ type Fila = {
   baja_en: string | null;
   ilustracion_seed: number;
   ilustracion_tono: 'dia' | 'atardecer';
+  portada_clave: string | null;
+  portada_alt: string;
+  fotos_total: number;
 };
 
 const COLUMNAS = `id, slug, titulo, tipo, operacion, condicion, video_clave, comuna, sector, latitud, longitud, precio_valor, precio_moneda, precio_periodo,
   dormitorios, banos, estacionamientos, bodegas, superficie_util, superficie_total, terreno, frente, fondo, piso,
   orientacion, anio, gastos_comunes, etiquetas, resumen, descripcion, caracteristicas,
-  destacada, publicada, estado, baja_en, ilustracion_seed, ilustracion_tono`;
+  destacada, publicada, estado, baja_en, ilustracion_seed, ilustracion_tono,
+  portada_clave, portada_alt, fotos_total`;
 
 // Las columnas JSON las escribe siempre esta capa, pero si alguna quedara
 // malformada vale más una lista vacía que una ficha caída.
@@ -81,6 +92,7 @@ function aPropiedad(f: Fila, fotos: Foto[], stock: ResumenStock | undefined, pub
     id: f.id,
     estado: f.estado,
     bajaEn: f.baja_en,
+    fotosTotal: f.fotos_total,
     ...(stock ? { stock } : {}),
     slug: f.slug,
     titulo: f.titulo,
@@ -147,12 +159,56 @@ async function fotosPorPropiedad(ids: number[]): Promise<Map<number, Foto[]>> {
   return mapa;
 }
 
-async function hidratar(filas: Fila[], { publica = false } = {}): Promise<PropiedadAdmin[]> {
+/** La portada desnormalizada: cero o una foto, sin tocar propiedad_fotos. */
+const portadaDe = (f: Fila): Foto[] => (f.portada_clave ? [{ src: urlFoto(f.portada_clave), alt: f.portada_alt }] : []);
+
+/**
+ * Con `galeria` trae todas las fotos de cada propiedad; sin ella, solo la
+ * portada, leída de las columnas desnormalizadas.
+ *
+ * La galería la necesitan la ficha y el panel de una propiedad, que son de a
+ * una. Los listados, la portada del sitio, las vitrinas y las sugeridas de los
+ * correos muestran una sola foto por tarjeta, y para armarla leían todas las
+ * fotos de todo el inventario: 1.156 filas por render, medido contra la D1
+ * real. Ver db/migrations/20261208_portada.sql.
+ */
+async function hidratar(filas: Fila[], { publica = false, galeria = false } = {}): Promise<PropiedadAdmin[]> {
   // El stock se consulta solo para los proyectos: una propiedad usada nunca
   // tiene unidades, así que preguntar por ella sería una consulta regalada.
   const proyectos = filas.filter((f) => f.condicion === 'nuevo').map((f) => f.id);
-  const [fotos, stock] = await Promise.all([fotosPorPropiedad(filas.map((f) => f.id)), resumenesStock(proyectos)]);
-  return filas.map((f) => aPropiedad(f, fotos.get(f.id) ?? [], stock.get(f.id), publica));
+  const [fotos, stock] = await Promise.all([
+    galeria ? fotosPorPropiedad(filas.map((f) => f.id)) : null,
+    resumenesStock(proyectos),
+  ]);
+  return filas.map((f) => aPropiedad(f, fotos ? (fotos.get(f.id) ?? []) : portadaDe(f), stock.get(f.id), publica));
+}
+
+// ─── Portada desnormalizada ───
+//
+// Las columnas portada_clave, portada_alt y fotos_total son una copia de lo
+// que dice propiedad_fotos. Esta es la única sentencia que las escribe, y
+// corre después de cada cambio en las fotos de una propiedad: subir, borrar y
+// reordenar. Es idempotente, así que repetirla no hace daño.
+const SQL_PORTADA = `UPDATE propiedades SET
+     portada_clave = (SELECT clave FROM propiedad_fotos WHERE propiedad_id = propiedades.id ORDER BY orden, id LIMIT 1),
+     portada_alt   = COALESCE((SELECT alt FROM propiedad_fotos WHERE propiedad_id = propiedades.id ORDER BY orden, id LIMIT 1), ''),
+     fotos_total   = (SELECT COUNT(*) FROM propiedad_fotos WHERE propiedad_id = propiedades.id)
+   WHERE id = ?`;
+
+/** Vuelve a calcular la portada y el conteo de fotos de una propiedad. */
+export async function recalcularPortada(id: number): Promise<void> {
+  const db = await obtenerDB();
+  await db.prepare(SQL_PORTADA).bind(id).run();
+}
+
+/**
+ * La misma sentencia, para sumarla a un lote que ya se está armando. Así el
+ * reordenamiento y el recálculo entran en la misma transacción y la portada no
+ * puede quedar apuntando a la foto que estaba primera antes.
+ */
+export async function sentenciaPortada(id: number) {
+  const db = await obtenerDB();
+  return db.prepare(SQL_PORTADA).bind(id);
 }
 
 // ─── Lecturas del sitio público ───
@@ -199,7 +255,7 @@ export async function propiedadPorSlug(slug: string): Promise<Propiedad | null> 
     .bind(slug)
     .first<Fila>();
   if (!fila) return null;
-  return (await hidratar([fila], { publica: true }))[0];
+  return (await hidratar([fila], { publica: true, galeria: true }))[0];
 }
 
 /**
@@ -268,7 +324,16 @@ export async function slugsPublicados(): Promise<{ slug: string; publicada: stri
 
 // ─── Lecturas del panel ───
 
-export async function propiedadesDelPanel({ incluirBajas = false } = {}): Promise<PropiedadAdmin[]> {
+/**
+ * El inventario para el panel. Trae solo la portada de cada propiedad, como
+ * los listados públicos.
+ *
+ * `galeria` existe para una sola pantalla: /panel/redes arma el caption y
+ * elige las fotos en el navegador, así que necesita el arreglo completo. Es de
+ * un administrador cada tanto, no una página pública, y ahí el costo de leer
+ * todas las fotos del inventario da igual.
+ */
+export async function propiedadesDelPanel({ incluirBajas = false, galeria = false } = {}): Promise<PropiedadAdmin[]> {
   const db = await obtenerDB();
   // Por defecto las dadas de baja no vienen: el CRM, las tareas, las fichas y
   // los proyectos trabajan sobre el inventario vivo. Solo la pantalla de
@@ -277,7 +342,7 @@ export async function propiedadesDelPanel({ incluirBajas = false } = {}): Promis
   const { results } = await db
     .prepare(`SELECT ${COLUMNAS} FROM propiedades ${filtro} ORDER BY (baja_en IS NOT NULL), actualizado_en DESC, id DESC`)
     .all<Fila>();
-  return hidratar(results);
+  return hidratar(results, { galeria });
 }
 
 /** Con el id de cada foto, que el panel necesita para poder borrarlas. */
@@ -294,7 +359,7 @@ export async function propiedadPorId(id: number): Promise<PropiedadAdmin | null>
   const db = await obtenerDB();
   const fila = await db.prepare(`SELECT ${COLUMNAS} FROM propiedades WHERE id = ?`).bind(id).first<Fila>();
   if (!fila) return null;
-  return (await hidratar([fila]))[0];
+  return (await hidratar([fila], { galeria: true }))[0];
 }
 
 // ─── Escrituras ───

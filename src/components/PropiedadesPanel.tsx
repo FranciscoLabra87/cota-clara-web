@@ -131,7 +131,7 @@ export function PropiedadesPanel({ propiedades, visitas, admin }: Props) {
                   <td>{p.operacion === 'venta' ? 'Venta' : 'Arriendo'}</td>
                   <td>{segmentos[p.condicion].label}</td>
                   <td>{formatPrecio(p.precio)}</td>
-                  <td>{p.imagenes?.length ?? 0}</td>
+                  <td>{p.fotosTotal}</td>
                   <td>
                     {formatNumero(visitas[p.id]?.total ?? 0)}
                     <span className="panel__dato panel__dato--suave">{formatNumero(visitas[p.id]?.semana ?? 0)} en 7 días</span>

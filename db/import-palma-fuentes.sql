@@ -393,3 +393,12 @@ UPDATE propiedades SET latitud = -33.05041930, longitud = -71.34370210 WHERE slu
 UPDATE propiedades SET latitud = -33.07428172, longitud = -71.41387939 WHERE slug = '202043-hermosa-casa-teniente-serrano-quilpue' AND latitud IS NULL AND longitud IS NULL;
 UPDATE propiedades SET latitud = -33.06452900, longitud = -71.43510590 WHERE slug = '202053-departamento-los-pinos-quilpue' AND latitud IS NULL AND longitud IS NULL;
 UPDATE propiedades SET latitud = -32.99500040, longitud = -71.51587440 WHERE slug = '202057-departamento-mesa-de-aragon-vina' AND latitud IS NULL AND longitud IS NULL;
+
+-- Las columnas desnormalizadas de la portada (ver 20261208_portada.sql). Esta
+-- importación inserta en propiedad_fotos por SQL, así que no pasa por
+-- recalcularPortada(): sin este UPDATE los avisos quedarían sin foto en el
+-- listado y con el contador del panel en cero. Es idempotente.
+UPDATE propiedades SET
+  portada_clave = (SELECT clave FROM propiedad_fotos WHERE propiedad_id = propiedades.id ORDER BY orden, id LIMIT 1),
+  portada_alt   = COALESCE((SELECT alt FROM propiedad_fotos WHERE propiedad_id = propiedades.id ORDER BY orden, id LIMIT 1), ''),
+  fotos_total   = (SELECT COUNT(*) FROM propiedad_fotos WHERE propiedad_id = propiedades.id);

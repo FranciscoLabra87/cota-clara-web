@@ -2,7 +2,7 @@ import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { obtenerDB, obtenerFotos } from '@/lib/db';
 import { claveFoto, detectarMime, MAX_BYTES_IMAGEN } from '@/lib/imagenes';
 import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
-import { propiedadPorId, urlFoto } from '@/lib/propiedades';
+import { propiedadPorId, recalcularPortada, sentenciaPortada, urlFoto } from '@/lib/propiedades';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +50,9 @@ export async function PUT(request: Request, { params }: Params) {
       db.prepare(`UPDATE propiedad_fotos SET orden = ? WHERE id = ? AND propiedad_id = ?`).bind(i, fotoId, id),
     ),
     db.prepare(`UPDATE propiedades SET actualizado_en = datetime('now') WHERE id = ?`).bind(id),
+    // En el mismo lote: si el recálculo quedara afuera y fallara, la portada
+    // seguiría apuntando a la foto que estaba primera antes de reordenar.
+    await sentenciaPortada(id),
   ]);
 
   await registrar('FOTOS_REORDENADAS', {
@@ -100,6 +103,10 @@ export async function POST(request: Request, { params }: Params) {
       .prepare(`INSERT INTO propiedad_fotos (propiedad_id, clave, alt, orden) VALUES (?, ?, ?, ?) RETURNING id`)
       .bind(id, clave, alt, Number(cuenta?.ultimo ?? -1) + 1)
       .first<{ id: number }>();
+
+    // La primera foto que sube es la portada, y el conteo del panel sale de
+    // la columna: las dos cosas se recalculan acá.
+    await recalcularPortada(id);
 
     await registrar('FOTO_SUBIDA', { usuarioId: acceso.sesion.usuario_id, detalle: { propiedad_id: id }, ip: ipDe(request) });
     return json({ ok: true, id: fila?.id, url: urlFoto(clave) }, 201);

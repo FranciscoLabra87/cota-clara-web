@@ -120,6 +120,13 @@ CREATE TABLE IF NOT EXISTS propiedades (
   -- tenga las mismas columnas que las que ya corren.
   disponibilidad_confirmada_en TEXT,
   entrega_estimada TEXT,
+  -- La primera foto y cuántas hay, desnormalizadas desde propiedad_fotos. Los
+  -- listados muestran solo la portada: leerlas de acá evita recorrer todas las
+  -- fotos de todo el inventario en cada render (ver 20261208_portada.sql).
+  -- Las mantiene recalcularPortada() al subir, borrar y reordenar.
+  portada_clave    TEXT,
+  portada_alt      TEXT NOT NULL DEFAULT '',
+  fotos_total      INTEGER NOT NULL DEFAULT 0,
   -- Ilustración SVG de reemplazo mientras la propiedad no tenga fotos.
   ilustracion_seed INTEGER NOT NULL DEFAULT 1,
   ilustracion_tono TEXT NOT NULL DEFAULT 'dia' CHECK(ilustracion_tono IN ('dia','atardecer')),

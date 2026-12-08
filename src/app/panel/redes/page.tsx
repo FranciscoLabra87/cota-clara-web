@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
 // un post borrado ya lo vio quien lo vio. Va con el mismo permiso que Usuarios.
 export default async function RedesPage() {
   await exigirAdmin();
-  const propiedades = await propiedadesDelPanel();
+  // Con las galerías completas: el caption y la selección de fotos se arman en
+  // el navegador y necesitan todas las fotos, no solo la portada.
+  const propiedades = await propiedadesDelPanel({ galeria: true });
 
   // Solo lo publicado: no tiene sentido preparar el texto de un borrador. La
   // descripción se vacía antes de mandarla al navegador porque el caption no la
