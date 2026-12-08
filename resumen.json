@@ -1,0 +1,190 @@
+{
+  "filas": [
+    {
+      "ruta": "/propiedades/venta-38945-departamento-santiago-centro",
+      "n": 1,
+      "cpuMin": 96,
+      "cpuMed": 96,
+      "cpuMax": 96,
+      "wallMed": 916,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/oficina-arriendo-macul-62",
+      "n": 1,
+      "cpuMin": 63,
+      "cpuMed": 63,
+      "cpuMax": 63,
+      "wallMed": 860,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/venta-departamento-padre-hurtado-3-dormitorios",
+      "n": 1,
+      "cpuMin": 50,
+      "cpuMed": 50,
+      "cpuMax": 50,
+      "wallMed": 856,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/oficina-arriendo-macul-63",
+      "n": 1,
+      "cpuMin": 46,
+      "cpuMed": 46,
+      "cpuMax": 46,
+      "wallMed": 815,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/proyecto-habite-cerrillos",
+      "n": 1,
+      "cpuMin": 44,
+      "cpuMed": 44,
+      "cpuMax": 44,
+      "wallMed": 969,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/local-arriendo-chillan-7e0c6a",
+      "n": 1,
+      "cpuMin": 41,
+      "cpuMed": 41,
+      "cpuMax": 41,
+      "wallMed": 800,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/arriendo-17325-departamento-santiago-santa-lucia",
+      "n": 1,
+      "cpuMin": 29,
+      "cpuMed": 29,
+      "cpuMax": 29,
+      "wallMed": 819,
+      "outcomes": "ok",
+      "estados": "200"
+    },
+    {
+      "ruta": "/propiedades/oficina-arriendo-las-condes-61",
+      "n": 1,
+      "cpuMin": 25,
+      "cpuMed": 25,
+      "cpuMax": 25,
+      "wallMed": 791,
+      "outcomes": "ok",
+      "estados": "200"
+    }
+  ],
+  "crudos": [
+    [
+      "/propiedades/local-arriendo-chillan-7e0c6a",
+      [
+        {
+          "cpu": 41,
+          "wall": 800,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765078201
+        }
+      ]
+    ],
+    [
+      "/propiedades/venta-departamento-padre-hurtado-3-dormitorios",
+      [
+        {
+          "cpu": 50,
+          "wall": 856,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765083846
+        }
+      ]
+    ],
+    [
+      "/propiedades/arriendo-17325-departamento-santiago-santa-lucia",
+      [
+        {
+          "cpu": 29,
+          "wall": 819,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765089554
+        }
+      ]
+    ],
+    [
+      "/propiedades/proyecto-habite-cerrillos",
+      [
+        {
+          "cpu": 44,
+          "wall": 969,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765095186
+        }
+      ]
+    ],
+    [
+      "/propiedades/venta-38945-departamento-santiago-centro",
+      [
+        {
+          "cpu": 96,
+          "wall": 916,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765101325
+        }
+      ]
+    ],
+    [
+      "/propiedades/oficina-arriendo-las-condes-61",
+      [
+        {
+          "cpu": 25,
+          "wall": 791,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765106947
+        }
+      ]
+    ],
+    [
+      "/propiedades/oficina-arriendo-macul-62",
+      [
+        {
+          "cpu": 63,
+          "wall": 860,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765112483
+        }
+      ]
+    ],
+    [
+      "/propiedades/oficina-arriendo-macul-63",
+      [
+        {
+          "cpu": 46,
+          "wall": 815,
+          "outcome": "ok",
+          "estado": 200,
+          "colo": "GIG",
+          "ts": 1796765118081
+        }
+      ]
+    ]
+  ]
+}

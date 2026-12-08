@@ -1,0 +1,12 @@
+{
+  "name": "cota-clara-campanas",
+  "private": true,
+  "type": "module",
+  "description": "Motor local de piezas publicitarias. No forma parte del sitio ni del Worker.",
+  "scripts": {
+    "piezas": "node motor/generar.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
