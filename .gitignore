@@ -12,3 +12,6 @@ next-env.d.ts
 /output/pdf/
 .claude/skills/
 .claude/design-md/
+
+# Caché local que deja la corrida del Worker en workerd.
+/cache/
