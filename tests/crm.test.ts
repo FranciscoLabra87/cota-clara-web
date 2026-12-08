@@ -33,6 +33,7 @@ async function nuevaPropiedad(slug: string) {
 const lead = (extra: Partial<Lead> = {}): Lead => ({
   variante: 'visita',
   nombre: 'Camila Rojas',
+  rut: '',
   email: 'camila@example.com',
   telefono: '+56 9 1234 5678',
   tipo: '',

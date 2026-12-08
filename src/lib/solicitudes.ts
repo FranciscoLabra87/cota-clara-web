@@ -91,17 +91,23 @@ export async function solicitudesSinResponder(brokerId?: number): Promise<number
 // borra pasado un día. Se aprovecha cada solicitud nueva para hacerlo.
 const LIMPIAR_IPS = `UPDATE solicitudes SET ip = NULL WHERE ip IS NOT NULL AND creada_en < datetime('now', '-1 day')`;
 
-export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: number | null = null): Promise<number> {
+export async function guardarSolicitud(
+  lead: Lead,
+  ip: string | null,
+  brokerId: number | null = null,
+  reservaClave: string | null = null,
+): Promise<number> {
   const db = await obtenerDB();
   const [insercion] = await db.batch<{ id: number }>([
     db
       .prepare(
-        `INSERT INTO solicitudes (variante, nombre, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip, broker_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO solicitudes (variante, nombre, rut, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip, broker_id, reserva_clave)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .bind(
         varianteDe(lead.variante),
         lead.nombre,
+        lead.rut,
         lead.email,
         lead.telefono,
         lead.tipo,
@@ -112,6 +118,7 @@ export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: 
         lead.propiedad,
         ip,
         brokerId,
+        reservaClave,
       ),
     db.prepare(LIMPIAR_IPS),
   ]);
@@ -135,7 +142,7 @@ export async function solicitudesRecientes(limite = 200, brokerId?: number): Pro
   const deUnBroker = brokerId !== undefined;
   const { results } = await db
     .prepare(
-      `SELECT s.id, s.variante, s.nombre, s.email, s.telefono, s.tipo, s.comuna, s.motivo, s.fecha, s.mensaje,
+      `SELECT s.id, s.variante, s.nombre, s.rut, s.email, s.telefono, s.tipo, s.comuna, s.motivo, s.fecha, s.mensaje,
               s.propiedad, s.correo, s.estado, s.respuesta_texto AS respuestaTexto, s.nota_respuesta AS notaRespuesta,
               s.respuesta_email_id AS respuestaEmailId, s.respuesta_intentada_en AS respuestaIntentadaEn,
               s.respondida_en AS respondidaEn, u.nombre AS respondidaPorNombre,

@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS solicitudes (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   variante  TEXT NOT NULL DEFAULT 'contacto' CHECK(variante IN ('contacto','tasacion','visita')),
   nombre    TEXT NOT NULL,
+  rut       TEXT NOT NULL DEFAULT '',
   email     TEXT NOT NULL,
   telefono  TEXT NOT NULL DEFAULT '',
   tipo      TEXT NOT NULL DEFAULT '',
@@ -169,10 +170,12 @@ CREATE TABLE IF NOT EXISTS solicitudes (
   respondida_en TEXT,
   respondida_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
   broker_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,  -- el broker cuyo enlace la trajo
+  reserva_clave TEXT,  -- llave del segundo paso de la reserva de visita
   ip        TEXT,
   creada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_solicitudes_creada ON solicitudes(creada_en);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_solicitudes_reserva_clave ON solicitudes(reserva_clave) WHERE reserva_clave IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_solicitudes_ip ON solicitudes(ip, creada_en);
 CREATE INDEX IF NOT EXISTS idx_solicitudes_broker ON solicitudes(broker_id, creada_en);
 
@@ -366,18 +369,40 @@ CREATE TABLE IF NOT EXISTS redes_publicaciones (
 CREATE INDEX IF NOT EXISTS idx_redes_publicaciones_propiedad
   ON redes_publicaciones(propiedad_id, red, estado);
 
+-- La agenda del equipo. Lleva dos clases de fila, separadas por `tipo`: los
+-- eventos que el equipo escribe a mano y las visitas que reserva una persona
+-- desde la ficha pública. Van juntas a propósito: el calendario del panel, el
+-- ICS y la medida del choque de horarios leen una sola tabla.
 CREATE TABLE IF NOT EXISTS agenda_eventos (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   clave          TEXT UNIQUE,
   titulo         TEXT NOT NULL,
-  fecha          TEXT NOT NULL,
-  hora           TEXT NOT NULL,
+  fecha          TEXT NOT NULL,                  -- YYYY-MM-DD en hora de Chile
+  hora           TEXT NOT NULL,                  -- HH:MM en hora de Chile
   lugar          TEXT NOT NULL DEFAULT '',
   detalle        TEXT NOT NULL DEFAULT '',
+  tipo           TEXT NOT NULL DEFAULT 'evento' CHECK(tipo IN ('evento','visita')),
+  propiedad_id   INTEGER REFERENCES propiedades(id) ON DELETE SET NULL,
+  solicitud_id   INTEGER REFERENCES solicitudes(id) ON DELETE SET NULL,
+  interesado_id  INTEGER REFERENCES crm_interesados(id) ON DELETE SET NULL,
+  visitante      TEXT NOT NULL DEFAULT '',
+  rut            TEXT NOT NULL DEFAULT '',
+  email          TEXT NOT NULL DEFAULT '',
+  telefono       TEXT NOT NULL DEFAULT '',
+  duracion       INTEGER NOT NULL DEFAULT 30,    -- minutos
+  estado         TEXT NOT NULL DEFAULT 'confirmada'
+                 CHECK(estado IN ('pendiente','confirmada','cancelada','realizada')),
+  confirmada_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  confirmada_en  TEXT,
   creado_por     INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_eventos_fecha ON agenda_eventos(fecha, hora, id);
+-- Una solicitud reserva una sola visita. Parcial porque los eventos del equipo
+-- dejan la columna en NULL.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agenda_solicitud ON agenda_eventos(solicitud_id) WHERE solicitud_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_agenda_propiedad ON agenda_eventos(propiedad_id, fecha, estado);
+CREATE INDEX IF NOT EXISTS idx_agenda_estado ON agenda_eventos(tipo, estado, fecha);
 
 INSERT OR IGNORE INTO agenda_eventos (clave, titulo, fecha, hora, lugar, detalle)
 VALUES ('desayuno-don-claudio-20261209', 'Desayuno en Edificio Don Claudio', '2026-12-09', '10:00',

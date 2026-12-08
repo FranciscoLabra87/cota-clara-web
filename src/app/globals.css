@@ -25,6 +25,7 @@
 @import '../styles/blocks/site-footer.css';
 @import '../styles/blocks/acceso.css';
 @import '../styles/blocks/panel.css';
+@import '../styles/blocks/reserva.css';
 @import '../features/agenda/estilos/agenda.css';
 @import '../styles/blocks/unidades.css';
 @import '../styles/blocks/capacidad.css';

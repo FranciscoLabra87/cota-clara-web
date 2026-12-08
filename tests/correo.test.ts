@@ -18,6 +18,7 @@ vi.mock('@/lib/smtp', () => ({
 
 const { configuracionCorreo, enviarCorreo } = await import('@/lib/correo');
 const { enviarLead } = await import('@/lib/leads');
+const { asuntoAviso, cuando, destinosAgenda, htmlVisitante, textoAviso, textoVisitante } = await import('@/lib/reservas-email');
 const { POST: recibirContacto } = await import('@/app/api/contacto/route');
 
 const mensaje = {
@@ -51,6 +52,7 @@ describe('avisos de formularios', () => {
   const lead = {
     variante: 'contacto',
     nombre: 'Camila Rojas',
+    rut: '',
     email: 'camila@example.com',
     telefono: '+56 9 1234 5678',
     tipo: '',
@@ -153,5 +155,61 @@ describe('Resend', () => {
     vi.restoreAllMocks();
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sin red'));
     expect(await enviarCorreo(mensaje)).toEqual({ estado: 'incierto', detalle: 'sin red' });
+  });
+});
+
+
+describe('correos de la reserva de visita', () => {
+  const visita = {
+    fecha: '2026-12-15',
+    hora: '10:30',
+    nombre: 'Camila Rojas',
+    rut: '16.367.941-8',
+    email: 'camila@example.com',
+    telefono: '+56 9 1234 5678',
+    propiedad: 'Casa con vista',
+    comuna: 'Quilpué',
+    url: 'https://www.cotaclara.cl/propiedades/casa-con-vista',
+    panel: 'https://www.cotaclara.cl/panel/propiedades/7/seguimiento',
+  };
+
+  afterEach(() => {
+    delete process.env.AGENDA_TO;
+  });
+
+  it('avisa a los dos socios y deja cambiarlo por variable del Worker', () => {
+    expect(destinosAgenda()).toEqual(['gpalma@cotaclara.cl', 'flabra@cotaclara.cl']);
+    process.env.AGENDA_TO = ' uno@cotaclara.cl , dos@cotaclara.cl ,';
+    expect(destinosAgenda()).toEqual(['uno@cotaclara.cl', 'dos@cotaclara.cl']);
+  });
+
+  it('el día y la hora salen en hora de Chile, sin corrimiento', () => {
+    expect(cuando(visita)).toBe('martes, 15 de diciembre a las 10:30 h');
+    expect(asuntoAviso(visita)).toBe('Visita solicitada · Casa con vista · martes, 15 de diciembre a las 10:30 h');
+  });
+
+  it('el aviso al equipo lleva el RUT y el teléfono; el del visitante, no', () => {
+    const equipo = textoAviso(visita);
+    expect(equipo).toContain('16.367.941-8');
+    expect(equipo).toContain('+56 9 1234 5678');
+    expect(equipo).toContain(visita.panel);
+
+    const persona = textoVisitante(visita, false);
+    expect(persona).not.toContain('16.367.941-8');
+    expect(persona).not.toContain(visita.panel);
+    expect(persona).toContain('Hola, Camila:');
+    expect(persona).toContain('mientras la confirmamos');
+  });
+
+  it('solo la confirmación ofrece el calendario', () => {
+    expect(textoVisitante(visita, false)).not.toContain('Agregar a tu calendario');
+    const confirmada = { ...visita, calendario: 'https://www.cotaclara.cl/api/reservas/calendario?clave=abc' };
+    expect(textoVisitante(confirmada, true)).toContain('Agregar a tu calendario: https://www.cotaclara.cl/api/reservas/calendario?clave=abc');
+    expect(htmlVisitante(confirmada, true)).toContain('quedó confirmada');
+    expect(htmlVisitante(confirmada, false)).not.toContain('clave=abc');
+  });
+
+  it('no repite un nombre que no sea de letras, para no usar el correo de relevo', () => {
+    expect(textoVisitante({ ...visita, nombre: 'http://spam.example.com mira esto' }, false)).toContain('Hola:');
   });
 });

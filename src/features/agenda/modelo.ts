@@ -1,5 +1,41 @@
 export type DatosEvento = { titulo: string; fecha: string; hora: string; lugar: string; detalle: string };
-export type EventoAgenda = DatosEvento & { id: number };
+
+export const ESTADOS_VISITA = [
+  { value: 'pendiente', label: 'Por confirmar' },
+  { value: 'confirmada', label: 'Confirmada' },
+  { value: 'realizada', label: 'Realizada' },
+  { value: 'cancelada', label: 'Cancelada' },
+] as const;
+
+export type EstadoVisita = (typeof ESTADOS_VISITA)[number]['value'];
+
+export const nombreEstadoVisita = (estado: string) =>
+  ESTADOS_VISITA.find((e) => e.value === estado)?.label ?? estado;
+
+export const esEstadoVisita = (valor: unknown): valor is EstadoVisita =>
+  ESTADOS_VISITA.some((e) => e.value === valor);
+
+/**
+ * Una fila de la agenda. `tipo` separa los eventos que escribe el equipo de las
+ * visitas que reserva una persona desde la ficha: las de tipo 'visita' son las
+ * únicas que traen propiedad, visitante y estado.
+ */
+export type EventoAgenda = DatosEvento & {
+  id: number;
+  tipo: 'evento' | 'visita';
+  estado: EstadoVisita;
+  duracion: number;
+  propiedadId: number | null;
+  propiedadSlug: string | null;
+  interesadoId: number | null;
+  visitante: string;
+  rut: string;
+  email: string;
+  telefono: string;
+};
+
+/** Los datos del visitante que trae la reserva, ya guardados en la solicitud. */
+export type Visitante = { nombre: string; rut: string; email: string; telefono: string };
 
 const DIA_CHILE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' });
 const HORA_CHILE = new Intl.DateTimeFormat('en-GB', {
@@ -9,6 +45,12 @@ const HORA_CHILE = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 const UN_DIA = 86_400_000;
+
+/** La fecha y la hora de Chile ahora mismo, como las usa la agenda. */
+export const ahoraEnChile = (fecha = new Date()) => ({
+  fecha: DIA_CHILE.format(fecha),
+  hora: HORA_CHILE.format(fecha),
+});
 
 export function inicioEnUtc({ fecha, hora }: Pick<DatosEvento, 'fecha' | 'hora'>): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hora)) return null;

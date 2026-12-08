@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CapacidadPanel } from '@/components/CapacidadPanel';
 import { EnlaceBroker } from '@/components/EnlaceBroker';
-import { proximoEvento } from '@/features/agenda/servidor';
+import { proximoEvento, visitasPorConfirmar } from '@/features/agenda/servidor';
 import { esAdmin, esBroker, formatearRut } from '@/lib/auth';
 import { asegurarCodigoBroker } from '@/lib/brokers';
 import { medirCapacidad } from '@/lib/capacidad';
@@ -17,10 +17,11 @@ export default async function PanelPage() {
   const sesion = await exigirSesion();
   const primerNombre = sesion.nombre.trim().split(/\s+/)[0];
   const broker = esBroker(sesion.rol);
-  const [pendientes, sinResponder, evento] = await Promise.all([
+  const [pendientes, sinResponder, evento, porConfirmar] = await Promise.all([
     pendientesDe(sesion.usuario_id),
     solicitudesSinResponder(broker ? sesion.usuario_id : undefined),
     broker ? null : proximoEvento(diaDeChile()),
+    broker ? 0 : visitasPorConfirmar(diaDeChile()).catch(() => 0),
   ]);
   const capacidad = esAdmin(sesion.rol) ? await medirCapacidad() : null;
   // Si el código se perdió o la cuenta pasó a broker por SQL, se crea acá.
@@ -34,6 +35,20 @@ export default async function PanelPage() {
       </p>
 
       {codigoBroker ? <EnlaceBroker codigo={codigoBroker} /> : null}
+
+      {porConfirmar > 0 ? (
+        <p className="panel__pendientes" role="status">
+          <span className="panel__contador panel__contador--grande">{porConfirmar}</span>
+          <span>
+            {porConfirmar === 1
+              ? 'Hay 1 visita reservada desde el sitio por confirmar.'
+              : `Hay ${porConfirmar} visitas reservadas desde el sitio por confirmar.`}
+          </span>
+          <Link className="button button--primary button--sm" href="/panel/agenda">
+            Ver la agenda
+          </Link>
+        </p>
+      ) : null}
 
       {sinResponder > 0 ? (
         <p className="panel__pendientes" role="status">

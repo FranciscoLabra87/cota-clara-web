@@ -211,6 +211,7 @@ export function SolicitudesPanel({
                       <td>{TIPO[s.variante]}</td>
                       <td>
                         <span className="panel__dato">{s.nombre}</span>
+                        {s.rut ? <span className="panel__dato">{s.rut}</span> : null}
                         <a className="panel__dato panel__dato--enlace" href={'mailto:' + s.email}>{s.email}</a>
                         {s.telefono ? (
                           <a className="panel__dato panel__dato--enlace" href={'tel:' + s.telefono.replace(/[^\d+]/g, '')}>{s.telefono}</a>

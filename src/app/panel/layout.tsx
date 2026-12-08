@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { visitasPorConfirmar } from '@/features/agenda/servidor';
 import { PanelNavegacion, type EnlacePanel } from '@/components/panel/PanelNavegacion';
 import { esAdmin, esBroker } from '@/lib/auth';
 import { exigirSesionBasica } from '@/lib/guardias';
@@ -18,16 +19,20 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const temporal = Boolean(sesion.password_temporal);
   const inicio = temporal ? '/panel/clave' : '/panel';
 
-  // Al broker se le cuentan solo sus solicitudes. El contador es informativo.
-  const pendientes = temporal
-    ? 0
-    : await solicitudesSinResponder(broker ? sesion.usuario_id : undefined).catch(() => 0);
+  // Al broker se le cuentan solo sus solicitudes, y no ve la agenda. Los dos
+  // contadores son informativos: si la consulta falla, la barra sale sin ellos.
+  const [pendientes, visitas] = temporal
+    ? [0, 0]
+    : await Promise.all([
+        solicitudesSinResponder(broker ? sesion.usuario_id : undefined).catch(() => 0),
+        broker ? 0 : visitasPorConfirmar().catch(() => 0),
+      ]);
 
   const enlaces: EnlacePanel[] = [{ href: inicio, label: temporal ? 'Cambiar contraseña' : 'Inicio' }];
   if (!temporal) {
     if (!broker) enlaces.push(
       { href: '/panel/crm', label: 'CRM' },
-      { href: '/panel/agenda', label: 'Agenda' },
+      { href: '/panel/agenda', label: 'Agenda', pendientes: visitas },
       { href: '/panel/propiedades', label: 'Propiedades' },
     );
     enlaces.push(
