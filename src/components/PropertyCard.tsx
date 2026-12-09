@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { PropertyMedia } from './PropertyMedia';
-import { formatNumero, formatPrecio, periodoPrecio } from '@/lib/format';
-import { tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
+import { formatNumero, formatPrecio, periodoPrecio, precioEsDesde } from '@/lib/format';
+import { tituloPropiedad, type Propiedad } from '@/data/properties';
 
 export function PropertyCard({
   propiedad,
@@ -17,8 +17,7 @@ export function PropertyCard({
   const periodo = periodoPrecio(propiedad.precio);
   const titulo = tituloPropiedad(propiedad);
 
-  // En un proyecto con unidades cargadas la tarjeta muestra rangos y un
-  // "desde": los números sueltos de la propiedad describen una vivienda sola.
+  // Las unidades cargadas dan los rangos de dormitorios y superficie.
   const stock = propiedad.stock?.total ? propiedad.stock : null;
   const rango = (minimo: number, maximo: number, sufijo = '') =>
     Math.round(minimo) === Math.round(maximo)
@@ -49,10 +48,6 @@ export function PropertyCard({
         {propiedad.etiquetas[0] ? <span className="property-card__tag">{propiedad.etiquetas[0]}</span> : null}
       </div>
       <div className="property-card__body">
-        <p className="property-card__location">
-          <Icon name="pin" className="property-card__location-icon" />
-          {ubicacionTexto(propiedad)}
-        </p>
         <Heading className="property-card__title">
           <Link className="property-card__link" href={`/propiedades/${propiedad.slug}`}>
             {titulo}
@@ -99,7 +94,7 @@ export function PropertyCard({
         ) : null}
         <div className="property-card__footer">
           <p className="property-card__price">
-            {stock && stock.disponibles > 0 ? <span className="property-card__desde">Desde </span> : null}
+            {precioEsDesde(propiedad) ? <span className="property-card__desde">Desde </span> : null}
             {formatPrecio(propiedad.precio)}
             {periodo ? <span className="property-card__period"> {periodo}</span> : null}
           </p>

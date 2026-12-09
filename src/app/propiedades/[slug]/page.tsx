@@ -13,9 +13,9 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
 import { PlanosTipologias } from '@/components/PlanosTipologias';
-import { motivosFicha, tituloPropiedad, ubicacionTexto, type Propiedad } from '@/data/properties';
+import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
-import { formatMetros, formatNumero, formatPrecio, periodoPrecio, sinPrecio } from '@/lib/format';
+import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
 import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   // Sin monto el título queda en el nombre de la propiedad: «… · Consultar»
   // no le dice nada a quien ve el resultado en el buscador.
-  const titulo = sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}`;
+  const titulo = sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecioPropiedad(p)}`;
 
   // La portada es la vista previa al compartir la ficha por WhatsApp o redes.
   // Su URL se arma con el host que recibió la visita y no con site.url: hasta
@@ -107,7 +107,6 @@ function galeria(p: Propiedad): GalleryItem[] {
       planta: p.tipo === 'oficina' ? 'oficina' : 'vivienda',
     });
   }
-  if (p.sector) items.push({ kind: 'ilustracion', label: 'Entorno', variant: 'mapa', seed: p.ilustracion.seed, etiqueta: p.sector });
   return items;
 }
 
@@ -117,7 +116,7 @@ export default async function PropiedadPage({ params }: Params) {
   if (!p) notFound();
 
   const periodo = periodoPrecio(p.precio);
-  const ubicacion = ubicacionTexto(p);
+  const desde = precioEsDesde(p);
   const catalogo = p.tipo === 'oficina'
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
@@ -182,9 +181,6 @@ export default async function PropiedadPage({ params }: Params) {
                 {e}
               </span>
             ))}
-            <span className="property-head__location">
-              <Icon name="pin" /> {ubicacion}
-            </span>
             {tipologias.length ? (
               <a className="button button--outline-light button--sm" href="#tipologias">
                 Ver tipologías
@@ -193,8 +189,7 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
           <div className="property-head__cierre">
             <p className="property-head__price">
-              {/* En un proyecto el precio es el de la unidad disponible más barata. */}
-              {p.stock?.disponibles ? <span className="property-head__desde">Desde </span> : null}
+              {desde ? <span className="property-head__desde">Desde </span> : null}
               {formatPrecio(p.precio)}
               {periodo ? <span className="property-head__period"> {periodo}</span> : null}
             </p>
@@ -215,6 +210,14 @@ export default async function PropiedadPage({ params }: Params) {
         <div className="container property">
           <div className="property__main">
             <Gallery items={galeria(p)} />
+
+            {p.folleto ? (
+              <div className="property__block">
+                <a className="button button--outline button--sm" href={p.folleto} download rel="noopener">
+                  Descargar folleto (PDF)
+                </a>
+              </div>
+            ) : null}
 
             {p.video ? (
               <section className="property-video" aria-labelledby="video-propiedad-titulo">
@@ -291,16 +294,6 @@ export default async function PropiedadPage({ params }: Params) {
               </div>
             ) : null}
 
-            <div className="property__block">
-              <h2 className="property__title">Ubicación</h2>
-              <p className="property__text">{ubicacion}.</p>
-              {p.sector ? (
-                <div className="property__map">
-                  <Illustration variant="mapa" seed={p.ilustracion.seed} etiqueta={p.sector} label={`Mapa referencial de ${ubicacion}`} />
-                </div>
-              ) : null}
-            </div>
-
             {p.operacion === 'venta' && p.precio.moneda === 'UF' && !sinPrecio(p.precio) ? (
               <div className="property__block">
                 <h2 className="property__title">Calcula tu dividendo</h2>
@@ -314,7 +307,7 @@ export default async function PropiedadPage({ params }: Params) {
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
-              bajada={sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecio(p.precio)}${periodo ? ` ${periodo}` : ''}`}
+              bajada={sinPrecio(p.precio) ? tituloPropiedad(p) : `${tituloPropiedad(p)} · ${formatPrecioPropiedad(p)}${periodo ? ` ${periodo}` : ''}`}
               propiedad={p.slug}
               boton="Enviar solicitud"
               motivos={motivosFicha}
@@ -379,7 +372,7 @@ export default async function PropiedadPage({ params }: Params) {
           ficha larga y no hay nada a la vista para pedir información. */}
       <div className="property-cta">
         <p className="property-cta__price">
-          {p.stock?.disponibles ? <span className="property-cta__desde">Desde </span> : null}
+          {desde ? <span className="property-cta__desde">Desde </span> : null}
           {formatPrecio(p.precio)}
           {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
         </p>

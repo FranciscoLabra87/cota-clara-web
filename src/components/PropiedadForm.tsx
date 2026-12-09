@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
-import { condiciones, segmentos, tipos, ubicacionPublicaSoloComuna } from '@/data/properties';
+import { condiciones, segmentos, tipos } from '@/data/properties';
 import type { PropiedadAdmin } from '@/lib/propiedades';
 import { lineas, parrafos } from '@/lib/texto';
 
@@ -29,8 +29,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
   const [ordenando, setOrdenando] = useState(false);
   const [precioMoneda, setPrecioMoneda] = useState<'UF' | 'CLP'>(propiedad?.precio.moneda ?? 'UF');
   const [tipo, setTipo] = useState<string>(propiedad?.tipo ?? 'departamento');
-  const soloComuna = ubicacionPublicaSoloComuna(tipo);
-  const notaCoordenadas = soloComuna ? '(opcionales, solo para el equipo)' : '(opcionales)';
+  const notaCoordenadas = '(opcionales, solo para el equipo)';
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -244,7 +243,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-sector`}>
-                Sector <span className="field__optional">{soloComuna ? '(opcional, solo para el equipo)' : '(opcional)'}</span>
+                Sector <span className="field__optional">(opcional, solo para el equipo)</span>
               </label>
               <input className="field__control" defaultValue={propiedad?.sector ?? ''} {...campo('sector')} />
             </div>
@@ -262,9 +261,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
             </div>
           </div>
           <p className="field__hint">
-            {soloComuna
-              ? 'La ficha pública muestra la comuna. Usa la comuna como ubicación en el título, enlace, resumen y descripción.'
-              : 'Estas coordenadas ubican la propiedad en el mapa de la portada (como un área, no un punto) y en la ficha en PDF. Sin ellas se publica igual, pero no sale en el mapa.'}
+            El sector y las coordenadas son datos para el equipo. Usa la comuna como referencia general en los textos de la ficha.
           </p>
           <div className="field">
             <label className="field__label" htmlFor={`${id}-titulo`}>

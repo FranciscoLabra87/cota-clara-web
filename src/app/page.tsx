@@ -5,17 +5,14 @@ import { Illustration } from '@/components/Illustration';
 import { LeadForm } from '@/components/LeadForm';
 import { PartnersCarousel } from '@/components/PartnersCarousel';
 import { PropertyCard } from '@/components/PropertyCard';
-import { PropertyMap, type MapProperty } from '@/components/PropertyMap';
 import { SearchBar } from '@/components/SearchBar';
 import { SectionHead } from '@/components/SectionHead';
-import { comunasDisponibles, condiciones, segmentos, tituloPropiedad } from '@/data/properties';
+import { comunasDisponibles, condiciones, segmentos } from '@/data/properties';
 import { servicios } from '@/data/services';
-import { mapaHref, site, whatsappHref } from '@/data/site';
+import { site, whatsappHref } from '@/data/site';
 import { opcionesPrecioDisponibles } from '@/lib/filters';
-import { formatPrecio } from '@/lib/format';
 import { jsonLd } from '@/lib/json-ld';
 import { propiedadesPublicadas, vitrina } from '@/lib/propiedades';
-import { aproximarUbicacion } from '@/lib/ubicacion-aproximada';
 
 // La portada muestra una vitrina por segmento y cuenta propiedades por comuna, así que
 // también lee de D1 en cada visita.
@@ -65,22 +62,6 @@ export default async function HomePage() {
     .map((condicion) => ({ condicion, lista: vitrina(propiedades, condicion) }))
     .filter((v) => v.lista.length > 0);
   const comunasConPropiedades = comunasDisponibles(propiedades);
-  // El mapa recibe la ubicación ya redondeada: la coordenada exacta no sale
-  // del servidor, ni siquiera dentro del HTML de la portada.
-  const propiedadesMapa: MapProperty[] = propiedades.flatMap((p) => {
-    if (p.latitud == null || p.longitud == null || !Number.isFinite(p.latitud) || !Number.isFinite(p.longitud)) return [];
-    const { latitud, longitud } = aproximarUbicacion(p.latitud, p.longitud);
-    return [{
-      slug: p.slug,
-      titulo: tituloPropiedad(p),
-      comuna: p.comuna,
-      sector: p.sector,
-      latitud,
-      longitud,
-      precio: formatPrecio(p.precio),
-      operacion: p.operacion,
-    }];
-  });
 
   return (
     <>
@@ -95,14 +76,6 @@ export default async function HomePage() {
             url: site.url,
             email: site.email,
             telephone: site.telefono,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: `${site.calle}, ${site.edificio}`,
-              addressLocality: site.comuna,
-              addressRegion: 'Región Metropolitana',
-              addressCountry: 'CL',
-            },
-            hasMap: mapaHref,
             slogan: site.lema,
             areaServed: comunasConPropiedades.map((c) => ({ '@type': 'City', name: c })),
           }),
@@ -355,15 +328,6 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
-
-      {propiedadesMapa.length ? (
-        <section className="section section--tint" aria-labelledby="comunas-titulo">
-          <div className="container">
-            <SectionHead center id="comunas-titulo" eyebrow="Explora por comuna" title="Encuentra propiedades por ubicación" lead="Revisa las propiedades disponibles en cada comuna." />
-            <PropertyMap propiedades={propiedadesMapa} />
-          </div>
-        </section>
-      ) : null}
 
       <section className="section" aria-labelledby="faq-titulo">
         <div className="container faq-layout">

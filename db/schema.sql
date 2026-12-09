@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS propiedades (
   precio_valor     INTEGER NOT NULL,
   precio_moneda    TEXT NOT NULL CHECK(precio_moneda IN ('UF','CLP')),
   precio_periodo   TEXT,                                  -- 'mes' en arriendo
+  precio_desde     INTEGER NOT NULL DEFAULT 0 CHECK(precio_desde IN (0, 1)),
   dormitorios      INTEGER NOT NULL DEFAULT 0,
   banos            INTEGER NOT NULL DEFAULT 0,
   estacionamientos INTEGER NOT NULL DEFAULT 0,
@@ -115,6 +116,8 @@ CREATE TABLE IF NOT EXISTS propiedades (
   -- Un único MP4 público por propiedad. La clave apunta al prefijo privado
   -- videos-propiedades/ del bucket R2 y nunca se expone directamente.
   video_clave      TEXT,
+  -- Folleto público con clave privada y descarga controlada por publicación.
+  folleto_clave    TEXT,
   -- Las dos siguientes existen en las bases local y de producción desde antes,
   -- están vacías y no las lee ningún código. Van acá para que una base nueva
   -- tenga las mismas columnas que las que ya corren.

@@ -19,6 +19,8 @@ export type Precio = {
   valor: number;
   moneda: 'UF' | 'CLP';
   periodo?: 'mes';
+  /** Precio inicial informado, independiente del stock de unidades. */
+  desde?: boolean;
 };
 
 export type Propiedad = {
@@ -29,7 +31,7 @@ export type Propiedad = {
   condicion: Condicion;
   comuna: string;
   sector: string;
-  /** Coordenadas publicadas para ubicar el pin en el mapa. */
+  /** Coordenadas de la propiedad para uso interno del panel. */
   latitud?: number;
   longitud?: number;
   precio: Precio;
@@ -61,6 +63,8 @@ export type Propiedad = {
   altImagenes?: string[];
   /** MP4 público servido por slug, sin exponer su clave privada de R2. */
   video?: string;
+  /** Folleto público servido por slug desde el bucket privado. */
+  folleto?: string;
   /** Resumen del stock, solo en los proyectos (condicion 'nuevo') que tienen unidades cargadas. */
   stock?: ResumenStock;
 };

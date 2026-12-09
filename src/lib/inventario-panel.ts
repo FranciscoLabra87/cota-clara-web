@@ -72,14 +72,15 @@ export type Pendiente = 'fotos' | 'ubicacion';
 
 export const textoPendiente: Record<Pendiente, string> = {
   fotos: 'Sin fotos',
-  ubicacion: 'No sale en el mapa',
+  ubicacion: 'Ficha PDF sin mapa',
 };
 
 export function pendientesDe(p: PropiedadAdmin): Pendiente[] {
   const faltan: Pendiente[] = [];
   if (p.fotosTotal === 0) faltan.push('fotos');
-  // Las oficinas, los locales y los kioscos nunca salen en el mapa público,
-  // así que no tener coordenadas no les falta.
+  // Las coordenadas ya no se publican: solo dibujan el mapa de la ficha en PDF.
+  // Las oficinas, los locales y los kioscos se cargan sin ellas a propósito,
+  // así que no se marcan como pendientes.
   if (!ubicacionPublicaSoloComuna(p.tipo) && (p.latitud === undefined || p.longitud === undefined)) faltan.push('ubicacion');
   return faltan;
 }
