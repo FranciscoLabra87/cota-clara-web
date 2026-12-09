@@ -56,7 +56,7 @@ export function AccesoForm({ turnstileSiteKey }: Props) {
   }
 
   return (
-    <form className="acceso__form" onSubmit={onSubmit} noValidate>
+    <form className="acceso__form" method="post" action="/api/auth/login" onSubmit={onSubmit} noValidate>
       <div className="field">
         <label className="field__label" htmlFor={`${id}-rut`}>
           RUT

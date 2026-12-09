@@ -35,11 +35,14 @@ const PAGINAS_EXACTAS = new Set([
   '/comercial',
   '/oficinas',
   '/contacto',
+  '/privacidad',
   '/sitemap.xml',
   '/robots.txt',
 ]);
 
 const PAGINAS_PREFIJO = ['/propiedades/', '/servicios/'];
+const LISTADOS = new Set(['/propiedades', '/proyectos-de-inversion', '/retail', '/comercial', '/oficinas']);
+const FILTROS_LISTADO = ['operacion', 'tipo', 'comuna', 'dormitorios', 'precio', 'orden'];
 
 export type Politica = {
   /** Dirección con que se guarda, ya normalizada. */
@@ -83,10 +86,11 @@ export function politicaCache(request: Request): Politica | null {
     PAGINAS_PREFIJO.some((prefijo) => ruta.startsWith(prefijo) && ruta.length > prefijo.length);
   if (!esPagina) return null;
 
-  // Ninguna página pública lee la query en el servidor: el enlace del broker
-  // (`?b=`) y los filtros del listado los resuelve el navegador. Así que la
-  // query se descarta de la llave, para que una campaña con `?utm_…` no
-  // multiplique las entradas y vuelva a pagar el render en cada variante.
+  // Los filtros afectan el HTML inicial. Saltar la caché para las búsquedas
+  // evita mezclar resultados y limita las entradas a las rutas base.
+  if (LISTADOS.has(ruta) && FILTROS_LISTADO.some((filtro) => url.searchParams.has(filtro))) return null;
+
+  // La atribución del broker y las campañas se resuelve en el navegador.
   return { clave: `${url.origin}${ruta}`, ttl: TTL_PAGINA };
 }
 

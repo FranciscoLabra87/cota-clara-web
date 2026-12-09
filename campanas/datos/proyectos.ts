@@ -34,7 +34,7 @@ export type PiezaId =
 
 export const piezas: { id: PiezaId; numero: string; nombre: string; proposito: string }[] = [
   { id: 'impacto', numero: '01', nombre: 'Impacto', proposito: 'Fachada y precio desde' },
-  { id: 'beneficios', numero: '02', nombre: 'Beneficios', proposito: 'Aporte, entrega y beneficios' },
+  { id: 'beneficios', numero: '02', nombre: 'Beneficios', proposito: 'Bono pie, entrega y beneficios' },
   { id: 'arquitectura', numero: '03', nombre: 'Arquitectura', proposito: 'Interiores y espacios comunes' },
   { id: 'ubicacion', numero: '04', nombre: 'Ubicación', proposito: 'Entorno, conectividad y servicios' },
   { id: 'inversion', numero: '05', nombre: 'Inversión', proposito: 'Argumento patrimonial' },
@@ -69,10 +69,17 @@ export type Imagen = {
 
 /** El texto de las seis piezas. Se escribe por proyecto, no se genera. */
 export type CopyPiezas = {
-  impacto: { rotulo: string; titular: string; bajada: string; dato: string; capsulas: string[] };
-  beneficios: { rotulo: string; titular: string };
-  arquitectura: { rotulo: string; titular: string; items: string[]; fotos?: string[] };
-  ubicacion: { rotulo: string; titular: string; items: string[] };
+  impacto: { rotulo: string; titular: string; bajada: string; dato: string; capsulas: string[]; foto?: string };
+  beneficios: { rotulo: string; titular: string; foto?: string };
+  arquitectura: {
+    rotulo: string;
+    titular: string;
+    items: string[];
+    fotos?: string[];
+    /** Los cuatro planos del video, con su rótulo. */
+    planos?: { foto: string; rotulo: string }[];
+  };
+  ubicacion: { rotulo: string; titular: string; items: string[]; foto?: string };
   inversion: {
     rotulo: string;
     titular: string;
@@ -80,7 +87,7 @@ export type CopyPiezas = {
     datos: { rotulo: string; valor: string }[];
     foto?: string;
   };
-  conversion: { rotulo: string; titular: string; cuerpo: string; boton: string };
+  conversion: { rotulo: string; titular: string; cuerpo: string; boton: string; foto?: string };
 };
 
 export type Proyecto = {
@@ -96,7 +103,7 @@ export type Proyecto = {
   comercial: {
     precioDesdeUf: number;
     entrega: string;
-    aporteInmobiliario: string;
+    bonoPie: string;
     arriendoGarantizado: string | null;
   };
   /** Todo esto sale del brochure oficial. */
@@ -136,7 +143,7 @@ export const parqueMackenna: Proyecto = {
   comercial: {
     precioDesdeUf: 3200,
     entrega: 'Entrega inmediata',
-    aporteInmobiliario: '10 %',
+    bonoPie: '10 %',
     arriendoGarantizado: null,
   },
   verificado: {
@@ -185,7 +192,7 @@ export const parqueMackenna: Proyecto = {
   beneficios: [
     { rotulo: 'Precio desde', valor: 'UF 3.200', nota: 'Sujeto a disponibilidad.' },
     { rotulo: 'Entrega', valor: 'Inmediata' },
-    { rotulo: 'Aporte inmobiliario', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
+    { rotulo: 'Bono pie', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
     { rotulo: 'Desde', valor: 'Estudios de 33 m² totales' },
   ],
   // Sin fachada: el brochure no trae ninguna vista exterior y se decidió no
@@ -210,10 +217,85 @@ export const parqueMackenna: Proyecto = {
       img('estilo-vida-barrio--1389x926.jpg', 'Vida de barrio en Macul', 1389, 926),
     ],
   },
+  copy: {
+    impacto: {
+      rotulo: 'Proyectos de inversión',
+      titular: 'Parque Mackenna',
+      bajada: 'Macul · estudios, 1 y 2 dormitorios',
+      dato: 'Desde UF 3.200',
+      capsulas: ['Entrega inmediata', 'Bono pie 10 %', 'Metro Camino Agrícola a pasos'],
+      foto: 'comun-terraza-pool--2453x1226.jpg',
+    },
+    beneficios: {
+      rotulo: 'Las condiciones',
+      titular: 'Las condiciones, sin letra chica',
+      foto: 'comun-gimnasio--1670x798.jpg',
+    },
+    arquitectura: {
+      rotulo: 'El edificio',
+      titular: 'Un barrio entero dentro del edificio',
+      items: [
+        '4 piscinas, 2 quinchos exteriores y cancha de baby fútbol',
+        '2 salas de cine y 2 salones gourmet',
+        'Gimnasio Life Fitness, sala cowork por edificio y salón de juegos',
+        'Lavandería, bicicleteros y estacionamientos cubiertos',
+        'Carga para autos eléctricos, seguridad 24 horas y strip center',
+      ],
+      // Sin fachada, el mosaico abre con el lounge del muro verde, que es lo
+      // más reconocible que dejó el brochure.
+      fotos: [
+        'comun-lounge-muro-verde--936x936.jpg',
+        'interior-depto-1--764x510.jpg',
+        'interior-cocina--566x339.jpg',
+        'interior-depto-3--768x512.jpg',
+        'interior-terraza--649x502.jpg',
+      ],
+      planos: [
+        { foto: 'comun-lounge-muro-verde--936x936.jpg', rotulo: 'Lounge y espacios comunes' },
+        { foto: 'comun-gimnasio--1670x798.jpg', rotulo: 'Gimnasio Life Fitness' },
+        { foto: 'interior-depto-1--764x510.jpg', rotulo: 'Interiores' },
+        { foto: 'interior-cocina--566x339.jpg', rotulo: 'Cocina americana' },
+      ],
+    },
+    ubicacion: {
+      rotulo: 'La ubicación',
+      titular: 'A pasos del Metro Camino Agrícola',
+      items: [
+        'Metro Camino Agrícola a pasos',
+        'Universidades e institutos profesionales cerca',
+        'Cafeterías y restaurantes en el entorno',
+        'Sector residencial consolidado',
+        'Strip center en el mismo proyecto',
+      ],
+      foto: 'estilo-vida-barrio--1389x926.jpg',
+    },
+    inversion: {
+      rotulo: 'Por qué mirarlo',
+      titular: 'Un activo listo para arrendar, en un barrio universitario',
+      cuerpo:
+        'Estudios desde 33 m² totales, de un dormitorio desde 39 m² y de dos desde 55 m², entregados y listos para arrendar, a pasos del metro y rodeados de universidades e institutos. El bono pie es de 10 % y va sujeto a las condiciones comerciales vigentes.',
+      datos: [
+        { rotulo: 'Desde', valor: 'UF 3.200' },
+        { rotulo: 'Estudio', valor: '33 m²' },
+        { rotulo: '2 dormitorios', valor: '55 m²' },
+      ],
+      foto: 'interior-depto-1--764x510.jpg',
+    },
+    conversion: {
+      rotulo: 'Conversemos',
+      titular: 'Te mandamos los valores y la disponibilidad al día',
+      cuerpo:
+        'Déjanos tus datos y un especialista de Cota Clara te escribe con los precios por tipología, las unidades disponibles y cómo opera el bono pie.',
+      boton: 'Más información',
+      foto: 'comun-salon-terraza--2457x1228.jpg',
+    },
+  },
   faltantes: [
     'Nombre de la inmobiliaria.',
     'Número de torres y de unidades disponibles.',
     'Gastos comunes estimados.',
+    'Fotos de interiores en alta resolución: las del brochure son de 764 px.',
+    'Una vista exterior del edificio: el brochure no trae ninguna.',
   ],
 };
 
@@ -228,7 +310,7 @@ export const martinDeSolier: Proyecto = {
   comercial: {
     precioDesdeUf: 2073,
     entrega: 'Entrega inmediata',
-    aporteInmobiliario: '10 %',
+    bonoPie: '10 %',
     arriendoGarantizado: '2 años',
   },
   verificado: {
@@ -277,7 +359,7 @@ export const martinDeSolier: Proyecto = {
     { rotulo: 'Precio desde', valor: 'UF 2.073', nota: 'Sujeto a disponibilidad.' },
     { rotulo: 'Arriendo garantizado', valor: '2 años', nota: 'Sujeto a condiciones comerciales.' },
     { rotulo: 'Entrega', valor: 'Inmediata' },
-    { rotulo: 'Aporte inmobiliario', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
+    { rotulo: 'Bono pie', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
   ],
   imagenes: {
     fachada: img('fachada-torre--2000x2000.jpg', 'Fachada de Martín de Solier', 2000, 2000),
@@ -308,7 +390,7 @@ export const martinDeSolier: Proyecto = {
       titular: 'Martín de Solier',
       bajada: 'Cerrillos · 1 y 2 dormitorios',
       dato: 'Desde UF 2.073',
-      capsulas: ['Entrega inmediata', 'Aporte 10 %', 'Arriendo garantizado 2 años'],
+      capsulas: ['Entrega inmediata', 'Bono pie 10 %', 'Arriendo garantizado 2 años'],
     },
     beneficios: {
       rotulo: 'Las condiciones',
@@ -349,7 +431,7 @@ export const martinDeSolier: Proyecto = {
       rotulo: 'Por qué mirarlo',
       titular: 'Una entrada al mercado del arriendo por UF 2.073',
       cuerpo:
-        'Un departamento de 1 dormitorio desde 31,30 m² totales, entregado y listo para arrendar, en una comuna con metro, autopistas y Mall Plaza Oeste a mano. El aporte inmobiliario es de 10 % y el arriendo garantizado por dos años va sujeto a las condiciones comerciales vigentes.',
+        'Un departamento de 1 dormitorio desde 31,30 m² totales, entregado y listo para arrendar, en una comuna con metro, autopistas y Mall Plaza Oeste a mano. El bono pie es de 10 % y el arriendo garantizado por dos años va sujeto a las condiciones comerciales vigentes.',
       datos: [
         { rotulo: 'Desde', valor: 'UF 2.073' },
         { rotulo: '1 dormitorio', valor: '31,30 m²' },
@@ -383,7 +465,7 @@ export const seminario775: Proyecto = {
   comercial: {
     precioDesdeUf: 3400,
     entrega: 'Entrega 2027',
-    aporteInmobiliario: '10 %',
+    bonoPie: '10 %',
     arriendoGarantizado: null,
   },
   verificado: {
@@ -431,7 +513,7 @@ export const seminario775: Proyecto = {
   beneficios: [
     { rotulo: 'Precio desde', valor: 'UF 3.400', nota: 'Sujeto a disponibilidad.' },
     { rotulo: 'Entrega', valor: '2027' },
-    { rotulo: 'Aporte inmobiliario', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
+    { rotulo: 'Bono pie', valor: '10 %', nota: 'Sujeto a condiciones comerciales.' },
     { rotulo: 'Ubicación', valor: 'Metro Irarrázaval' },
   ],
   imagenes: {
@@ -451,6 +533,77 @@ export const seminario775: Proyecto = {
       img('estilo-vida-pareja--1576x680.jpg', 'Vida en el departamento', 1576, 680),
     ],
   },
+  copy: {
+    impacto: {
+      rotulo: 'Proyectos de inversión',
+      titular: 'Seminario 775',
+      bajada: 'Ñuñoa · studios, 1 y 2 dormitorios',
+      dato: 'Desde UF 3.400',
+      capsulas: ['Entrega 2027', 'Bono pie 10 %', 'Metro Irarrázaval'],
+      foto: 'fachada-torre--986x988.jpg',
+    },
+    beneficios: {
+      rotulo: 'Las condiciones',
+      titular: 'Las condiciones, sin letra chica',
+      foto: 'interior-cocina-comedor--1580x870.jpg',
+    },
+    arquitectura: {
+      rotulo: 'El edificio',
+      titular: 'Un edificio pensado para arrendarse bien',
+      items: [
+        'Sky bar con piscina y zonas de estar en cubierta',
+        'Quinchos, jardín, gimnasio y sala multiuso',
+        'Sala de coworking, lavandería equipada y pet spa',
+        'Bicicletero cerrado, e-lockers y carga eléctrica',
+        'Cocina full eléctrica, baño en suite y termopanel',
+      ],
+      fotos: [
+        'comun-piscina-sky--870x618.jpg',
+        'comun-lobby--1576x870.jpg',
+        'comun-sala-multiuso--869x618.jpg',
+        'interior-dormitorio-principal--1216x755.jpg',
+        'interior-terraza--870x679.jpg',
+      ],
+      planos: [
+        { foto: 'comun-piscina-sky--870x618.jpg', rotulo: 'Sky bar y piscina' },
+        { foto: 'comun-lobby--1576x870.jpg', rotulo: 'Lobby y accesos' },
+        { foto: 'interior-cocina-comedor--1580x870.jpg', rotulo: 'Cocina y comedor' },
+        { foto: 'interior-dormitorio-principal--1216x755.jpg', rotulo: 'Dormitorio principal' },
+      ],
+    },
+    ubicacion: {
+      rotulo: 'La ubicación',
+      titular: 'Entre el Metro Irarrázaval y Barrio Italia',
+      items: [
+        'Estación de metro Irarrázaval',
+        'Vicuña Mackenna, Irarrázaval y Bilbao',
+        'Barrio Italia y Parque Bustamante',
+        'Supermercados, restaurantes y cafés',
+        'Hospitales, clínicas, colegios y universidades',
+      ],
+      foto: 'estilo-vida-barrio-italia--1067x722.jpg',
+    },
+    inversion: {
+      rotulo: 'Por qué mirarlo',
+      titular: 'Decidir hoy una entrega que llega en 2027',
+      cuerpo:
+        'Studios desde 36,34 m² totales y departamentos de dos dormitorios hasta 62,59 m², en una de las comunas más pedidas para arrendar en Santiago. Se compra en verde, con entrega en 2027 y bono pie de 10 %, sujeto a las condiciones comerciales vigentes.',
+      datos: [
+        { rotulo: 'Desde', valor: 'UF 3.400' },
+        { rotulo: 'Studio', valor: '36,34 m²' },
+        { rotulo: '2 dormitorios', valor: 'hasta 62,59 m²' },
+      ],
+      foto: 'estilo-vida-pareja--1576x680.jpg',
+    },
+    conversion: {
+      rotulo: 'Conversemos',
+      titular: 'Te mandamos las tipologías y los valores al día',
+      cuerpo:
+        'Déjanos tus datos y un especialista de Cota Clara te escribe con los precios por tipología, la disponibilidad y el calendario de entrega.',
+      boton: 'Más información',
+      foto: 'comun-lobby--1576x870.jpg',
+    },
+  },
   faltantes: [
     'Mes de entrega en 2027.',
     'Render de fachada en alta resolución: el disponible es de 986 px.',
@@ -459,6 +612,15 @@ export const seminario775: Proyecto = {
 };
 
 export const proyectos: Proyecto[] = [parqueMackenna, martinDeSolier, seminario775];
+
+/**
+ * Las medidas reales de una foto, para no agrandarla nunca. Una imagen de
+ * 764 px puesta a 1080 se ve blanda, y en una campaña de inversión eso resta.
+ */
+export function fotoDe(p: Proyecto, archivo: string): Imagen | undefined {
+  const todas = [p.imagenes.fachada, ...p.imagenes.arquitectura, ...p.imagenes.entorno];
+  return todas.find((i): i is Imagen => Boolean(i) && i!.archivo === archivo);
+}
 
 export const campana = {
   marca: 'Cota Clara',

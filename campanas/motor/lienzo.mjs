@@ -59,7 +59,7 @@ export function altoLogoPie(formato) {
  */
 export function limiteContenido(formato) {
   const f = FORMATOS[formato];
-  return f.alto - SEGURO[formato].abajo - MARGEN - altoLogoPie(formato) - 34;
+  return f.alto - SEGURO[formato].abajo - MARGEN - altoLogoPie(formato) - 52;
 }
 
 export function abrir(formato, fondo = color.petroleo) {

@@ -148,7 +148,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
   const fieldClass = (name: string) => `field${errores[name] ? ' field--invalid' : ''}`;
 
   return (
-    <form className="lead-form" id={ancla} noValidate onSubmit={onSubmit} aria-labelledby={`${id}-titulo`}>
+    <form className="lead-form" id={ancla} method="post" action="/api/contacto" noValidate onSubmit={onSubmit} aria-labelledby={`${id}-titulo`}>
       {ancla ? <div className="lead-form__ancla" id={`${ancla}-reunion`} /> : null}
       <div className="lead-form__head">
         <p className="lead-form__title" id={`${id}-titulo`}>

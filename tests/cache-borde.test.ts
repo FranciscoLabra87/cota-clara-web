@@ -34,6 +34,12 @@ describe('politicaCache: qué se cachea', () => {
 });
 
 describe('politicaCache: qué no se cachea', () => {
+  it('separa las búsquedas filtradas del HTML base de los listados', () => {
+    expect(politicaCache(pedido(`${RAIZ}/propiedades?operacion=arriendo`))).toBeNull();
+    expect(politicaCache(pedido(`${RAIZ}/oficinas?orden=precio`))).toBeNull();
+    expect(politicaCache(pedido(`${RAIZ}/propiedades?utm_source=wsp`))?.clave).toBe(`${RAIZ}/propiedades`);
+  });
+
   it('no cachea el panel, el acceso, la API ni el drive', () => {
     for (const ruta of ['/panel', '/panel/propiedades', '/acceso', '/api/contacto', '/api/visitas', '/drive/archivos/1']) {
       expect(politicaCache(pedido(RAIZ + ruta)), ruta).toBeNull();

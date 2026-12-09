@@ -44,12 +44,12 @@ escrito antes de publicar.
 | Comuna | Macul | Cerrillos | Ñuñoa |
 | Precio desde | 3.200 UF | 2.073 UF | 3.400 UF |
 | Entrega | Inmediata | Inmediata | 2027 |
-| Aporte inmobiliario | 10 % | 10 % | 10 % |
+| Bono pie | 10 % | 10 % | 10 % |
 | Arriendo garantizado | — | 2 años | — |
 | Enfoque | Inversión inmediata | Accesibilidad | Inversión a futuro |
 | Gancho | ¿Por qué esperar para comenzar a invertir? | Tu próxima inversión inmobiliaria desde 2.073 UF | Las buenas inversiones comienzan con planificación |
 
-El arriendo garantizado y el aporte inmobiliario siempre se escriben **sujetos
+El arriendo garantizado y el bono pie siempre se escriben **sujetos
 a condiciones comerciales**. Nunca se promete rentabilidad, plusvalía ni
 aprobación de crédito.
 
@@ -174,7 +174,7 @@ Seis piezas por proyecto, el mismo orden narrativo en los tres:
 | Pieza | Contenido | Qué tiene que lograr |
 | --- | --- | --- |
 | 01 Impacto | Fachada + precio desde | Que se entienda el proyecto en un segundo |
-| 02 Beneficios | Aporte, entrega, arriendo garantizado | Dar la razón concreta para consultar |
+| 02 Beneficios | Bono pie, entrega, arriendo garantizado | Dar la razón concreta para consultar |
 | 03 Arquitectura | Interiores y espacios comunes | Mostrar el estándar del producto |
 | 04 Ubicación | Entorno, conectividad y servicios | Sostener el argumento de demanda de arriendo |
 | 05 Inversión | Argumento patrimonial | Hablarle al inversionista, no al que va a vivir ahí |
@@ -203,7 +203,7 @@ Estructura de 25 a 28 segundos, la misma para los tres:
 | --- | --- |
 | 00–03 s | Gancho + primera imagen del edificio |
 | 03–07 s | Nombre, comuna, fachada |
-| 07–13 s | Precio, aporte, entrega, beneficios, uno a uno |
+| 07–13 s | Precio, bono pie, entrega, beneficios, uno a uno |
 | 13–20 s | Interiores, arquitectura, espacios comunes, entorno |
 | 20–25 s | Llamado a la acción |
 | 25–28 s | Cierre: Cota Clara · El valor de saber · www.cotaclara.cl |
@@ -212,6 +212,45 @@ Tiene que entenderse **sin sonido**: todo lo hablado va también en pantalla.
 
 Música: `campanas/audio/nunoa-new-chapter.mp3` (2:07), pensada para Seminario
 775. Faltan las pistas de los otros dos, o se usa la misma recortada.
+
+## Cómo se arman las piezas
+
+El motor vive en `campanas/motor/` y lee `campanas/datos/proyectos.ts`, que es
+la única fuente. Las tipografías salen de las mismas `.woff2` del sitio
+(`herramientas/fuentes.py` las pasa a TTF y `herramientas/metricas.py` exporta
+los anchos de glifo, porque el rasterizador dibuja pero no mide).
+
+```powershell
+node motor/generar.mjs martin-de-solier --escritorio
+node motor/video.mjs martin-de-solier --formato vertical --desde 0 --hasta 139
+```
+
+`generar.mjs` deja las 18 piezas; `video.mjs` deja los cuadros del video y
+acepta rangos para correr varios procesos en paralelo (un cuadro toma unos
+400 ms y son 840 por formato). El armado final es ffmpeg: H.264 con audio AAC,
+30 cuadros, 28 segundos.
+
+El video sale en los mismos tres formatos que las piezas: `historia`
+(1080 × 1920, Reels e historias), `vertical` (1080 × 1350, feed) y `cuadrado`
+(1080 × 1080, Explorar y Marketplace). No es un recorte: los bloques se anclan
+al área útil de cada lienzo, que en 9:16 descuenta los 250 px de arriba y los
+340 de abajo que tapa la interfaz de Reels.
+
+Ningún formato es el recorte de otro: el texto se mide primero y la fotografía
+se estira hasta donde empieza el pie.
+
+**Ninguna foto se agranda para llenar un hueco.** El motor conoce el tamaño real
+de cada imagen (`fotoDe` en `datos/proyectos.ts`) y decide la composición con
+eso: si la foto no da el lienzo completo, la pieza 06 y las escenas del video
+pasan solas a banda sobre el azul, y si tampoco da el ancho, la banda se mete
+adentro con margen. Por eso Martín de Solier sale a sangre y Parque Mackenna,
+que no tiene ninguna vista exterior, sale en recuadro: es la misma campaña
+resuelta con el material que hay, no la misma plantilla estirada.
+
+Qué foto usa cada pieza lo decide el copy del proyecto (`impacto.foto`,
+`beneficios.foto`, `ubicacion.foto`, `inversion.foto`, `conversion.foto`,
+`arquitectura.fotos` y `arquitectura.planos` para el video), no el orden del
+arreglo de imágenes.
 
 ## Reglas que no se rompen
 
@@ -231,7 +270,13 @@ Música: `campanas/audio/nunoa-new-chapter.mp3` (2:07), pensada para Seminario
   inmobiliaria.
 - Nada se publica, ni se activa presupuesto, sin autorización.
 
-## Pendientes antes de producir
+## Estado
+
+Los tres proyectos están producidos: 18 piezas y 3 videos cada uno, en los
+tres formatos de Meta. Lo que falta no es material, es permiso y dato
+confirmado.
+
+## Pendientes antes de publicar
 
 1. **Autorización escrita** de Habite, Santolaya y la inmobiliaria de Parque
    Mackenna para usar renders y fotografías en publicidad de Cota Clara.
@@ -241,4 +286,9 @@ Música: `campanas/audio/nunoa-new-chapter.mp3` (2:07), pensada para Seminario
 5. Decidir dónde aterriza el lead: formulario nativo de Meta o
    `www.cotaclara.cl` con el formulario del sitio (que ya guarda en D1, avisa
    por correo y entra solo al CRM).
-6. Pistas musicales de Parque Mackenna y Martín de Solier.
+6. Pistas musicales de Parque Mackenna y Martín de Solier. La de Seminario
+   775 («Ñuñoa New Chapter») ya está montada en sus tres videos; en los otros
+   dos va la misma, marcada como provisoria en el nombre del archivo.
+7. Nombre de la inmobiliaria de Parque Mackenna, y una vista exterior del
+   edificio: el brochure no trae ninguna, así que sus piezas se armaron con
+   los espacios comunes.

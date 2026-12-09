@@ -48,7 +48,7 @@ export function CambiarClaveForm({ obligatorio }: { obligatorio: boolean }) {
   }
 
   return (
-    <form className="acceso__form" onSubmit={onSubmit} noValidate>
+    <form className="acceso__form" method="post" action="/api/auth/cambiar-clave" onSubmit={onSubmit} noValidate>
       <div className="field">
         <label className="field__label" htmlFor={`${id}-actual`}>
           {obligatorio ? 'Contraseña temporal' : 'Contraseña actual'}

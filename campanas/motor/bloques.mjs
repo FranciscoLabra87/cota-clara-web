@@ -9,7 +9,7 @@
 import { color, esc, r } from './marca.mjs';
 import { medir, interlinea, ajustar, bloque } from './texto.mjs';
 
-/** Cápsula con borde: «Entrega inmediata», «Aporte 10 %». */
+/** Cápsula con borde: «Entrega inmediata», «Bono pie 10 %». */
 export function capsula({ x, y, texto, cuerpo = 22, tinta = color.blanco, borde }) {
   const esp = cuerpo * 0.06;
   const ancho = medir(texto, 'Montserrat Medium', cuerpo, esp) + cuerpo * 1.9;

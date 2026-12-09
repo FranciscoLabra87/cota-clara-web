@@ -21,6 +21,7 @@ import {
   limiteContenido,
 } from './lienzo.mjs';
 import { imagen, velo } from './foto.mjs';
+import { fotoDe } from '../datos/proyectos.ts';
 import { capsulas, lista, rejillaFichas, regla } from './bloques.mjs';
 import { ajustar, bloque } from './texto.mjs';
 
@@ -90,30 +91,53 @@ function altoFoto({ formato, altoTexto, hueco }) {
 
 /** Estructura común: foto a sangre arriba, bloque de texto abajo. */
 async function fotoArribaTextoAbajo({ ctx, archivo, construir, posicion = 'centre' }) {
-  const { formato, f, a, k, foto, descargo } = ctx;
-  const p = pila();
-  construir(p);
+  const { p: proyecto, formato, f, k, foto, descargo } = ctx;
+  const pl = pila();
+  construir(pl);
   const hueco = 48 * k;
-  const h = altoFoto({ formato, altoTexto: p.alto, hueco });
+  const h = altoBanda({ proyecto, archivo, formato, f, altoTexto: pl.alto, hueco });
   const href = await foto(archivo, f.ancho, h, { posicion });
+
+  // Si la foto da para menos alto del que pedía la composición, el texto baja
+  // a apoyarse en el pie en vez de quedar colgando: el azul de en medio se lee
+  // como decisión y no como hueco.
+  const y = Math.max(h + hueco, limiteContenido(formato) - pl.alto);
 
   return [
     abrir(formato),
     imagen({ href, x: 0, y: 0, ancho: f.ancho, alto: h, id: `f${formato}` }),
-    velo({ x: 0, y: Math.max(0, h - 300), ancho: f.ancho, alto: Math.min(300, h), hasta: 1, id: `v${formato}` }),
-    p.soltar(h + hueco),
+    pl.soltar(y),
     pie({ formato, descargo }),
     cerrar(),
   ].join('\n');
 }
 
+/** Alto de la banda: el que pide la composición, nunca más del que da la foto. */
+function altoBanda({ proyecto, archivo, formato, f, altoTexto, hueco }) {
+  const deseado = altoFoto({ formato, altoTexto, hueco });
+  const medida = fotoDe(proyecto, archivo);
+  if (!medida) return deseado;
+  // La foto se recorta, no se encoge: si ya es más ancha que el lienzo, el
+  // alto que da es el suyo completo.
+  const natural = Math.floor(medida.alto * Math.max(1, f.ancho / medida.ancho));
+  return Math.max(Math.min(deseado, natural), Math.round(FOTO_MIN[formato] * 0.55));
+}
+
+/** Si la foto llena el lienzo entero sin agrandarse. */
+function cubreElLienzo(proyecto, archivo, f) {
+  const medida = fotoDe(proyecto, archivo);
+  if (!medida) return true;
+  return medida.ancho >= f.ancho * 0.98 && medida.alto >= f.alto * 0.98;
+}
+
 /** 01 · Impacto — fachada y precio desde. */
 export async function impacto(ctx) {
   const { p: proyecto, c, formato, a, k } = ctx;
-  const fachada = proyecto.imagenes.fachada ?? proyecto.imagenes.arquitectura[0];
+  const fachada =
+    c.impacto.foto ?? (proyecto.imagenes.fachada ?? proyecto.imagenes.arquitectura[0]).archivo;
   return fotoArribaTextoAbajo({
     ctx,
-    archivo: fachada.archivo,
+    archivo: fachada,
     construir(p) {
       p.poner(rotulo({ x: a.x, y: 0, texto: c.impacto.rotulo, cuerpo: 20 * k }), 20 * k);
       p.poner(
@@ -150,13 +174,14 @@ export async function impacto(ctx) {
   });
 }
 
-/** 02 · Beneficios — precio, arriendo garantizado, entrega y aporte. */
+/** 02 · Beneficios — precio, arriendo garantizado, entrega y bono pie. */
 export async function beneficios(ctx) {
   const { p: proyecto, c, formato, a, k } = ctx;
-  const elegida = proyecto.imagenes.arquitectura[0] ?? proyecto.imagenes.fachada;
+  const elegida =
+    c.beneficios.foto ?? (proyecto.imagenes.arquitectura[0] ?? proyecto.imagenes.fachada).archivo;
   return fotoArribaTextoAbajo({
     ctx,
-    archivo: elegida.archivo,
+    archivo: elegida,
     construir(p) {
       p.poner(rotulo({ x: a.x, y: 0, texto: c.beneficios.rotulo, cuerpo: 20 * k }), 18 * k);
       p.poner(
@@ -187,11 +212,12 @@ export async function beneficios(ctx) {
 /** 04 · Ubicación — entorno, conectividad y servicios. */
 export async function ubicacion(ctx) {
   const { p: proyecto, c, formato, a, k } = ctx;
-  const entorno = proyecto.imagenes.entorno[0] ?? proyecto.imagenes.arquitectura[0];
+  const entorno =
+    c.ubicacion.foto ?? (proyecto.imagenes.entorno[0] ?? proyecto.imagenes.arquitectura[0]).archivo;
   const cuantos = formato === 'cuadrado' ? 3 : 5;
   return fotoArribaTextoAbajo({
     ctx,
-    archivo: entorno.archivo,
+    archivo: entorno,
     construir(p) {
       p.poner(rotulo({ x: a.x, y: 0, texto: c.ubicacion.rotulo, cuerpo: 20 * k }), 18 * k);
       p.poner(
@@ -351,9 +377,37 @@ export async function inversion(ctx) {
 /** 06 · Conversión — la invitación a pedir información. */
 export async function conversion(ctx) {
   const { p: proyecto, c, formato, f, a, k, foto, campana, descargo } = ctx;
-  const fachada = proyecto.imagenes.fachada ?? proyecto.imagenes.arquitectura[0];
-  const href = await foto(fachada.archivo, f.ancho, f.alto, { posicion: 'centre' });
+  const elegida =
+    c.conversion.foto ?? (proyecto.imagenes.fachada ?? proyecto.imagenes.arquitectura[0]).archivo;
 
+  const construir = (pl) => {
+    pl.poner(rotulo({ x: a.x, y: 0, texto: c.conversion.rotulo, cuerpo: 20 * k }), 22 * k);
+    pl.poner(
+      titular({
+        texto: c.conversion.titular,
+        x: a.x,
+        ancho: a.ancho,
+        formato,
+        cuerpoMax: BASE_TITULAR[formato] * 0.84,
+        lineasMax: 3,
+      }),
+      26 * k,
+    );
+    pl.poner(
+      cuerpoTexto({ texto: c.conversion.cuerpo, x: a.x, ancho: a.ancho, cuerpo: 27 * k, lineasMax: 5 }),
+      40 * k,
+    );
+    pl.poner(boton({ x: a.x, y: 0, texto: c.conversion.boton ?? campana.cta, cuerpo: 29 * k }));
+  };
+
+  // A sangre solo si la foto da el tamaño. Si no, la misma pieza se arma con
+  // banda arriba sobre el azul: antes que agrandar una foto, se cambia la
+  // composición.
+  if (!cubreElLienzo(proyecto, elegida, f)) {
+    return fotoArribaTextoAbajo({ ctx, archivo: elegida, construir });
+  }
+
+  const href = await foto(elegida, f.ancho, f.alto, { posicion: 'centre' });
   const partes = [
     abrir(formato),
     imagen({ href, x: 0, y: 0, ancho: f.ancho, alto: f.alto, id: 'conv' }),
@@ -361,28 +415,10 @@ export async function conversion(ctx) {
     velo({ x: 0, y: f.alto * 0.28, ancho: f.ancho, alto: f.alto * 0.72, hasta: 0.94, id: 'velConv' }),
   ];
 
-  const p = pila();
-  p.poner(rotulo({ x: a.x, y: 0, texto: c.conversion.rotulo, cuerpo: 20 * k }), 22 * k);
-  p.poner(
-    titular({
-      texto: c.conversion.titular,
-      x: a.x,
-      ancho: a.ancho,
-      formato,
-      cuerpoMax: BASE_TITULAR[formato] * 0.84,
-      lineasMax: 3,
-    }),
-    26 * k,
-  );
-  p.poner(
-    cuerpoTexto({ texto: c.conversion.cuerpo, x: a.x, ancho: a.ancho, cuerpo: 27 * k, lineasMax: 5 }),
-    40 * k,
-  );
-  const b = boton({ x: a.x, y: 0, texto: c.conversion.boton ?? campana.cta, cuerpo: 29 * k });
-  p.poner(b);
-
+  const pl = pila();
+  construir(pl);
   // Se apoya en el pie, no en el borde: respira igual en los tres formatos.
-  partes.push(p.soltar(limiteContenido(formato) - p.alto));
+  partes.push(pl.soltar(limiteContenido(formato) - pl.alto));
   partes.push(pie({ formato, descargo }));
   partes.push(cerrar());
   return partes.join('\n');

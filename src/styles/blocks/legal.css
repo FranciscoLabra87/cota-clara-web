@@ -1,0 +1,91 @@
+/* Páginas de texto largo: política de privacidad y lo que venga después. */
+
+.legal {
+  max-width: 68ch;
+}
+
+.legal__fecha {
+  font-family: var(--ff-display);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-terracota-700);
+  margin-bottom: var(--space-6);
+}
+
+.legal__entrada {
+  font-size: var(--fs-lg);
+  line-height: 1.7;
+  color: var(--color-texto);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.legal__titulo {
+  font-family: var(--ff-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--color-petroleo);
+  margin-top: var(--space-12);
+  margin-bottom: var(--space-4);
+}
+
+.legal__subtitulo {
+  font-family: var(--ff-display);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--color-petroleo-700);
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-3);
+}
+
+.legal__parrafo {
+  line-height: 1.75;
+  color: var(--color-texto);
+  margin-bottom: var(--space-4);
+}
+
+.legal__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+  list-style: none;
+}
+
+.legal__lista li {
+  position: relative;
+  line-height: 1.75;
+  color: var(--color-texto);
+}
+
+.legal__lista li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--space-5) * -1);
+  top: 0.65em;
+  width: 7px;
+  height: 7px;
+  background: var(--color-terracota);
+}
+
+.legal__enlace {
+  color: var(--color-terracota-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal__enlace:hover {
+  color: var(--color-petroleo);
+}
+
+.legal__cierre {
+  margin-top: var(--space-12);
+  padding: var(--space-6);
+  background: var(--color-petroleo-100);
+  border-radius: var(--radius-card);
+  line-height: 1.7;
+  color: var(--color-texto);
+}
