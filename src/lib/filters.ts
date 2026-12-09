@@ -83,6 +83,7 @@ export type Filtros = {
   tipo: string;
   comuna: string;
   dormitorios: string;
+  banos: string;
   precio: string;
   orden: string;
 };
@@ -96,7 +97,15 @@ export type Filtros = {
  */
 export const ORDEN_POR_DEFECTO = 'sugerido';
 
-export const filtrosVacios: Filtros = { operacion: '', tipo: '', comuna: '', dormitorios: '', precio: '', orden: ORDEN_POR_DEFECTO };
+export const filtrosVacios: Filtros = {
+  operacion: '',
+  tipo: '',
+  comuna: '',
+  dormitorios: '',
+  banos: '',
+  precio: '',
+  orden: ORDEN_POR_DEFECTO,
+};
 
 function precioSeleccionado(precio: string, operacion: string): { moneda: Precio['moneda']; max?: number } | null {
   if (!precio) return null;
@@ -115,6 +124,9 @@ function precioSeleccionado(precio: string, operacion: string): { moneda: Precio
 /** Los dormitorios con los que una propiedad entra en el filtro: los suyos, o los de la tipología más grande. */
 export const dormitoriosTope = (p: Propiedad) => (p.stock?.total ? p.stock.dormitoriosMax : p.dormitorios);
 
+/** Lo mismo con los baños: los suyos, o los de la tipología que más tiene. */
+export const banosTope = (p: Propiedad) => (p.stock?.total ? p.stock.banosMax : p.banos);
+
 /** Los m² con los que se ordena: en un proyecto, los de la unidad disponible más grande. */
 export const superficieTope = (p: Propiedad) =>
   p.stock?.disponibles && p.stock.superficieMax > 0 ? p.stock.superficieMax : p.superficieUtil;
@@ -128,6 +140,7 @@ export function filtrarPropiedades(lista: Propiedad[], f: Filtros): Propiedad[] 
     // En un proyecto los dormitorios son el rango de sus tipologías, no el
     // número de la propiedad: basta que alguna tipología llegue al pedido.
     if (f.dormitorios && dormitoriosTope(p) < Number(f.dormitorios)) return false;
+    if (f.banos && banosTope(p) < Number(f.banos)) return false;
     // Una propiedad «a consultar» no tiene monto que comparar: queda fuera de
     // cualquier tope en vez de colarse como si valiera 0.
     if (precio && sinPrecio(p.precio)) return false;

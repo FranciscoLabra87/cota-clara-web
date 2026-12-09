@@ -176,6 +176,7 @@ const resumenVacio = (): ResumenStock => ({
   desdeUF: null,
   dormitoriosMin: 0,
   dormitoriosMax: 0,
+  banosMax: 0,
   superficieMin: 0,
   superficieMax: 0,
 });
@@ -223,21 +224,22 @@ export async function resumenesStock(ids: number[]): Promise<Map<number, Resumen
     });
   }
 
-  // Los dormitorios de un proyecto son el rango de sus tipologías: la columna
-  // `dormitorios` de la propiedad describe una vivienda sola, no un edificio.
+  // Los dormitorios y baños de un proyecto son los de sus tipologías: las
+  // columnas de la propiedad describen una vivienda sola, no un edificio.
   const { results: porTipologias } = await db
     .prepare(
-      `SELECT propiedad_id, MIN(dormitorios) AS minimo, MAX(dormitorios) AS maximo
+      `SELECT propiedad_id, MIN(dormitorios) AS minimo, MAX(dormitorios) AS maximo, MAX(banos) AS banos_max
          FROM tipologias WHERE propiedad_id IN (${huecos}) GROUP BY propiedad_id`,
     )
     .bind(...ids)
-    .all<{ propiedad_id: number; minimo: number; maximo: number }>();
+    .all<{ propiedad_id: number; minimo: number; maximo: number; banos_max: number }>();
 
   for (const fila of porTipologias) {
     const actual = mapa.get(fila.propiedad_id);
     if (!actual) continue;
     actual.dormitoriosMin = fila.minimo ?? 0;
     actual.dormitoriosMax = fila.maximo ?? 0;
+    actual.banosMax = fila.banos_max ?? 0;
   }
 
   return mapa;

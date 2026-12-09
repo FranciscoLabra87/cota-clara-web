@@ -14,6 +14,7 @@ const { POST: crear } = await import('../src/app/api/panel/propiedades/route');
 const { POST: editar, DELETE: borrar } = await import('../src/app/api/panel/propiedades/[id]/route');
 const { POST: cambiarEstado } = await import('../src/app/api/panel/propiedades/[id]/estado/route');
 const { POST: cambiarBaja } = await import('../src/app/api/panel/propiedades/[id]/baja/route');
+const { POST: cambiarDestacada } = await import('../src/app/api/panel/propiedades/[id]/destacada/route');
 const { propiedadPorId, propiedadPorSlug, propiedadesDelPanel, propiedadesPublicadas } = await import('@/lib/propiedades');
 
 const ruta = (id: string | number) => ({ params: Promise.resolve({ id: String(id) }) });
@@ -106,10 +107,10 @@ describe('crear', () => {
     expect((await res.json()) as { error: string }).toMatchObject({ error: expect.stringMatching(/precio/i) });
   });
 
-  it('no crea una propiedad publicada sin ubicación para el mapa', async () => {
+  it('crea una propiedad publicada aunque no tenga ubicación para el mapa', async () => {
     const res = await crear(pedir('/api/panel/propiedades', cookie, comoJson(ficha({ estado: 'PUBLICADA', latitud: '', longitud: '' }))));
-    expect(res.status).toBe(422);
-    expect(await propiedadesPublicadas()).toHaveLength(0);
+    expect(res.status).toBe(201);
+    expect(await propiedadesPublicadas()).toHaveLength(1);
   });
 
   it('devuelve 400 si el cuerpo no es JSON', async () => {
@@ -183,11 +184,12 @@ describe('publicar y despublicar', () => {
     expect(await propiedadPorId(id)).not.toBeNull();
   });
 
-  it('rechaza publicar un borrador sin coordenadas', async () => {
+  it('publica un borrador sin coordenadas: solo queda fuera del mapa', async () => {
     const { id } = await crearFicha({ latitud: '', longitud: '' });
     const res = await cambiarEstado(pedir(`/api/panel/propiedades/${id}/estado`, cookie, comoJson({ estado: 'PUBLICADA' })), ruta(id));
-    expect(res.status).toBe(422);
-    expect(await propiedadesPublicadas()).toHaveLength(0);
+    expect(res.status).toBe(200);
+    const [publicada] = await propiedadesPublicadas();
+    expect(publicada.latitud).toBeUndefined();
   });
 
   it.each(['oficina', 'local', 'kiosko'])('publica un inmueble de tipo %s sin coordenadas y conserva el sector para el equipo', async (tipo) => {
@@ -222,6 +224,35 @@ const conFotos = async (id: number) => {
   }
   return claves;
 };
+
+describe('destacar', () => {
+  it('marca y desmarca una propiedad como destacada', async () => {
+    const { id } = await crearFicha();
+    const marcar = (destacada: unknown) =>
+      cambiarDestacada(pedir(`/api/panel/propiedades/${id}/destacada`, cookie, comoJson({ destacada })), ruta(id));
+
+    expect((await marcar(true)).status).toBe(200);
+    expect((await propiedadPorId(id))?.destacada).toBe(true);
+    expect((await marcar(false)).status).toBe(200);
+    expect((await propiedadPorId(id))?.destacada).toBe(false);
+    expect((await marcar('si')).status).toBe(422);
+  });
+
+  it('sin sesión no entra, y una de baja o que no existe no se destaca', async () => {
+    const { id } = await crearFicha();
+    expect(
+      (await cambiarDestacada(pedir(`/api/panel/propiedades/${id}/destacada`, null, comoJson({ destacada: true })), ruta(id))).status,
+    ).toBe(401);
+    expect(
+      (await cambiarDestacada(pedir('/api/panel/propiedades/9999/destacada', cookie, comoJson({ destacada: true })), ruta(9999))).status,
+    ).toBe(404);
+    await cambiarBaja(pedir(`/api/panel/propiedades/${id}/baja`, cookie, comoJson({ baja: true })), ruta(id));
+    expect(
+      (await cambiarDestacada(pedir(`/api/panel/propiedades/${id}/destacada`, cookie, comoJson({ destacada: true })), ruta(id))).status,
+    ).toBe(409);
+    expect((await propiedadPorId(id))?.destacada).toBe(false);
+  });
+});
 
 describe('dar de baja', () => {
   it('borrar no borra: deja la ficha de baja, despublicada y con sus fotos', async () => {

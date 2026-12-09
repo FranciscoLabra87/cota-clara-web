@@ -21,6 +21,7 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
     tipo: soloOficinas ? '' : (params.get('tipo') ?? ''),
     comuna: params.get('comuna') ?? '',
     dormitorios: soloOficinas ? '' : (params.get('dormitorios') ?? ''),
+    banos: params.get('banos') ?? '',
     precio: params.get('precio') ?? '',
     orden: params.get('orden') ?? ORDEN_POR_DEFECTO,
   }));
@@ -143,6 +144,19 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
             </select>
           </div>
         ) : null}
+        <div className="field filters__field">
+          <label className="field__label" htmlFor={`${id}-banos`}>
+            Baños
+          </label>
+          <select className="field__control field__control--select" id={`${id}-banos`} value={filtros.banos} onChange={set('banos')}>
+            <option value="">Indiferente</option>
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n}>
+                {n} o más
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="field filters__field">
           <label className="field__label" htmlFor={`${id}-precio`}>
             Precio

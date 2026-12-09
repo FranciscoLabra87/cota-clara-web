@@ -1,4 +1,3 @@
-import { ubicacionPublicaSoloComuna } from '@/data/properties';
 import { errorJson, ipDe, json, registrar } from '@/lib/auth';
 import { exigirEquipoApi, idDeRuta } from '@/lib/panel-api';
 import { cambiarEstado, propiedadPorId, type Estado } from '@/lib/propiedades';
@@ -29,10 +28,6 @@ export async function POST(request: Request, { params }: Params) {
   const propiedad = await propiedadPorId(id);
   if (!propiedad) return errorJson('No existe esa propiedad', 404);
   if (propiedad.bajaEn) return errorJson('Esa propiedad está dada de baja. Reactívala antes de cambiar su estado.', 409);
-  if (estado === 'PUBLICADA' && !ubicacionPublicaSoloComuna(propiedad.tipo) &&
-      (propiedad.latitud === undefined || propiedad.longitud === undefined)) {
-    return errorJson('Indica latitud y longitud antes de publicar la propiedad', 422);
-  }
 
   await cambiarEstado(id, estado as Estado);
   await registrar(estado === 'PUBLICADA' ? 'PROPIEDAD_PUBLICADA' : 'PROPIEDAD_DESPUBLICADA', {

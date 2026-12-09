@@ -112,9 +112,6 @@ export function validarPropiedad(body: Record<string, unknown>): Resultado {
   if (latitud === undefined || longitud === undefined || (latitud === null) !== (longitud === null)) {
     return { ok: false, error: 'Escribe una latitud y longitud válidas, o deja ambas vacías' };
   }
-  if (estado === 'PUBLICADA' && latitud === null && !soloComuna) {
-    return { ok: false, error: 'Indica latitud y longitud antes de publicar la propiedad' };
-  }
 
   const ilustracionTono = texto(body.ilustracionTono, 20) || 'dia';
   if (!TONOS.includes(ilustracionTono as (typeof TONOS)[number])) return { ok: false, error: 'El tono de la ilustración no es válido' };

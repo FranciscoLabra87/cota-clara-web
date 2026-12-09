@@ -1,0 +1,666 @@
+/* Bloque: inventario — el tablero de propiedades del panel */
+.inventario__resumen {
+  margin: var(--space-2) 0 var(--space-6);
+  color: var(--color-texto-suave);
+}
+
+/* Las cifras son también el filtro por estado. */
+.inventario__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.inventario__cifra {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+
+.inventario__cifra:hover {
+  border-color: var(--color-petroleo);
+}
+
+.inventario__cifra:focus-visible {
+  outline: 3px solid rgb(11 47 74 / 0.25);
+  outline-offset: 2px;
+}
+
+.inventario__cifra--activa {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.inventario__cifra-numero {
+  font-family: var(--ff-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-petroleo);
+}
+
+.inventario__cifra-label {
+  font-family: var(--ff-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.inventario__cifra--activa .inventario__cifra-numero,
+.inventario__cifra--activa .inventario__cifra-label {
+  color: var(--color-blanco);
+}
+
+.inventario__cifra--alerta:not(.inventario__cifra--activa) .inventario__cifra-numero {
+  color: var(--color-terracota-600);
+}
+
+.inventario__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.inventario__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.inventario__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0.35rem var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-pill);
+  background: var(--color-blanco);
+  font-family: var(--ff-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-petroleo);
+  cursor: pointer;
+}
+
+.inventario__chip:hover {
+  border-color: var(--color-petroleo);
+}
+
+.inventario__chip--activo {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo-100);
+}
+
+.inventario__chip-cuenta {
+  color: var(--color-texto-suave);
+  font-weight: 500;
+}
+
+.inventario__control-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+/* Segunda franja: los selectores, «Solo destacadas» y, a la derecha, cuántas calzan. */
+.inventario__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+}
+
+.inventario__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.inventario__chip--destacadas {
+  min-height: 40px;
+}
+
+.inventario__conteo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.inventario__limpiar {
+  margin-left: var(--space-3);
+}
+
+.inventario__control .field__control {
+  width: auto;
+  min-height: 40px;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  font-size: var(--fs-sm);
+}
+
+.inventario__control--buscar .field__control {
+  width: 16rem;
+  max-width: 100%;
+}
+
+/* La franja de selección: marcar todas y, con algo marcado, las acciones en lote. */
+.inventario__seleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 52px;
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+}
+
+/* Con algo marcado se queda pegada arriba al bajar por la lista. */
+.inventario__seleccion--activa {
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-2));
+  z-index: 5;
+  border-color: var(--color-petroleo);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-md);
+}
+
+.inventario__marcar-todas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-right: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.inventario__marcar-todas input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-petroleo);
+}
+
+.inventario__seleccion--activa .inventario__marcar-todas {
+  font-family: var(--ff-display);
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.inventario__lote-estado {
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.inventario__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+}
+
+.inventario__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.inventario__fila:last-child {
+  border-bottom: 0;
+}
+
+.inventario__fila--elegida {
+  background: var(--color-petroleo-100);
+}
+
+.inventario__check {
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-petroleo);
+}
+
+.inventario__foto {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 6rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-gris);
+}
+
+.inventario__foto-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.inventario__fila--inactiva .inventario__foto-img {
+  opacity: 0.6;
+}
+
+.inventario__foto-vacia {
+  font-size: 0.75rem;
+  color: var(--color-texto-suave);
+}
+
+.inventario__info {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.inventario__titulo {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.inventario__titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.inventario__titulo a:hover {
+  text-decoration: underline;
+}
+
+.inventario__meta {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.inventario__estrella {
+  margin-right: var(--space-2);
+  padding: 0 0.15rem;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--color-borde-control);
+  vertical-align: -0.05em;
+  cursor: pointer;
+}
+
+.inventario__estrella:hover,
+.inventario__estrella:focus-visible {
+  color: var(--color-terracota);
+}
+
+.inventario__estrella--activa {
+  color: var(--color-terracota);
+}
+
+.inventario__estrella:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.inventario__pendientes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventario__pendiente {
+  display: inline-block;
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-terracota-100);
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-terracota-700);
+  text-decoration: none;
+}
+
+.inventario__pendiente:hover {
+  text-decoration: underline;
+}
+
+.inventario__mensaje {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}
+
+.inventario__mensaje--ok {
+  background: var(--color-exito-100);
+  color: var(--color-exito);
+}
+
+.inventario__mensaje--error {
+  background: var(--color-terracota-100);
+  color: var(--color-error);
+}
+
+.inventario__numeros {
+  display: flex;
+  flex: 0 0 11rem;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.inventario__precio {
+  font-family: var(--ff-display);
+  font-weight: 700;
+  color: var(--color-petroleo);
+}
+
+.inventario__dato {
+  font-size: 0.8125rem;
+  color: var(--color-texto-suave);
+}
+
+.inventario__estado {
+  display: flex;
+  flex: 0 0 7.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.inventario__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.inventario__pill::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.inventario__pill--publicada {
+  background: var(--color-exito-100);
+  color: var(--color-exito);
+}
+
+.inventario__pill--borrador {
+  background: var(--color-gris);
+  color: var(--color-texto-suave);
+}
+
+.inventario__pill--baja {
+  background: var(--color-terracota-100);
+  color: var(--color-terracota-700);
+}
+
+.inventario__acciones {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-width: 15rem;
+}
+
+.inventario__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  max-width: 20rem;
+}
+
+.inventario__confirmar-texto {
+  font-size: var(--fs-sm);
+  color: var(--color-texto);
+}
+
+/* Editar y Ver: el mismo alto que los botones, sin competir con la acción principal. */
+.inventario__boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--ff-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-petroleo);
+  text-decoration: none;
+}
+
+.inventario__boton:hover,
+.inventario__boton:focus-visible {
+  background: var(--color-petroleo-100);
+}
+
+.inventario__accion-peligro {
+  color: var(--color-error);
+}
+
+.inventario__accion-peligro:disabled {
+  color: var(--color-texto-suave);
+  cursor: default;
+}
+
+/* «Más»: un disclosure nativo con el menú flotando debajo. */
+.inventario__mas {
+  position: relative;
+}
+
+.inventario__mas-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--ff-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-petroleo);
+  list-style: none;
+  cursor: pointer;
+}
+
+.inventario__mas-boton::-webkit-details-marker {
+  display: none;
+}
+
+.inventario__mas-boton::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: var(--space-2);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.inventario__mas-boton:hover,
+.inventario__mas[open] .inventario__mas-boton {
+  background: var(--color-petroleo-100);
+}
+
+.inventario__menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-md);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-md);
+}
+
+.inventario__menu-item {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  font-family: var(--ff-display);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--color-petroleo);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.inventario__menu-item:hover,
+.inventario__menu-item:focus-visible {
+  background: var(--color-petroleo-100);
+  outline: none;
+}
+
+.inventario__menu-item:disabled {
+  color: var(--color-texto-suave);
+  cursor: default;
+}
+
+.inventario__menu-item--peligro {
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-error);
+}
+
+.inventario__vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  border: 1px dashed var(--color-borde-control);
+  border-radius: var(--radius-card);
+  color: var(--color-texto-suave);
+}
+
+.inventario__vacio p {
+  margin: 0;
+}
+
+.inventario__vacio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* En el teléfono la fila se apila: foto e info arriba, números y acciones abajo. */
+@media (max-width: 700px) {
+  .inventario__cifras {
+    gap: var(--space-2);
+  }
+
+  .inventario__cifra {
+    flex: 1 1 5.5rem;
+    padding: var(--space-3);
+  }
+
+  .inventario__cifra-numero {
+    font-size: var(--fs-lg);
+  }
+
+  .inventario__cifra-label {
+    font-size: 0.75rem;
+  }
+
+  .inventario__foto {
+    width: 4.5rem;
+    height: 3.5rem;
+  }
+
+  .inventario__info {
+    flex-basis: calc(100% - 8rem);
+  }
+
+  .inventario__numeros,
+  .inventario__estado {
+    flex: 1 1 8rem;
+  }
+
+  .inventario__acciones {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  .inventario__menu {
+    right: auto;
+    left: 0;
+  }
+
+  .inventario__control--buscar,
+  .inventario__control--buscar .field__control {
+    width: 100%;
+  }
+
+  .inventario__filtros {
+    padding: var(--space-3);
+  }
+
+  .inventario__controles .inventario__control {
+    flex: 1 1 9rem;
+  }
+
+  .inventario__controles .inventario__control .field__control {
+    width: 100%;
+  }
+}

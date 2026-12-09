@@ -123,6 +123,8 @@ export type ResumenStock = {
   desdeUF: number | null;
   dormitoriosMin: number;
   dormitoriosMax: number;
+  /** Los baños de la tipología que más tiene. */
+  banosMax: number;
   superficieMin: number;
   superficieMax: number;
 };

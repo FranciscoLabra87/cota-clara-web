@@ -81,6 +81,19 @@ describe('filtros', () => {
     expect(slugs({ comuna: 'Ñuñoa' })).toEqual(['casa-nunoa']);
   });
 
+  it('los baños son un mínimo, no un igual, y se suman a los dormitorios', () => {
+    const conBanos: Propiedad[] = [
+      propiedad({ slug: 'un-bano', banos: 1, dormitorios: 3 }),
+      propiedad({ slug: 'dos-banos', banos: 2, dormitorios: 2 }),
+      propiedad({ slug: 'tres-banos', banos: 3, dormitorios: 4 }),
+    ];
+    const filtrar = (f: Partial<typeof filtrosVacios>) =>
+      filtrarPropiedades(conBanos, { ...filtrosVacios, ...f }).map((p) => p.slug).sort();
+    expect(filtrar({ banos: '2' })).toEqual(['dos-banos', 'tres-banos']);
+    expect(filtrar({ banos: '3' })).toEqual(['tres-banos']);
+    expect(filtrar({ banos: '2', dormitorios: '3' })).toEqual(['tres-banos']);
+  });
+
   it('los dormitorios son un mínimo, no un igual', () => {
     expect(slugs({ dormitorios: '3' })).toEqual(['casa-nunoa', 'depto-caro']);
   });
@@ -149,6 +162,7 @@ describe('filtros con stock de un proyecto', () => {
       desdeUF: 4520,
       dormitoriosMin: 1,
       dormitoriosMax: 3,
+      banosMax: 2,
       superficieMin: 42,
       superficieMax: 150,
     },
@@ -160,6 +174,11 @@ describe('filtros con stock de un proyecto', () => {
   it('entra en el filtro si alguna tipología llega a los dormitorios pedidos', () => {
     expect(filtrar({ dormitorios: '3' })).toContain('eco-estacion');
     expect(filtrar({ dormitorios: '4' })).not.toContain('eco-estacion');
+  });
+
+  it('entra en el filtro de baños por la tipología que más tiene', () => {
+    expect(filtrar({ banos: '2' })).toContain('eco-estacion');
+    expect(filtrar({ banos: '3' })).not.toContain('eco-estacion');
   });
 
   it('ordena por la unidad disponible más grande', () => {

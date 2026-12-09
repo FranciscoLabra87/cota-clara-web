@@ -22,6 +22,9 @@
   --color-borde: #e2e4e6;
   --color-borde-control: #8a949e;
   --color-error: #b42318;
+  /* Estado «en el sitio» del panel (contraste 6,2:1 sobre su fondo). */
+  --color-exito: #1e6b47;
+  --color-exito-100: #e4f1ea;
   --color-whatsapp: #25d366;
   --color-whatsapp-hover: #1db954;
 

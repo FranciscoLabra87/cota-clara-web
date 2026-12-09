@@ -482,6 +482,15 @@ export async function cambiarEstado(id: number, estado: Estado): Promise<void> {
     .run();
 }
 
+/** Destacar ordena la propiedad primero en las vitrinas de la portada y en el listado. */
+export async function cambiarDestacada(id: number, destacada: boolean): Promise<void> {
+  const db = await obtenerDB();
+  await db
+    .prepare(`UPDATE propiedades SET destacada = ?, actualizado_en = datetime('now') WHERE id = ?`)
+    .bind(destacada ? 1 : 0, id)
+    .run();
+}
+
 /**
  * Baja lógica. Saca la propiedad del sitio y del inventario corriente, pero
  * conserva la fila con sus fotos, su CRM, sus visitas y sus fichas, así se

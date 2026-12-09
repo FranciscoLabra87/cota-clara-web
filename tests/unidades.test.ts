@@ -228,6 +228,7 @@ describe('resumen del stock', () => {
       desdeUF: 4520,
       dormitoriosMin: 2,
       dormitoriosMax: 3,
+      banosMax: 2,
       superficieMin: 68.5,
       superficieMax: 92,
     });

@@ -30,7 +30,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
   const [precioMoneda, setPrecioMoneda] = useState<'UF' | 'CLP'>(propiedad?.precio.moneda ?? 'UF');
   const [tipo, setTipo] = useState<string>(propiedad?.tipo ?? 'departamento');
   const soloComuna = ubicacionPublicaSoloComuna(tipo);
-  const notaCoordenadas = soloComuna ? '(opcionales, solo para el equipo)' : '(opcional en borradores)';
+  const notaCoordenadas = soloComuna ? '(opcionales, solo para el equipo)' : '(opcionales)';
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -264,7 +264,7 @@ export function PropiedadForm({ propiedad, fotos = [], comunas }: Props) {
           <p className="field__hint">
             {soloComuna
               ? 'La ficha pública muestra la comuna. Usa la comuna como ubicación en el título, enlace, resumen y descripción.'
-              : 'Estas coordenadas ubican el pin público en el mapa. Completa ambas antes de publicar y confirma con quien ofrece la propiedad que se puede mostrar esa ubicación.'}
+              : 'Estas coordenadas ubican la propiedad en el mapa de la portada (como un área, no un punto) y en la ficha en PDF. Sin ellas se publica igual, pero no sale en el mapa.'}
           </p>
           <div className="field">
             <label className="field__label" htmlFor={`${id}-titulo`}>

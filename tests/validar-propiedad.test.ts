@@ -152,8 +152,8 @@ describe('lo que rechaza', () => {
     expect(errorDe({ ...base(), slug: '!!!', comuna: '¿?', sector: '' })).toMatch(/enlace/i);
   });
 
-  it('exige las dos coordenadas al publicar y valida sus rangos', () => {
-    expect(errorDe({ ...base(), estado: 'PUBLICADA' })).toMatch(/latitud y longitud/i);
+  it('publica sin coordenadas, pero exige las dos juntas y valida sus rangos', () => {
+    expect(datosDe({ ...base(), estado: 'PUBLICADA' }).latitud).toBeNull();
     expect(errorDe({ ...base(), latitud: '-33.4' })).toMatch(/ambas vacías/i);
     expect(errorDe({ ...base(), latitud: '-91', longitud: '-70.6' })).toMatch(/válidas/i);
     expect(errorDe({ ...base(), latitud: '-33.4', longitud: '-181' })).toMatch(/válidas/i);
