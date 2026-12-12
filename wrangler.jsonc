@@ -18,6 +18,17 @@
   },
 
   "observability": { "enabled": true },
+  "version_metadata": { "binding": "VERSION_WEB" },
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "RENDER_PUBLICO", "class_name": "RenderPublico" },
+      { "name": "PRERENDER_INVENTARIO", "class_name": "PrerenderInventario" }
+    ]
+  },
+  "migrations": [
+    { "tag": "prerender-v1", "new_sqlite_classes": ["RenderPublico", "PrerenderInventario"] }
+  ],
 
   // Optimización de imágenes de next/image sobre Workers.
   "images": { "binding": "IMAGES" },

@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
+import { SLUGS_RENOMBRADOS } from './src/lib/pre-render-rutas';
 
 // ─── Cabeceras de seguridad ───
 //
@@ -27,28 +28,6 @@ const enProduccion = process.env.COTA_HSTS === '1' || process.env.WORKERS_CI ===
 // producción React nunca lo usa, así que el permiso no sale del build de dev.
 const esDesarrollo = process.env.NODE_ENV !== 'production';
 const evalDeDesarrollo = esDesarrollo ? " 'unsafe-eval'" : '';
-
-// Slug antiguo → slug nuevo, para las fichas que nombraban la calle o la
-// villa. La lista es fija y corta: va acá y no en la base porque las
-// redirecciones se resuelven antes de llegar a Next, sin consultar D1.
-const SLUGS_RENOMBRADOS: Record<string, string> = {
-  '200819-varas-mena-san-miguel': 'arriendo-200819-departamento-san-miguel',
-  '201517-departamental-macul': 'arriendo-201517-departamento-macul',
-  '201525-cipres-cordillerano-la-florida': 'venta-201525-casa-la-florida',
-  '201541-los-ciruelos-orientes-ovalle': 'venta-201541-casa-ovalle',
-  '201543-los-jacaranda-ovalle': 'venta-201543-casa-ovalle',
-  '201545-pedro-barrios-ovalle': 'venta-201545-casa-ovalle',
-  '201604-galvarino-gallardo-providencia': 'venta-201604-departamento-providencia',
-  '201700-jose-arrieta-penalolen': 'venta-201700-departamento-penalolen',
-  '201704-vicuna-mackenna-metro-rodrigo-de-araya': 'venta-201704-departamento-san-joaquin-metro-rodrigo-de-araya',
-  '201540-irma-alcayaga-cortes-ovalle': 'venta-201540-casa-ovalle',
-  '202043-hermosa-casa-teniente-serrano-quilpue': 'venta-202043-casa-quilpue',
-  '202057-departamento-mesa-de-aragon-vina': 'venta-202057-departamento-vina-del-mar',
-  'arriendo-40911-departamento-san-miguel-curinanca': 'arriendo-40911-departamento-san-miguel',
-  'arriendo-40490-casa-villa-macul': 'arriendo-40490-casa-macul',
-  'arriendo-41124-departamento-la-florida-froilan-roa': 'arriendo-41124-departamento-la-florida-metro-mirador',
-  'venta-38945-departamento-santiago-centro-carmen': 'venta-38945-departamento-santiago-centro',
-};
 
 const TURNSTILE = 'https://challenges.cloudflare.com';
 

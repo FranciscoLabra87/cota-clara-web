@@ -14,9 +14,12 @@
 import { default as nextjs } from './.open-next/worker.js';
 import { conPolitica, politicaCache, sePuedeGuardar } from './src/lib/cache-borde';
 import { atenderArchivo, atenderParte, rutaDrive, type Entorno } from './src/lib/drive';
+import { seleccionarPrerender } from './src/lib/pre-render-rutas';
+import { atenderPaginaPublica } from './prerender';
 
 // @ts-ignore: idem
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-next/worker.js';
+export { PrerenderInventario, RenderPublico } from './prerender';
 
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
@@ -24,9 +27,10 @@ export default {
     if (ruta?.tipo === 'parte') return atenderParte(request, env as unknown as Entorno, ruta, request.body);
     if (ruta?.tipo === 'archivo') return atenderArchivo(request, env as unknown as Entorno, ruta);
 
-    // Caché de borde de lo público. Un acierto no ejecuta el render, así que
-    // no gasta CPU: es lo que evita el error 1102 con carga sostenida. Ver
-    // src/lib/cache-borde.ts.
+    const pagina = seleccionarPrerender(request);
+    if (pagina) return atenderPaginaPublica(request, env, pagina);
+
+    // Caché de borde para fotos y las demás rutas de su política.
     const politica = politicaCache(request);
     if (!politica) return nextjs.fetch(request, env, ctx);
 
@@ -46,5 +50,8 @@ export default {
     const paraEntregar = conPolitica(respuesta, politica, 'MISS');
     ctx.waitUntil(cache.put(llave, paraEntregar.clone()));
     return paraEntregar;
+  },
+  async scheduled(_evento, env) {
+    await env.PRERENDER_INVENTARIO.getByName('inventario').programar();
   },
 } satisfies ExportedHandler<CloudflareEnv>;

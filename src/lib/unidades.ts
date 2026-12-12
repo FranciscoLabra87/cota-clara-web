@@ -446,12 +446,13 @@ export async function cambiarEstadoUnidades(propiedadId: number, ids: number[], 
     throw new ErrorUnidad('Alguna de esas unidades no es de este proyecto. Recarga la página.', 409);
   }
 
-  const resultado = await db
-    .prepare(`UPDATE unidades SET estado = ?, actualizado_en = datetime('now') WHERE propiedad_id = ? AND id IN (${huecos})`)
+  const { results } = await db
+    .prepare(`UPDATE unidades SET estado = ?, actualizado_en = datetime('now')
+      WHERE propiedad_id = ? AND id IN (${huecos}) RETURNING id`)
     .bind(estado, propiedadId, ...ids)
-    .run();
+    .all<{ id: number }>();
   await recalcularDesde(propiedadId);
-  return resultado.meta.changes ?? 0;
+  return results.length;
 }
 
 // ─── Importación desde la planilla de la inmobiliaria ───

@@ -1,7 +1,7 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useId, useMemo, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from './Icon';
 import { PropertyCard } from './PropertyCard';
 import { comunasDisponibles, tipos, type Operacion, type Propiedad } from '@/data/properties';
@@ -10,13 +10,19 @@ import { filtrarPropiedades, filtrosVacios, opcionesPrecioDisponibles, ORDEN_POR
 /** Cuántas tarjetas se pintan de una vez, y cuántas suma cada «Ver más». */
 const POR_TANDA = 24;
 
+const suscribirHidratacion = () => () => undefined;
+const enNavegador = () => true;
+const enServidor = () => false;
+
 export function PropertyExplorer({ propiedades, soloOficinas = false }: { propiedades: Propiedad[]; soloOficinas?: boolean }) {
   const params = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const id = useId();
+  const hidratado = useSyncExternalStore(suscribirHidratacion, enNavegador, enServidor);
 
-  const [filtros, setFiltros] = useState<Filtros>(() => ({
+  // El documento compartido se hidrata con los filtros base. El navegador
+  // aplica después los parámetros del enlace, sin pedir otro render al Worker.
+  const filtros = useMemo<Filtros>(() => hidratado ? ({
     operacion: params.get('operacion') ?? '',
     tipo: soloOficinas ? '' : (params.get('tipo') ?? ''),
     comuna: params.get('comuna') ?? '',
@@ -24,7 +30,7 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
     banos: params.get('banos') ?? '',
     precio: params.get('precio') ?? '',
     orden: params.get('orden') ?? ORDEN_POR_DEFECTO,
-  }));
+  }) : filtrosVacios, [hidratado, params, soloOficinas]);
 
   // El listado no pagina en el servidor: filtra en el navegador sobre la lista
   // completa. Lo que se corta es cuántas tarjetas se pintan, que con 59
@@ -45,12 +51,11 @@ export function PropertyExplorer({ propiedades, soloOficinas = false }: { propie
   const panel = useRef<HTMLDialogElement>(null);
 
   function aplicar(next: Filtros) {
-    setFiltros(next);
     setVisibles(POR_TANDA);
     const qs = new URLSearchParams(
       Object.entries(next).filter(([k, v]) => v && !(k === 'orden' && v === ORDEN_POR_DEFECTO)) as [string, string][],
     ).toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
   }
 
   const set = (key: keyof Filtros) => (e: React.ChangeEvent<HTMLSelectElement>) => {
