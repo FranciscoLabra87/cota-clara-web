@@ -36,11 +36,12 @@ const PAGINAS_EXACTAS = new Set([
   '/oficinas',
   '/contacto',
   '/privacidad',
+  '/requisitos',
   '/sitemap.xml',
   '/robots.txt',
 ]);
 
-const PAGINAS_PREFIJO = ['/propiedades/', '/servicios/'];
+const PAGINAS_PREFIJO = ['/propiedades/', '/servicios/', '/requisitos/'];
 const LISTADOS = new Set(['/propiedades', '/proyectos-de-inversion', '/retail', '/comercial', '/oficinas']);
 const FILTROS_LISTADO = ['operacion', 'tipo', 'comuna', 'dormitorios', 'precio', 'orden'];
 

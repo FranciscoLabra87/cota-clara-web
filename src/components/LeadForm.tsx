@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
+import { origenRecordado } from './RecordarOrigen';
 import { normalizarCodigoBroker, PARAM_BROKER } from '@/lib/broker-codigo';
 import { comunas } from '@/data/site';
 import { tipos } from '@/data/properties';
@@ -32,7 +33,7 @@ type Errores = Partial<Record<string, string>>;
 // se sabe de quién es ni si existe.
 const LLAVE_BROKER = 'cota_broker';
 
-function recordarBroker() {
+export function recordarBroker() {
   try {
     const codigo = normalizarCodigoBroker(new URLSearchParams(window.location.search).get(PARAM_BROKER));
     if (codigo) sessionStorage.setItem(LLAVE_BROKER, codigo);
@@ -41,7 +42,7 @@ function recordarBroker() {
   }
 }
 
-function brokerRecordado(): string {
+export function brokerRecordado(): string {
   try {
     return normalizarCodigoBroker(sessionStorage.getItem(LLAVE_BROKER));
   } catch {
@@ -108,7 +109,13 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...datos, variante, propiedad, broker: brokerRecordado() || undefined }),
+        body: JSON.stringify({
+          ...datos,
+          variante,
+          propiedad,
+          broker: brokerRecordado() || undefined,
+          origen: origenRecordado() || undefined,
+        }),
       });
       if (!res.ok) throw new Error(String(res.status));
       form.reset();
@@ -268,7 +275,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
         <label className="field__check" htmlFor={`${id}-acepto`}>
           <input type="checkbox" value="si" {...campo('acepto')} />
           <span>
-            Autorizo a Cota Clara a contactarme por esta solicitud según su <Link href="/contacto">política de privacidad</Link>.
+            Autorizo a Cota Clara a contactarme por esta solicitud según su <Link href="/privacidad">política de privacidad</Link>.
           </span>
         </label>
         {error('acepto')}

@@ -72,6 +72,21 @@ describe('texto de las publicaciones en redes', () => {
 
     const fb = captionPropiedad(base, opts({ red: 'facebook' })).texto;
     expect(fb).toContain('https://www.cotaclara.cl/propiedades/casa-la-reina');
+    expect(fb).not.toContain('/requisitos');
+  });
+
+  it('un arriendo cierra llamando al formulario de requisitos, con la ficha y el origen en el enlace', () => {
+    const arriendo = con({ slug: 'arriendo-depto-macul', operacion: 'arriendo', precio: { valor: 530_000, moneda: 'CLP', periodo: 'mes' } });
+
+    const fb = captionPropiedad(arriendo, opts({ red: 'facebook' })).texto;
+    expect(fb).toContain(
+      'https://www.cotaclara.cl/requisitos/arriendo-depto-macul?utm_source=facebook&utm_medium=organic&utm_campaign=redes',
+    );
+    expect(fb).toContain('https://www.cotaclara.cl/propiedades/arriendo-depto-macul');
+
+    const ig = captionPropiedad(arriendo, opts({ red: 'instagram' })).texto;
+    expect(ig).toContain('Completa tus requisitos en el enlace de la biografía');
+    expect(ig).not.toContain('https://');
   });
 
   it('arma la línea de precio según venta, arriendo y falta de valor', () => {

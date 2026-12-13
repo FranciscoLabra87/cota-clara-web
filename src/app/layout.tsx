@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { RecordarOrigen } from '@/components/RecordarOrigen';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { site } from '@/data/site';
 import './globals.css';
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <Footer />
         <WhatsAppButton />
+        <RecordarOrigen />
       </body>
     </html>
   );

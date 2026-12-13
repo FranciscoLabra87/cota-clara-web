@@ -273,6 +273,44 @@
   color: var(--color-petroleo);
 }
 
+/* El enlace al formulario de requisitos de un arriendo, armado por canal. */
+.redes__enlace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.redes__enlace-ayuda {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.redes__enlace-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.redes__enlace-campos .redes__campo {
+  flex: 1 1 14rem;
+}
+
+.redes__enlace-url {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-gris-50);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  color: var(--color-petroleo);
+}
+
 .redes__publicar {
   display: flex;
   flex-direction: column;

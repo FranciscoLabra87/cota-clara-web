@@ -3,6 +3,7 @@ import type { Etapa, TipoActividad, TipoManual } from './crm-etapas';
 import { obtenerDB } from './db';
 import { MOTIVO_REUNION } from '@/data/properties';
 import type { Lead } from './leads';
+import { MOTIVO_REQUISITOS } from './requisitos';
 
 // CRM del panel: los interesados de cada propiedad, la etapa en que va cada
 // uno (las columnas del kanban) y su historial de llamadas, visitas físicas,
@@ -312,6 +313,22 @@ export async function interesadoDesdeSolicitud(solicitudId: number, lead: Lead):
   const propiedad = await db.prepare(`SELECT id FROM propiedades WHERE slug = ?`).bind(lead.propiedad).first<{ id: number }>();
   if (!propiedad) return null;
 
+  // El formulario de requisitos se manda a gente que ya escribió (por Meta,
+  // Marketplace o la ficha): si ya tiene tarjeta en esa propiedad, sus
+  // respuestas van a su historial en vez de abrir una tarjeta repetida.
+  if (lead.motivo === MOTIVO_REQUISITOS) {
+    const existente = await interesadoParecido(propiedad.id, lead);
+    if (existente !== null) {
+      await db.batch([
+        db
+          .prepare(`INSERT INTO crm_actividades (interesado_id, tipo, detalle) VALUES (?, 'nota', ?)`)
+          .bind(existente, notaDeSolicitud(lead)),
+        db.prepare(`UPDATE crm_interesados SET actualizado_en = datetime('now') WHERE id = ?`).bind(existente),
+      ]);
+      return existente;
+    }
+  }
+
   const fila = await db
     .prepare(
       `INSERT INTO crm_interesados (propiedad_id, nombre, telefono, email, origen, solicitud_id)
@@ -323,12 +340,40 @@ export async function interesadoDesdeSolicitud(solicitudId: number, lead: Lead):
     .first<{ id: number }>();
   if (!fila) return null;
 
+  await db
+    .prepare(`INSERT INTO crm_actividades (interesado_id, tipo, detalle) VALUES (?, 'nota', ?)`)
+    .bind(fila.id, notaDeSolicitud(lead))
+    .run();
+  return fila.id;
+}
+
+function notaDeSolicitud(lead: Lead): string {
+  if (lead.motivo === MOTIVO_REQUISITOS) {
+    return `Completó el formulario de requisitos para visitar.\n${lead.mensaje}`.slice(0, MAX_DETALLE);
+  }
   const partes = [lead.motivo === MOTIVO_REUNION ? 'Pidió una reunión desde el sitio.' : 'Pidió información desde el sitio.'];
   if (lead.fecha) partes.push(`Fecha preferida: ${lead.fecha}.`);
   if (lead.mensaje) partes.push(lead.mensaje);
-  await db
-    .prepare(`INSERT INTO crm_actividades (interesado_id, tipo, detalle) VALUES (?, 'nota', ?)`)
-    .bind(fila.id, partes.join(' ').slice(0, MAX_DETALLE))
-    .run();
-  return fila.id;
+  return partes.join(' ').slice(0, MAX_DETALLE);
+}
+
+const ultimos8 = (telefono: string) => telefono.replace(/\D/g, '').slice(-8);
+
+/**
+ * La tarjeta de esa propiedad con el mismo correo o el mismo teléfono (por sus
+ * últimos 8 dígitos, que es el número sin el +56 9), la más nueva primero.
+ * Una propiedad tiene a lo más unas decenas de interesados: se comparan acá.
+ */
+async function interesadoParecido(propiedadId: number, lead: Lead): Promise<number | null> {
+  const db = await obtenerDB();
+  const { results } = await db
+    .prepare(`SELECT id, telefono, email FROM crm_interesados WHERE propiedad_id = ? ORDER BY id DESC`)
+    .bind(propiedadId)
+    .all<{ id: number; telefono: string; email: string }>();
+  const email = lead.email.trim().toLowerCase();
+  const fono = ultimos8(lead.telefono);
+  const igual = results.find(
+    (i) => (email && i.email.trim().toLowerCase() === email) || (fono.length === 8 && ultimos8(i.telefono) === fono),
+  );
+  return igual?.id ?? null;
 }

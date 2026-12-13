@@ -9,6 +9,8 @@ import {
   type OpcionesCaption, type Red, type Tono,
 } from '@/lib/redes-caption';
 import { csvDeCartera, nombreArchivo, resumenExportacion } from '@/lib/redes-exportar';
+import { CANALES, enlaceParaCanal, type Canal } from '@/lib/requisitos';
+import { CopiarEnlace } from './CopiarEnlace';
 
 // fotosTotal y no imagenes.length: el listado del panel trae solo la portada,
 // así que el arreglo tiene a lo más un elemento.
@@ -42,6 +44,8 @@ export function RedesPanel({ propiedades, metaListo, publicadas }: Props) {
     red: 'instagram', tono: 'tecnico', precio: true, hashtags: true,
   });
   const [copiado, setCopiado] = useState(false);
+  const [canal, setCanal] = useState<Canal>('marketplace');
+  const [campana, setCampana] = useState('');
 
   const propiedad = propiedades.find((p) => p.id === seleccionada) ?? propiedades[0];
   const caption = useMemo(() => (propiedad ? captionPropiedad(propiedad, opciones) : null), [propiedad, opciones]);
@@ -274,6 +278,41 @@ export function RedesPanel({ propiedades, metaListo, publicadas }: Props) {
                   Editar la propiedad
                 </Link>
               </div>
+
+              {propiedad.operacion === 'arriendo' && (
+                <div className="redes__enlace">
+                  <h3 className="redes__subtitulo">Enlace al formulario de requisitos</h3>
+                  <p className="redes__enlace-ayuda">
+                    Va al final de toda publicación de este arriendo. El formulario llega mostrando la propiedad y anota de dónde vino.
+                  </p>
+                  <div className="redes__enlace-campos">
+                    <div className="field redes__campo">
+                      <label className="field__label" htmlFor={`${idBase}-canal`}>Dónde lo publicas</label>
+                      <select
+                        className="field__control field__control--select"
+                        id={`${idBase}-canal`}
+                        value={canal}
+                        onChange={(e) => setCanal(e.target.value as Canal)}
+                      >
+                        {CANALES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="field redes__campo">
+                      <label className="field__label" htmlFor={`${idBase}-campana`}>Campaña o quién publica</label>
+                      <input
+                        className="field__control"
+                        id={`${idBase}-campana`}
+                        value={campana}
+                        maxLength={40}
+                        placeholder="francisco"
+                        onChange={(e) => setCampana(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <p className="redes__enlace-url">{enlaceParaCanal(propiedad.slug, canal, campana)}</p>
+                  <CopiarEnlace enlace={enlaceParaCanal(propiedad.slug, canal, campana)} etiqueta="Copiar el enlace" />
+                </div>
+              )}
 
               {yaSalio ? (
                 <p className="redes__aviso redes__aviso--dato">

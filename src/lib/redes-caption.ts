@@ -1,6 +1,7 @@
 import { nombreTipo, tituloPropiedad, ubicacionPublicaSoloComuna, type Propiedad } from '@/data/properties';
 import { site } from '@/data/site';
 import { formatMonto, formatNumero, formatPrecio } from './format';
+import { enlaceRequisitos } from './requisitos';
 
 /**
  * Qué texto lleva una propiedad cuando se publica en redes. Vive aparte del
@@ -124,8 +125,22 @@ function lineaPrecio(p: Propiedad): string {
   return p.condicion === 'nuevo' && p.stock ? `Desde ${valor}.` : `Venta ${valor}.`;
 }
 
-/** Cómo se pide el contacto. En Instagram ningún enlace del texto es clicable. */
+/**
+ * Cómo se pide el contacto. En Instagram ningún enlace del texto es clicable.
+ *
+ * Un arriendo cierra siempre llamando al formulario de requisitos para visitar
+ * (regla del dueño, 13 de diciembre de 2026): así cada interesado llega con
+ * su renta y su RUT antes de coordinar. Una venta no, porque ese formulario
+ * pregunta por el arriendo.
+ */
 function cierre(p: Propiedad, red: Red): string {
+  if (p.operacion === 'arriendo') {
+    if (LIMITES[red].enlaceClicable) {
+      const formulario = enlaceRequisitos(p.slug, { fuente: red, medio: 'organic', campana: 'redes' });
+      return `¿Quieres visitarla? Completa tus requisitos aquí y coordinamos la visita:\n${formulario}\n\nFicha completa: ${site.url}/propiedades/${p.slug}`;
+    }
+    return `¿Quieres visitarla? Completa tus requisitos en el enlace de la biografía o escríbenos por WhatsApp al ${site.telefono}.`;
+  }
   if (LIMITES[red].enlaceClicable) return `Ficha completa: ${site.url}/propiedades/${p.slug}`;
   return `Escríbenos por WhatsApp al ${site.telefono} o entra por el enlace de la biografía.`;
 }

@@ -21,6 +21,15 @@ describe('politicaCache: qué se cachea', () => {
     expect(politicaCache(pedido(`${RAIZ}/servicios/corretaje`))).not.toBeNull();
   });
 
+  it('cachea el formulario de requisitos una vez por propiedad, sin separar por campaña', () => {
+    const general = politicaCache(pedido(`${RAIZ}/requisitos`));
+    const macul = politicaCache(pedido(`${RAIZ}/requisitos/arriendo-201517-departamento-macul`));
+    const maculMeta = politicaCache(pedido(`${RAIZ}/requisitos/arriendo-201517-departamento-macul?utm_source=meta&utm_campaign=x`));
+    expect(general).not.toBeNull();
+    expect(macul!.clave).not.toBe(general!.clave);
+    expect(maculMeta!.clave).toBe(macul!.clave);
+  });
+
   it('cachea el sitemap y el robots', () => {
     expect(politicaCache(pedido(`${RAIZ}/sitemap.xml`))).not.toBeNull();
     expect(politicaCache(pedido(`${RAIZ}/robots.txt`))).not.toBeNull();

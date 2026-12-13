@@ -127,6 +127,18 @@ describe('una solicitud no se pierde', () => {
     });
   });
 
+  it('guarda de dónde llegó, solo con las claves conocidas', async () => {
+    await enviar(formulario({ origen: 'utm_source=meta&utm_medium=paid&utm_campaign=mackenna&fbclid=1&ref=l.instagram.com&otra=x' }));
+    const [fila] = await filas();
+    expect(fila.origen).toBe('utm_source=meta&utm_medium=paid&utm_campaign=mackenna&fbclid=1&ref=l.instagram.com');
+  });
+
+  it('sin origen la guarda igual, con el origen vacío', async () => {
+    await enviar(formulario());
+    const [fila] = await filas();
+    expect(fila.origen).toBe('');
+  });
+
   it('anota que el aviso por correo salió', async () => {
     mundo.correo = { estado: 'enviado', id: 'abc' };
     expect((await enviar(formulario())).status).toBe(200);
@@ -506,6 +518,81 @@ describe('formulario de la ficha de una propiedad', () => {
       expect(cuerpo).toContain(ficha.url);
       expect(cuerpo).not.toContain(ficha.panel);
     }
+  });
+});
+
+describe('formulario de requisitos para visitar', () => {
+  const publicar = async (slug: string) =>
+    (await env.DB.prepare(
+      `INSERT INTO propiedades (slug, titulo, tipo, operacion, comuna, precio_valor, precio_moneda, publicada, estado)
+       VALUES (?, 'Departamento en Macul', 'departamento', 'arriendo', 'Macul', 530000, 'CLP', '2026-12-08', 'PUBLICADA') RETURNING id`,
+    )
+      .bind(slug)
+      .first<{ id: number }>())!.id;
+
+  const requisitos = (extra: Record<string, unknown> = {}, respuestas: Record<string, unknown> = {}) =>
+    formulario({
+      variante: 'visita',
+      motivo: 'Requisitos para visita',
+      propiedad: 'depto-macul',
+      telefono: '+56 9 8765 4321',
+      mensaje: '',
+      requisitos: { rut: '16367941-8', renta: '$1.500.000', modalidad: 'complementa', renta2: '900000', ...respuestas },
+      ...extra,
+    });
+
+  const interesados = async () =>
+    (await env.DB.prepare('SELECT id, nombre, telefono, origen FROM crm_interesados ORDER BY id').all<Record<string, string | number>>()).results;
+  const notas = async (id: number) =>
+    (await env.DB.prepare(`SELECT detalle FROM crm_actividades WHERE interesado_id = ? AND tipo = 'nota'`).bind(id).all<{ detalle: string }>()).results.map(
+      (n) => n.detalle,
+    );
+
+  it('guarda las respuestas armadas por el servidor y abre la tarjeta en el CRM', async () => {
+    await publicar('depto-macul');
+    const res = await enviar(requisitos({ mensaje: 'texto que no debería quedar' }));
+    expect(res.status).toBe(200);
+
+    const [fila] = await filas();
+    expect(fila).toMatchObject({ variante: 'visita', motivo: 'Requisitos para visita', telefono: '+56 9 8765 4321', propiedad: 'depto-macul' });
+    expect(fila.mensaje).toContain('RUT: 16.367.941-8');
+    expect(fila.mensaje).toContain('Renta total: $2.400.000');
+    expect(fila.mensaje).not.toContain('no debería');
+
+    const [tarjeta] = await interesados();
+    expect(tarjeta).toMatchObject({ nombre: 'Camila Rojas', origen: 'formulario' });
+    expect((await notas(tarjeta.id as number))[0]).toContain('Completó el formulario de requisitos');
+    expect(asuntoLead(mundo.avisos[0].lead as never, mundo.avisos[0].ficha as never)).toBe(
+      'Requisitos para visita · Camila Rojas · Departamento en Macul',
+    );
+  });
+
+  it('si ya tiene tarjeta en esa propiedad, suma sus respuestas a esa y no abre otra', async () => {
+    const id = await publicar('depto-macul');
+    const previa = (await env.DB.prepare(
+      `INSERT INTO crm_interesados (propiedad_id, nombre, telefono) VALUES (?, 'Camila (Marketplace)', '987654321') RETURNING id`,
+    )
+      .bind(id)
+      .first<{ id: number }>())!.id;
+
+    expect((await enviar(requisitos())).status).toBe(200);
+
+    expect(await interesados()).toHaveLength(1);
+    expect((await notas(previa))[0]).toContain('RUT: 16.367.941-8');
+  });
+
+  it('con un RUT que no calza o sin la renta de quien complementa no guarda nada', async () => {
+    await publicar('depto-macul');
+    expect((await enviar(requisitos({}, { rut: '16367941-7' }))).status).toBe(422);
+    expect((await enviar(requisitos({}, { renta2: '' }))).status).toBe(422);
+    expect(await filas()).toHaveLength(0);
+    expect(await interesados()).toHaveLength(0);
+  });
+
+  it('sin propiedad en el enlace queda solo en Solicitudes', async () => {
+    expect((await enviar(requisitos({ propiedad: '' }, { modalidad: 'solo' }))).status).toBe(200);
+    expect(await filas()).toHaveLength(1);
+    expect(await interesados()).toHaveLength(0);
   });
 });
 

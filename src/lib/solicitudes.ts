@@ -91,13 +91,13 @@ export async function solicitudesSinResponder(brokerId?: number): Promise<number
 // borra pasado un día. Se aprovecha cada solicitud nueva para hacerlo.
 const LIMPIAR_IPS = `UPDATE solicitudes SET ip = NULL WHERE ip IS NOT NULL AND creada_en < datetime('now', '-1 day')`;
 
-export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: number | null = null): Promise<number> {
+export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: number | null = null, origen = ''): Promise<number> {
   const db = await obtenerDB();
   const [insercion] = await db.batch<{ id: number }>([
     db
       .prepare(
-        `INSERT INTO solicitudes (variante, nombre, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip, broker_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO solicitudes (variante, nombre, email, telefono, tipo, comuna, motivo, fecha, mensaje, propiedad, ip, broker_id, origen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .bind(
         varianteDe(lead.variante),
@@ -112,6 +112,7 @@ export async function guardarSolicitud(lead: Lead, ip: string | null, brokerId: 
         lead.propiedad,
         ip,
         brokerId,
+        origen,
       ),
     db.prepare(LIMPIAR_IPS),
   ]);

@@ -6,6 +6,8 @@ import { interesadoDesdeSolicitud } from '@/lib/crm';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
 import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
+import { limpiarOrigen } from '@/lib/origen';
+import { mensajeRequisitos, MOTIVO_REQUISITOS, validarRequisitos } from '@/lib/requisitos';
 import { guardarSolicitud, marcarCorreo, superaConfirmaciones, superaElTope } from '@/lib/solicitudes';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -92,8 +94,17 @@ export async function POST(request: Request) {
     return json({ ok: false, error: 'Faltan datos obligatorios' }, 422);
   }
 
-  // Desde la ficha solo hay dos motivos; cualquier otra cosa es pedir información.
-  if (lead.variante === 'visita' && !(motivosFicha as readonly string[]).includes(lead.motivo)) lead.motivo = motivosFicha[0];
+  if (lead.variante === 'visita' && lead.motivo === MOTIVO_REQUISITOS) {
+    // El formulario de requisitos para visitar: sus respuestas se validan acá
+    // y quedan como el mensaje, armadas por el servidor, nunca como vinieron.
+    const requisitos = validarRequisitos(body.requisitos, lead.telefono);
+    if (!requisitos.ok) return json({ ok: false, error: requisitos.error }, 422);
+    lead.mensaje = mensajeRequisitos(requisitos.datos);
+    lead.fecha = '';
+  } else if (lead.variante === 'visita' && !(motivosFicha as readonly string[]).includes(lead.motivo)) {
+    // Desde la ficha solo hay dos motivos; cualquier otra cosa es pedir información.
+    lead.motivo = motivosFicha[0];
+  }
 
   const ip = ipDe(request);
 
@@ -112,7 +123,7 @@ export async function POST(request: Request) {
   // configurado; la solicitud no puede depender de eso.
   let id: number | null = null;
   try {
-    id = await guardarSolicitud(lead, ip, brokerId);
+    id = await guardarSolicitud(lead, ip, brokerId, limpiarOrigen(body.origen));
   } catch (e) {
     console.error('[lead] no se pudo guardar:', e instanceof Error ? e.message : 'error desconocido');
   }

@@ -14,6 +14,7 @@
 import { default as nextjs } from './.open-next/worker.js';
 import { conPolitica, politicaCache, sePuedeGuardar } from './src/lib/cache-borde';
 import { atenderArchivo, atenderParte, rutaDrive, type Entorno } from './src/lib/drive';
+import { configMarketing, sincronizarMarketing } from './src/lib/marketing-meta';
 import { seleccionarPrerender } from './src/lib/pre-render-rutas';
 import { atenderPaginaPublica } from './prerender';
 
@@ -51,7 +52,20 @@ export default {
     ctx.waitUntil(cache.put(llave, paraEntregar.clone()));
     return paraEntregar;
   },
-  async scheduled(_evento, env) {
+  async scheduled(evento, env, ctx) {
     await env.PRERENDER_INVENTARIO.getByName('inventario').programar();
+
+    // Cada 15 minutos se traen los formularios, anuncios y seguidores de Meta.
+    // Solo lee; sin META_TOKEN no hace nada.
+    if (new Date(evento.scheduledTime).getUTCMinutes() % 15 === 0) {
+      const config = configMarketing(env as unknown as Record<string, unknown>);
+      if (config) {
+        ctx.waitUntil(
+          sincronizarMarketing(env.DB, config).catch((e) =>
+            console.error('[marketing] la sincronización falló:', e instanceof Error ? e.message : 'error desconocido'),
+          ),
+        );
+      }
+    }
   },
 } satisfies ExportedHandler<CloudflareEnv>;

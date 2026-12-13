@@ -1,0 +1,275 @@
+/* Bloque: requisitos — el formulario de requisitos para visitar (/requisitos).
+   Una pregunta por pantalla. A la izquierda la marca en Azul Petróleo, a la
+   derecha el flujo sobre blanco; el único color saturado es el botón. */
+.requisitos {
+  display: flex;
+  max-width: 980px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-md);
+}
+
+.requisitos__marca {
+  display: flex;
+  flex: 0 0 36%;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-8);
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.requisitos__logo {
+  --logo-size: 40px;
+}
+
+.requisitos__marca-texto {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.86);
+}
+
+.requisitos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requisitos__punto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.78);
+}
+
+.requisitos__punto-icono {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--color-terracota-claro);
+}
+
+.requisitos__lema {
+  margin: auto 0 0;
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--color-terracota);
+  width: fit-content;
+  font-family: var(--ff-body);
+  font-size: var(--fs-xl);
+  font-style: italic;
+  color: var(--color-blanco);
+}
+
+.requisitos__flujo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-10) var(--space-10) var(--space-8);
+}
+
+.requisitos__flujo--listo {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.requisitos__cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.requisitos__titulo {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--color-petroleo);
+}
+
+.requisitos__texto {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.requisitos__avance {
+  display: flex;
+  gap: 6px;
+}
+
+.requisitos__tramo {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-gris);
+  transition: background-color 0.3s var(--ease);
+}
+
+.requisitos__tramo--hecho {
+  background: var(--color-petroleo);
+}
+
+.requisitos__tramo--actual {
+  background: var(--color-terracota);
+}
+
+/* La propiedad del enlace: la persona ve por cuál consulta sin escribirlo. */
+.requisitos__propiedad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-terracota);
+  border-radius: var(--radius-sm);
+  background: var(--color-petroleo-100);
+}
+
+.requisitos__propiedad-etiqueta {
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-terracota-600);
+}
+
+.requisitos__propiedad-titulo {
+  font-family: var(--ff-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.requisitos__propiedad-detalle {
+  font-size: 0.9375rem;
+  color: var(--color-carbon);
+}
+
+.requisitos__contador {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-family: var(--ff-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-terracota-600);
+}
+
+.requisitos__campo {
+  gap: var(--space-3);
+}
+
+.requisitos__pregunta {
+  padding: 0;
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-carbon);
+}
+
+.requisitos__control {
+  min-height: 54px;
+  font-size: 1.0625rem;
+}
+
+.requisitos__opciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.requisitos__opciones .requisitos__pregunta {
+  margin-bottom: var(--space-2);
+}
+
+.requisitos__opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 54px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    border-color 0.24s var(--ease),
+    background-color 0.24s var(--ease);
+}
+
+.requisitos__opcion:hover {
+  border-color: var(--color-petroleo);
+}
+
+.requisitos__opcion input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-petroleo);
+}
+
+.requisitos__opcion--activa {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo-100);
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.requisitos__error {
+  min-height: 1.3em;
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-error);
+}
+
+.requisitos__acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.requisitos__listo-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--color-terracota-100);
+  color: var(--color-terracota-600);
+}
+
+.requisitos__listo-icono svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* En el teléfono, que es por donde llega casi todo desde Marketplace, la
+   pregunta tiene que verse sin bajar: la marca ya está en la cabecera y el
+   encabezado de la página dice lo mismo que el del formulario. */
+@media (max-width: 760px) {
+  .requisitos__marca,
+  .requisitos__cabeza {
+    display: none;
+  }
+
+  .requisitos__flujo {
+    padding: var(--space-6) var(--space-5);
+  }
+}
