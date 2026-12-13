@@ -9,7 +9,7 @@ import {
   type OpcionesCaption, type Red, type Tono,
 } from '@/lib/redes-caption';
 import { csvDeCartera, nombreArchivo, resumenExportacion } from '@/lib/redes-exportar';
-import { CANALES, enlaceParaCanal, type Canal } from '@/lib/requisitos';
+import { CANALES, enlaceParaCanal, llevaRequisitos, type Canal } from '@/lib/requisitos';
 import { CopiarEnlace } from './CopiarEnlace';
 
 // fotosTotal y no imagenes.length: el listado del panel trae solo la portada,
@@ -279,7 +279,7 @@ export function RedesPanel({ propiedades, metaListo, publicadas }: Props) {
                 </Link>
               </div>
 
-              {propiedad.operacion === 'arriendo' && (
+              {llevaRequisitos(propiedad) && (
                 <div className="redes__enlace">
                   <h3 className="redes__subtitulo">Enlace al formulario de requisitos</h3>
                   <p className="redes__enlace-ayuda">

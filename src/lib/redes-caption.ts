@@ -1,7 +1,7 @@
 import { nombreTipo, tituloPropiedad, ubicacionPublicaSoloComuna, type Propiedad } from '@/data/properties';
 import { site } from '@/data/site';
 import { formatMonto, formatNumero, formatPrecio } from './format';
-import { enlaceRequisitos } from './requisitos';
+import { enlaceRequisitos, llevaRequisitos } from './requisitos';
 
 /**
  * Qué texto lleva una propiedad cuando se publica en redes. Vive aparte del
@@ -134,7 +134,7 @@ function lineaPrecio(p: Propiedad): string {
  * pregunta por el arriendo.
  */
 function cierre(p: Propiedad, red: Red): string {
-  if (p.operacion === 'arriendo') {
+  if (llevaRequisitos(p)) {
     if (LIMITES[red].enlaceClicable) {
       const formulario = enlaceRequisitos(p.slug, { fuente: red, medio: 'organic', campana: 'redes' });
       return `¿Quieres visitarla? Completa tus requisitos aquí y coordinamos la visita:\n${formulario}\n\nFicha completa: ${site.url}/propiedades/${p.slug}`;

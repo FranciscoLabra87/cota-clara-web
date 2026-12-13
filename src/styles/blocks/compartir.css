@@ -1,0 +1,27 @@
+/* Bloque: compartir (botones para mandar una ficha por WhatsApp u otra app) */
+.compartir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.compartir__etiqueta {
+  font-family: var(--ff-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.compartir__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.compartir__icono {
+  width: 1.1em;
+  height: 1.1em;
+}

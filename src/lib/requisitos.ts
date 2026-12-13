@@ -16,6 +16,14 @@ import { formatearRut, validarRut } from './crypto';
  */
 export const MOTIVO_REQUISITOS = 'Requisitos para visita';
 
+/**
+ * Qué propiedades llaman a este formulario: los arriendos de vivienda. Una
+ * venta no, porque pregunta por el arriendo; una oficina, un local o un kiosko
+ * tampoco, porque pregunta por la renta de una persona y no de una empresa.
+ */
+export const llevaRequisitos = (p: { operacion: string; tipo: string }) =>
+  p.operacion === 'arriendo' && (p.tipo === 'departamento' || p.tipo === 'casa');
+
 export type OrigenEnlace = { fuente: string; medio: string; campana: string };
 
 /** Dónde se publica el enlace, con los `utm_*` que el tablero de marketing reconoce. */

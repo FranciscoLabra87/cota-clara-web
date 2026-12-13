@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceParaCanal, enlaceRequisitos, errorDe, leerMonto, mensajeRequisitos, pasosPara, validarRequisitos } from '@/lib/requisitos';
+import { enlaceParaCanal, llevaRequisitos, enlaceRequisitos, errorDe, leerMonto, mensajeRequisitos, pasosPara, validarRequisitos } from '@/lib/requisitos';
 import { fuenteDeOrigen } from '@/lib/origen';
 
 describe('las preguntas', () => {
@@ -70,5 +70,14 @@ describe('el enlace de cada publicación', () => {
     expect(fuente('instagram')).toBe('Instagram');
     expect(fuente('whatsapp')).toBe('WhatsApp');
     expect(fuente('meta')).toBe('Anuncio de Meta');
+  });
+});
+
+describe('qué propiedades llaman al formulario', () => {
+  it('solo los arriendos de vivienda: ni ventas ni oficinas, locales o kioscos', () => {
+    expect(llevaRequisitos({ operacion: 'arriendo', tipo: 'departamento' })).toBe(true);
+    expect(llevaRequisitos({ operacion: 'arriendo', tipo: 'casa' })).toBe(true);
+    expect(llevaRequisitos({ operacion: 'venta', tipo: 'departamento' })).toBe(false);
+    for (const tipo of ['oficina', 'local', 'kiosko']) expect(llevaRequisitos({ operacion: 'arriendo', tipo })).toBe(false);
   });
 });

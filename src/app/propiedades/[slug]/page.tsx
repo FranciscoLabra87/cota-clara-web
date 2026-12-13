@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { CompartirPropiedad } from '@/components/CompartirPropiedad';
 import { ContadorVisita } from '@/components/ContadorVisita';
 import { Gallery, type GalleryItem } from '@/components/Gallery';
 import { Icon } from '@/components/Icon';
@@ -17,6 +18,7 @@ import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
+import { llevaRequisitos } from '@/lib/requisitos';
 import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -121,6 +123,7 @@ export default async function PropiedadPage({ params }: Params) {
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
   const esProyecto = p.condicion === 'nuevo' && p.operacion === 'venta';
+  const esArriendo = llevaRequisitos(p);
   const [stock, tipologias, publicadas] = await Promise.all([
     p.stock?.total ? stockPublicoPorSlug(p.slug) : null,
     esProyecto ? tipologiasConPlanoPublicas(p.slug) : [],
@@ -201,6 +204,13 @@ export default async function PropiedadPage({ params }: Params) {
               <a className="button button--outline-light" href="#solicitar-reunion">
                 Agendar una reunión
               </a>
+              {/* Sin prefetch: el formulario es dinámico y precargarlo en cada
+                  vista de la ficha gastaría CPU del Worker por nada. */}
+              {esArriendo ? (
+                <Link className="button button--outline-light" href={`/requisitos/${p.slug}`} prefetch={false}>
+                  Requisitos para visitar
+                </Link>
+              ) : null}
             </div>
           </div>
         </div>
@@ -210,6 +220,8 @@ export default async function PropiedadPage({ params }: Params) {
         <div className="container property">
           <div className="property__main">
             <Gallery items={galeria(p)} />
+
+            <CompartirPropiedad url={`${site.url}/propiedades/${p.slug}`} titulo={tituloPropiedad(p)} />
 
             {p.folleto ? (
               <div className="property__block">
@@ -304,6 +316,17 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
 
           <aside className="property__aside" aria-label="Contacto">
+            {esArriendo ? (
+              <div className="property__requisitos">
+                <p className="property__requisitos-titulo">¿Quieres visitarla?</p>
+                <p className="property__requisitos-texto">
+                  Completa tus requisitos: seis preguntas, menos de un minuto. Con eso coordinamos la visita.
+                </p>
+                <Link className="button button--primary" href={`/requisitos/${p.slug}`} prefetch={false}>
+                  Completar requisitos para visitar
+                </Link>
+              </div>
+            ) : null}
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
@@ -376,9 +399,18 @@ export default async function PropiedadPage({ params }: Params) {
           {formatPrecio(p.precio)}
           {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
         </p>
-        <a className="button button--primary property-cta__action" href="#solicitar">
-          Pedir información
-        </a>
+        {/* En un arriendo de vivienda la visita parte por los requisitos: es
+            lo que se tiene a la mano en el teléfono, que es por donde llega
+            casi todo desde Marketplace. */}
+        {esArriendo ? (
+          <Link className="button button--primary property-cta__action" href={`/requisitos/${p.slug}`} prefetch={false}>
+            Requisitos para visitar
+          </Link>
+        ) : (
+          <a className="button button--primary property-cta__action" href="#solicitar">
+            Pedir información
+          </a>
+        )}
       </div>
     </>
   );
