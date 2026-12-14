@@ -288,6 +288,34 @@ CREATE INDEX IF NOT EXISTS idx_tareas_estado ON tareas(estado, vence_en);
 CREATE INDEX IF NOT EXISTS idx_tareas_responsable ON tareas(responsable_id, estado);
 CREATE INDEX IF NOT EXISTS idx_tareas_interesado ON tareas(interesado_id);
 
+-- Agenda de leads (/panel/leads): los interesados que llegan por fuera del
+-- sitio, como los chats del Marketplace, con lo que contestaron, qué hacer y
+-- cuándo volver a contactarlos. Sin CHECK a propósito: estado y canal se
+-- validan en agenda-leads.ts, así sumar uno no obliga a reconstruir la tabla.
+CREATE TABLE IF NOT EXISTS agenda_leads (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre         TEXT NOT NULL,
+  telefono       TEXT NOT NULL DEFAULT '',
+  email          TEXT NOT NULL DEFAULT '',
+  canal          TEXT NOT NULL DEFAULT 'marketplace',  -- por dónde llegó
+  aviso          TEXT NOT NULL DEFAULT '',             -- el aviso por el que escribió, como se llama allá
+  propiedad_id   INTEGER,
+  interesado_id  INTEGER,                              -- su tarjeta en el CRM, si tiene
+  respuestas     TEXT NOT NULL DEFAULT '',             -- lo que contestó, una línea por dato
+  nota           TEXT NOT NULL DEFAULT '',             -- qué hay que hacer
+  estado         TEXT NOT NULL DEFAULT 'pendiente',    -- pendiente, contactado, agendado, descartado
+  proximo        TEXT,                                 -- fecha AAAA-MM-DD del próximo contacto
+  responsable_id INTEGER,
+  creado_por     INTEGER,
+  creado_en      TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (propiedad_id) REFERENCES propiedades(id) ON DELETE SET NULL,
+  FOREIGN KEY (interesado_id) REFERENCES crm_interesados(id) ON DELETE SET NULL,
+  FOREIGN KEY (responsable_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+  FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agenda_leads_proximo ON agenda_leads(estado, proximo);
+
 -- ─────────────────────────────────────────────────────────────────────
 -- Stock por unidades de los proyectos nuevos
 -- ─────────────────────────────────────────────────────────────────────

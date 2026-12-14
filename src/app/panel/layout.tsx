@@ -49,6 +49,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
                 <Link className="panel__nav-link" href="/panel/crm">
                   CRM
                 </Link>
+                <Link className="panel__nav-link" href="/panel/leads">
+                  Agenda de leads
+                </Link>
                 <Link className="panel__nav-link" href="/panel/marketing">
                   Marketing
                 </Link>
