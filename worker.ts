@@ -13,6 +13,7 @@
 // @ts-ignore: lo genera `opennextjs-cloudflare build` en .open-next/
 import { default as nextjs } from './.open-next/worker.js';
 import { conPolitica, politicaCache, sePuedeGuardar } from './src/lib/cache-borde';
+import { redireccionCanonica } from './src/lib/dominio';
 import { atenderArchivo, atenderParte, rutaDrive, type Entorno } from './src/lib/drive';
 import { configMarketing, sincronizarMarketing } from './src/lib/marketing-meta';
 import { seleccionarPrerender } from './src/lib/pre-render-rutas';
@@ -24,6 +25,12 @@ export { PrerenderInventario, RenderPublico } from './prerender';
 
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
+    // Una sola dirección pública: https://www.cotaclara.cl. Lo que llega sin
+    // `www` o por http se redirige de forma permanente (308 si no es GET ni
+    // HEAD, para que el navegador repita el mismo método).
+    const destino = redireccionCanonica(request.url);
+    if (destino) return Response.redirect(destino, request.method === 'GET' || request.method === 'HEAD' ? 301 : 308);
+
     const ruta = rutaDrive(new URL(request.url).pathname);
     if (ruta?.tipo === 'parte') return atenderParte(request, env as unknown as Entorno, ruta, request.body);
     if (ruta?.tipo === 'archivo') return atenderArchivo(request, env as unknown as Entorno, ruta);
