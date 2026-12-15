@@ -67,7 +67,7 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
   - `propiedades/`: listado con filtros de todo el inventario, y la ficha en `[slug]`.
   - `proyectos-de-inversion/`, `retail/` y `comercial/`: el mismo listado, una línea de trabajo cada uno. `oficinas/`: el mismo listado filtrado por tipo, no por línea. Las cinco páginas usan `ListadoPropiedades`.
   - `servicios/[slug]`: corretaje, tasaciones, asesoria, gestion-patrimonial.
-  - `contacto/` y `api/contacto/route.ts`. `requisitos/` y `requisitos/[slug]`: el formulario de requisitos para visitar, sin propiedad y con la del enlace, que envía a la misma ruta.
+  - `contacto/` y `api/contacto/route.ts`. `propietarios/`: la landing para captar dueños (ver su sección). `requisitos/` y `requisitos/[slug]`: el formulario de requisitos para visitar, sin propiedad y con la del enlace, que envía a la misma ruta.
   - `acceso/`: ingreso corporativo. `panel/`: área interna, con `clave/`, `usuarios/`, `propiedades/`, `proyectos/`, `solicitudes/`, `fichas/`, `drive/`, `crm/`, `leads/`, `marketing/` y `tareas/` (el seguimiento de cada propiedad está en `propiedades/<id>/seguimiento`, y el stock de un proyecto en `propiedades/<id>/unidades`).
   - `api/auth/` (login, logout, cambiar-clave), `api/panel/usuarios/`, `api/panel/propiedades/` (con `<id>/baja`, `<id>/destacada`, `<id>/unidades`, `<id>/unidades/importar` y `<id>/tipologias`), `api/panel/solicitudes/`, `api/panel/drive/`, `api/panel/crm/`, `api/panel/leads/`, `api/panel/marketing/` y `api/panel/tareas/`.
   - `drive/`: subida de partes y descarga de archivos del Drive. En producción las atiende `worker.ts`; estas versiones son para `npm run dev`.
@@ -264,6 +264,12 @@ Sitio de **Cota Clara** (bajada: Patrimonio Inmobiliario), firma de corretaje, t
 - `src/lib/requisitos.ts` tiene las preguntas y las reglas, puras: el formulario valida en el navegador con lo mismo que el servidor.
 - **La ficha de cada arriendo de vivienda lo llama** (`llevaRequisitos`: arriendo y tipo `departamento` o `casa`; ni ventas ni oficinas, locales o kioscos, porque pregunta por la renta de una persona): un botón «Requisitos para visitar» en la cabecera, una tarjeta «¿Quieres visitarla?» arriba del formulario de la columna, y en el teléfono la barra fija de abajo dice «Requisitos para visitar» en vez de «Pedir información». Los tres enlaces van con `prefetch={false}`: el formulario es dinámico y precargarlo en cada vista de la ficha gastaría CPU del Worker. La misma regla decide el cierre del texto de redes y el generador del panel.
 - **Toda publicación de un arriendo cierra llamando a este formulario** (regla del dueño, 13 de diciembre de 2026). `enlaceRequisitos(slug, origen)` arma el enlace, y `redes-caption.ts` lo pone solo en el texto de Facebook (con `utm_source=facebook&utm_medium=organic&utm_campaign=redes`); en Instagram, donde el texto no lleva enlaces clicables, manda al enlace de la biografía. Las ventas no, porque el formulario pregunta por el arriendo.
+
+## Landing de propietarios
+
+- En `/propietarios`, decidida el 15 de diciembre de 2026 para captar inventario propio: el dueño deja tipo, comuna, si quiere vender o arrendar, nombre, teléfono (obligatorio) y correo, y recibe una **estimación de valor gratis, referencial y sin visita, en 48 horas hábiles** desde que se confirman sus datos. La tasación formal con visita sigue con su tarifa. Está en el menú Servicios («Vende o arrienda tu propiedad»), en el pie, en una franja de la portada y sirve de destino de campañas (los `utm_*` no separan la caché).
+- `LeadForm` con `variante="propietario"` manda una tasación con `oferta: 'estimacion'`: la CHECK de `solicitudes` no se toca. El servidor arma el motivo con la lista cerrada de `src/lib/propietarios.ts` («Estimación gratis · Vender», «· Arrendar» o «· Aún no lo decido»), rechaza sin teléfono y borra ese motivo si alguien lo escribe a mano en otro formulario. Queda en Solicitudes, no en el CRM (no hay propiedad todavía).
+- El aviso al equipo sale con asunto «Estimación gratis para propietario · 48 horas hábiles», y la confirmación a la persona repite el plazo, dice que no tiene costo ni compromete, y va sin propiedades sugeridas. El plazo vive en `PLAZO_ESTIMACION`: cambiarlo ahí cambia la página, el formulario y los dos correos.
 
 ## Cabeceras de seguridad
 

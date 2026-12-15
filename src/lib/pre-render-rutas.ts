@@ -30,7 +30,7 @@ export const CAMINOS_INVENTARIO = [
   '/sitemap.xml',
 ] as const;
 
-const CAMINOS_ESTATICOS = ['/contacto', '/privacidad', ...servicios.map(({ slug }) => `/servicios/${slug}`)];
+const CAMINOS_ESTATICOS = ['/contacto', '/privacidad', '/propietarios', ...servicios.map(({ slug }) => `/servicios/${slug}`)];
 export const CAMINOS_PUBLICOS = [...CAMINOS_INVENTARIO, ...CAMINOS_ESTATICOS] as const;
 
 const inventario = new Set<string>(CAMINOS_INVENTARIO);

@@ -8,8 +8,8 @@ const pedido = (url: string, init?: RequestInit) => new Request(url, { method: '
 const RAIZ = 'https://www.cotaclara.cl';
 
 describe('politicaCache: qué se cachea', () => {
-  it('cachea la portada, los listados y el contacto', () => {
-    for (const ruta of ['/', '/propiedades', '/retail', '/comercial', '/oficinas', '/proyectos-de-inversion', '/contacto']) {
+  it('cachea la portada, los listados, el contacto y la landing de propietarios', () => {
+    for (const ruta of ['/', '/propiedades', '/retail', '/comercial', '/oficinas', '/proyectos-de-inversion', '/contacto', '/propietarios']) {
       const politica = politicaCache(pedido(RAIZ + ruta));
       expect(politica, ruta).not.toBeNull();
       expect(politica!.ttl, ruta).toBe(TTL_PAGINA);
@@ -19,6 +19,12 @@ describe('politicaCache: qué se cachea', () => {
   it('cachea las fichas y los servicios', () => {
     expect(politicaCache(pedido(`${RAIZ}/propiedades/venta-38945-departamento-santiago-centro`))).not.toBeNull();
     expect(politicaCache(pedido(`${RAIZ}/servicios/corretaje`))).not.toBeNull();
+  });
+
+  it('la landing de propietarios guarda una sola copia para todas las campañas', () => {
+    const limpia = politicaCache(pedido(`${RAIZ}/propietarios`));
+    const campana = politicaCache(pedido(`${RAIZ}/propietarios?utm_source=meta&utm_medium=paid&utm_campaign=duenos`));
+    expect(campana!.clave).toBe(limpia!.clave);
   });
 
   it('cachea el formulario de requisitos una vez por propiedad, sin separar por campaña', () => {

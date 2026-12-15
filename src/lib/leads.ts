@@ -1,6 +1,7 @@
 import { MOTIVO_REUNION } from '@/data/properties';
 import { mapaHref, site, whatsappHref } from '@/data/site';
 import { enviarCorreo } from './correo';
+import { esEstimacion, PLAZO_ESTIMACION } from './propietarios';
 import { MOTIVO_REQUISITOS } from './requisitos';
 
 export type Lead = {
@@ -96,9 +97,11 @@ const llenos = (lead: Lead, ficha?: FichaLead | null, broker?: string | null) =>
 export function asuntoLead(lead: Lead, ficha?: FichaLead | null) {
   const titulo = esRequisitos(lead)
     ? MOTIVO_REQUISITOS
-    : esReunion(lead)
-      ? 'Solicitud de reunión'
-      : (TITULOS[lead.variante] ?? 'Nuevo contacto');
+    : esEstimacion(lead)
+      ? `Estimación gratis para propietario · ${PLAZO_ESTIMACION}`
+      : esReunion(lead)
+        ? 'Solicitud de reunión'
+        : (TITULOS[lead.variante] ?? 'Nuevo contacto');
   const detalle = ficha?.titulo || lead.propiedad || lead.comuna;
   return detalle ? `${titulo} · ${lead.nombre} · ${detalle}` : `${titulo} · ${lead.nombre}`;
 }
@@ -179,12 +182,17 @@ function queSePidio(lead: Lead, ficha?: FichaLead | null) {
     return esReunion(lead) ? `Tu solicitud de reunión por «${ficha.titulo}»` : `Tu consulta por «${ficha.titulo}»`;
   }
   if (esReunion(lead)) return 'Tu solicitud de reunión';
+  if (esEstimacion(lead)) return 'Tu solicitud de estimación de valor';
   return QUE_SE_PIDIO[lead.variante] ?? 'Tu solicitud de información';
 }
 
-const parrafosConfirmacion = (lead: Lead, ficha?: FichaLead | null) => [
-  `${queSePidio(lead, ficha)} fue ingresada con éxito. Nuestro equipo la revisará y te contactaremos dentro de un día hábil.`,
-];
+const parrafosConfirmacion = (lead: Lead, ficha?: FichaLead | null) =>
+  esEstimacion(lead)
+    ? [
+        `${queSePidio(lead, ficha)} fue ingresada con éxito. Te contactaremos dentro de un día hábil para confirmar los datos de tu propiedad, y te enviaremos la estimación dentro de las ${PLAZO_ESTIMACION} siguientes.`,
+        'La estimación no tiene costo ni te compromete a publicar con nosotros.',
+      ]
+    : [`${queSePidio(lead, ficha)} fue ingresada con éxito. Nuestro equipo la revisará y te contactaremos dentro de un día hábil.`];
 
 const NO_RESPONDER = 'Este es un correo automático, por favor no lo respondas.';
 

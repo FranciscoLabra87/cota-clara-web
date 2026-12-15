@@ -36,6 +36,7 @@ const PAGINAS_EXACTAS = new Set([
   '/oficinas',
   '/contacto',
   '/privacidad',
+  '/propietarios',
   '/requisitos',
   '/sitemap.xml',
   '/robots.txt',

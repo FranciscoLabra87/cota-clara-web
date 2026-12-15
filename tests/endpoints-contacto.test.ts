@@ -521,6 +521,69 @@ describe('formulario de la ficha de una propiedad', () => {
   });
 });
 
+describe('landing de propietarios', () => {
+  const publicarDestacada = () =>
+    env.DB.prepare(
+      `INSERT INTO propiedades (slug, titulo, tipo, operacion, comuna, precio_valor, precio_moneda, publicada, estado, destacada)
+       VALUES ('casa-destacada', 'Casa destacada', 'casa', 'venta', 'Ñuñoa', 9000, 'UF', '2026-11-17', 'PUBLICADA', 1)`,
+    ).run();
+
+  const delDueno = (extra: Record<string, unknown> = {}) =>
+    formulario({ oferta: 'estimacion', tipo: 'departamento', comuna: 'Macul', motivo: 'Arrendar', mensaje: '62 m², 2 dormitorios', ...extra });
+
+  it('entra como tasación, con el motivo armado por el servidor y sin propiedades sugeridas', async () => {
+    await publicarDestacada();
+    expect((await enviar(delDueno())).status).toBe(200);
+
+    const [fila] = await filas();
+    expect(fila).toMatchObject({ variante: 'tasacion', motivo: 'Estimación gratis · Arrendar', mensaje: '62 m², 2 dormitorios' });
+    expect(mundo.confirmaciones).toEqual(['camila@example.com']);
+    expect(mundo.similaresConfirmadas).toEqual([[]]);
+  });
+
+  it('una tasación común sí lleva las destacadas', async () => {
+    await publicarDestacada();
+    await enviar(formulario());
+    expect(mundo.similaresConfirmadas[0]).toHaveLength(1);
+  });
+
+  it('lo que no es vender ni arrendar queda como aún no lo decido', async () => {
+    await enviar(delDueno({ motivo: 'Comprar <b>' }));
+    expect((await filas())[0].motivo).toBe('Estimación gratis · Aún no lo decido');
+  });
+
+  it('sin un teléfono para entregarle la estimación no guarda nada', async () => {
+    expect((await enviar(delDueno({ telefono: '' }))).status).toBe(422);
+    expect((await enviar(delDueno({ telefono: '1234' }), '203.0.113.11')).status).toBe(422);
+    expect(await filas()).toHaveLength(0);
+  });
+
+  it('nadie se pone el motivo de estimación a mano', async () => {
+    await enviar(formulario({ motivo: 'Estimación gratis · Vender' }));
+    expect((await filas())[0].motivo).toBe('');
+  });
+
+  it('el aviso dice que es una estimación y su plazo, y la confirmación repite el plazo', () => {
+    const lead = {
+      variante: 'tasacion',
+      nombre: 'Camila Rojas',
+      email: 'camila@example.com',
+      telefono: '+56 9 1234 5678',
+      tipo: 'departamento',
+      comuna: 'Macul',
+      motivo: 'Estimación gratis · Vender',
+      fecha: '',
+      mensaje: '',
+      propiedad: '',
+    };
+    expect(asuntoLead(lead)).toBe('Estimación gratis para propietario · 48 horas hábiles · Camila Rojas · Macul');
+    const texto = textoConfirmacion(lead);
+    expect(texto).toContain('Tu solicitud de estimación de valor fue ingresada con éxito');
+    expect(texto).toContain('dentro de las 48 horas hábiles siguientes');
+    expect(texto).toContain('no tiene costo');
+  });
+});
+
 describe('formulario de requisitos para visitar', () => {
   const publicar = async (slug: string) =>
     (await env.DB.prepare(

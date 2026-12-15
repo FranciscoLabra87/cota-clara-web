@@ -125,6 +125,10 @@
   margin-bottom: var(--space-1);
 }
 
+.lead-form__motivos > .field__error {
+  flex-basis: 100%;
+}
+
 .lead-form__motivo {
   position: relative;
   flex: 1 1 140px;

@@ -7,6 +7,7 @@ import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
 import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
 import { limpiarOrigen } from '@/lib/origen';
+import { esEstimacion, motivoEstimacion, OFERTA_ESTIMACION } from '@/lib/propietarios';
 import { mensajeRequisitos, MOTIVO_REQUISITOS, validarRequisitos } from '@/lib/requisitos';
 import { guardarSolicitud, marcarCorreo, superaConfirmaciones, superaElTope } from '@/lib/solicitudes';
 
@@ -104,6 +105,15 @@ export async function POST(request: Request) {
   } else if (lead.variante === 'visita' && !(motivosFicha as readonly string[]).includes(lead.motivo)) {
     // Desde la ficha solo hay dos motivos; cualquier otra cosa es pedir información.
     lead.motivo = motivosFicha[0];
+  } else if (lead.variante === 'tasacion' && texto(body.oferta, 20) === OFERTA_ESTIMACION) {
+    // La landing de propietarios: el motivo lo arma el servidor con la lista
+    // cerrada, y sin teléfono no hay cómo entregar la estimación prometida.
+    if (lead.telefono.replace(/\D/g, '').length < 8) return json({ ok: false, error: 'Falta un teléfono de contacto' }, 422);
+    lead.motivo = motivoEstimacion(lead.motivo);
+    lead.fecha = '';
+  } else if (lead.variante === 'tasacion' && esEstimacion(lead)) {
+    // Ese motivo solo lo pone el servidor: si viene escrito a mano, no vale.
+    lead.motivo = '';
   }
 
   const ip = ipDe(request);
@@ -141,8 +151,9 @@ export async function POST(request: Request) {
   const propiedad = await propiedadDe(lead.propiedad);
   const ficha = propiedad ? fichaDe(propiedad) : null;
   // Las sugeridas solo las lleva la confirmación, así que no se consultan si
-  // esa no va a salir.
-  const similares = id !== null ? await similaresDe(propiedad) : [];
+  // esa no va a salir. Tampoco a un dueño que pidió su estimación: busca
+  // vender o arrendar lo suyo, no comprar.
+  const similares = id !== null && !esEstimacion(lead) ? await similaresDe(propiedad) : [];
   // El nombre del broker va solo en el aviso al equipo, nunca en la confirmación.
   const broker = brokerId !== null ? await nombreDeBroker(brokerId).catch(() => null) : null;
   const [envio, confirmacion] = await Promise.all([

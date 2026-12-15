@@ -1,0 +1,57 @@
+/* Bloque: propietarios (la landing /propietarios). El encabezado se mezcla
+   con page-hero, del que toma el fondo, el título y la bajada. */
+.propietarios__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 5rem);
+}
+
+.propietarios__copy {
+  flex: 1 1 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.propietarios__form {
+  flex: 1 1 440px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+}
+
+.propietarios__caminos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.propietarios__camino {
+  flex: 1 1 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+}
+
+.propietarios__camino-titulo {
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  color: var(--color-petroleo);
+}
+
+.propietarios__camino-enlace {
+  margin-top: auto;
+}
+
+/* En el teléfono el formulario tiene que asomar en la primera pantalla: la
+   lista del encabezado se repite en «Qué recibes», así que ahí se omite. */
+@media (max-width: 700px) {
+  .propietarios__lista {
+    display: none;
+  }
+}

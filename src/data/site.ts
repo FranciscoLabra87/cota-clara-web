@@ -52,6 +52,7 @@ export const navegacion: ItemNav[] = [
   {
     label: 'Servicios',
     items: [
+      { href: '/propietarios', label: 'Vende o arrienda tu propiedad' },
       { href: '/servicios/corretaje', label: 'Corretaje' },
       { href: '/servicios/tasaciones', label: 'Tasaciones' },
       { href: '/servicios/asesoria', label: 'Asesoría' },

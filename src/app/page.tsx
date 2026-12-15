@@ -11,6 +11,7 @@ import { comunasDisponibles, condiciones, segmentos } from '@/data/properties';
 import { servicios } from '@/data/services';
 import { site, whatsappHref } from '@/data/site';
 import { opcionesPrecioDisponibles } from '@/lib/filters';
+import { PLAZO_ESTIMACION } from '@/lib/propietarios';
 import { jsonLd } from '@/lib/json-ld';
 import { propiedadesPublicadas, vitrina } from '@/lib/propiedades';
 
@@ -172,6 +173,28 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section className="section section--flush section--tint" aria-labelledby="propietarios-banda-titulo">
+        <div className="container">
+          <div className="talk">
+            <div className="talk__copy">
+              <span className="eyebrow eyebrow--light">Para propietarios</span>
+              <h2 className="talk__title" id="propietarios-banda-titulo">
+                ¿Tienes una propiedad para vender o arrendar?
+              </h2>
+              <p className="talk__lead">
+                Te enviamos una estimación de valor gratis en {PLAZO_ESTIMACION}, sin compromiso de publicar con nosotros.
+              </p>
+            </div>
+            <div className="talk__channels">
+              <Link className="button button--primary" href="/propietarios">
+                Pedir mi estimación gratis
+                <Icon name="arrow" className="button__icon" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

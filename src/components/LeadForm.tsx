@@ -7,8 +7,13 @@ import { origenRecordado } from './RecordarOrigen';
 import { normalizarCodigoBroker, PARAM_BROKER } from '@/lib/broker-codigo';
 import { comunas } from '@/data/site';
 import { tipos } from '@/data/properties';
+import { COMUNAS_PROPIETARIO, INTENCIONES_PROPIETARIO, OFERTA_ESTIMACION, OTRA_COMUNA, PLAZO_ESTIMACION } from '@/lib/propietarios';
 
-type Variante = 'tasacion' | 'contacto' | 'visita';
+/**
+ * `propietario` es el de la landing /propietarios: viaja al servidor como una
+ * tasación con `oferta`, y el servidor arma su motivo (src/lib/propietarios.ts).
+ */
+type Variante = 'tasacion' | 'contacto' | 'visita' | 'propietario';
 
 type Props = {
   variante: Variante;
@@ -57,8 +62,10 @@ function validar(datos: Record<string, string>, variante: Variante): Errores {
   if ((datos.nombre ?? '').trim().length < 2) e.nombre = 'Escribe tu nombre.';
   if (!EMAIL.test((datos.email ?? '').trim())) e.email = 'Escribe un correo válido, por ejemplo nombre@correo.cl.';
   const fono = (datos.telefono ?? '').replace(/\D/g, '');
-  if (fono && fono.length < 8) e.telefono = 'Revisa el teléfono: debe tener al menos 8 dígitos.';
-  if (variante === 'tasacion') {
+  if (variante === 'propietario' && !fono) e.telefono = 'Escribe un teléfono para llamarte o escribirte por WhatsApp.';
+  else if (fono && fono.length < 8) e.telefono = 'Revisa el teléfono: debe tener al menos 8 dígitos.';
+  if (variante === 'propietario' && !datos.motivo) e.motivo = 'Elige si quieres vender o arrendar.';
+  if (variante === 'tasacion' || variante === 'propietario') {
     if (!datos.tipo) e.tipo = 'Elige el tipo de propiedad.';
     if (!datos.comuna) e.comuna = 'Elige la comuna.';
   }
@@ -73,7 +80,11 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
   const id = useId();
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'listo' | 'error'>('inicial');
   const [errores, setErrores] = useState<Errores>({});
-  const [motivo, setMotivo] = useState(motivos?.[0] ?? '');
+  const propietario = variante === 'propietario';
+  // Las opciones de «¿Qué necesitas?»: las de la ficha, o vender y arrendar en
+  // la landing de propietarios, donde no se marca ninguna de entrada.
+  const opciones = propietario ? INTENCIONES_PROPIETARIO : motivos;
+  const [motivo, setMotivo] = useState(propietario ? '' : (motivos?.[0] ?? ''));
   const pideFecha = variante === 'visita' && (!motivos || motivo === motivos[1]);
 
   useEffect(recordarBroker, []);
@@ -99,9 +110,10 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
     const datos = Object.fromEntries(Array.from(new FormData(form).entries()).map(([k, v]) => [k, String(v)]));
     const nuevos = validar(datos, variante);
     setErrores(nuevos);
-    const primero = Object.keys(nuevos)[0];
-    if (primero) {
-      form.querySelector<HTMLElement>(`[name="${primero}"]`)?.focus();
+    if (Object.keys(nuevos).length) {
+      // El foco va al primer error en el orden de la pantalla, no en el de la validación.
+      const primero = Array.from(form.elements).find((el) => (el as HTMLInputElement).name in nuevos);
+      (primero as HTMLElement | undefined)?.focus();
       return;
     }
     setEstado('enviando');
@@ -111,7 +123,8 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...datos,
-          variante,
+          variante: propietario ? 'tasacion' : variante,
+          oferta: propietario ? OFERTA_ESTIMACION : undefined,
           propiedad,
           broker: brokerRecordado() || undefined,
           origen: origenRecordado() || undefined,
@@ -119,6 +132,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
       });
       if (!res.ok) throw new Error(String(res.status));
       form.reset();
+      if (propietario) setMotivo('');
       setEstado('listo');
     } catch {
       setEstado('error');
@@ -132,7 +146,11 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
           <Icon name="check" />
         </span>
         <p className="lead-form__title">Recibimos tu solicitud</p>
-        <p className="lead-form__intro">Te contactaremos dentro del próximo día hábil para coordinar los siguientes pasos.</p>
+        <p className="lead-form__intro">
+          {propietario
+            ? `Te contactaremos dentro del próximo día hábil para confirmar los datos de tu propiedad, y te enviaremos la estimación dentro de las ${PLAZO_ESTIMACION} siguientes.`
+            : 'Te contactaremos dentro del próximo día hábil para coordinar los siguientes pasos.'}
+        </p>
         <button type="button" className="button button--outline" onClick={() => setEstado('inicial')}>
           Enviar otra solicitud
         </button>
@@ -164,19 +182,24 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
         {bajada ? <p className="lead-form__intro">{bajada}</p> : null}
       </div>
 
-      {motivos ? (
-        <fieldset className="lead-form__motivos">
-          <legend className="field__label">¿Qué necesitas?</legend>
-          {motivos.map((m) => (
+      {opciones ? (
+        <fieldset
+          className="lead-form__motivos"
+          aria-invalid={errores.motivo ? true : undefined}
+          aria-describedby={errores.motivo ? `${id}-motivo-error` : undefined}
+        >
+          <legend className="field__label">{propietario ? '¿Qué quieres hacer?' : '¿Qué necesitas?'}</legend>
+          {opciones.map((m) => (
             <label key={m} className={`lead-form__motivo${motivo === m ? ' lead-form__motivo--activo' : ''}`}>
               <input type="radio" name="motivo" value={m} checked={motivo === m} onChange={() => setMotivo(m)} />
               <span>{m}</span>
             </label>
           ))}
+          {error('motivo')}
         </fieldset>
       ) : null}
 
-      {variante === 'tasacion' ? (
+      {variante === 'tasacion' || propietario ? (
         <div className="lead-form__row">
           <div className={fieldClass('tipo')}>
             <label className="field__label" htmlFor={`${id}-tipo`}>
@@ -198,27 +221,29 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
             </label>
             <select className="field__control field__control--select" defaultValue="" {...campo('comuna')}>
               <option value="">Elige una opción</option>
-              {comunas.map((c) => (
+              {(propietario ? COMUNAS_PROPIETARIO : comunas).map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
-              <option value="Otra">Otra comuna</option>
+              {propietario ? <option value={OTRA_COMUNA}>{OTRA_COMUNA}</option> : <option value="Otra">Otra comuna</option>}
             </select>
             {error('comuna')}
           </div>
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-motivo`}>
-              Motivo
-            </label>
-            <select className="field__control field__control--select" defaultValue="Vender" {...campo('motivo')}>
-              <option>Vender</option>
-              <option>Arrendar</option>
-              <option>Herencia o partición</option>
-              <option>Comprar con respaldo</option>
-              <option>Otro</option>
-            </select>
-          </div>
+          {propietario ? null : (
+            <div className="field">
+              <label className="field__label" htmlFor={`${id}-motivo`}>
+                Motivo
+              </label>
+              <select className="field__control field__control--select" defaultValue="Vender" {...campo('motivo')}>
+                <option>Vender</option>
+                <option>Arrendar</option>
+                <option>Herencia o partición</option>
+                <option>Comprar con respaldo</option>
+                <option>Otro</option>
+              </select>
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -232,7 +257,7 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
         </div>
         <div className={fieldClass('telefono')}>
           <label className="field__label" htmlFor={`${id}-telefono`}>
-            Teléfono <span className="field__optional">(opcional)</span>
+            {propietario ? 'Teléfono o WhatsApp' : <>Teléfono <span className="field__optional">(opcional)</span></>}
           </label>
           <input className="field__control" type="tel" autoComplete="tel" inputMode="tel" {...campo('telefono')} />
           {error('telefono')}
@@ -259,9 +284,13 @@ export function LeadForm({ variante, titulo, bajada, propiedad, boton, motivos, 
       {variante !== 'tasacion' ? (
         <div className={fieldClass('mensaje')}>
           <label className="field__label" htmlFor={`${id}-mensaje`}>
-            Mensaje {variante === 'visita' ? <span className="field__optional">(opcional)</span> : null}
+            {propietario ? 'Cuéntanos de tu propiedad' : 'Mensaje'}{' '}
+            {variante === 'visita' || propietario ? <span className="field__optional">(opcional)</span> : null}
           </label>
-          <textarea className="field__control field__control--textarea" rows={4} {...campo('mensaje')} />
+          <textarea className="field__control field__control--textarea" rows={propietario ? 3 : 4} {...campo('mensaje')} />
+          {propietario ? (
+            <span className="field__hint">Metros cuadrados, dormitorios, estacionamiento o estado: nos ayuda a estimar mejor.</span>
+          ) : null}
           {error('mensaje')}
         </div>
       ) : null}

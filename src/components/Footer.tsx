@@ -19,6 +19,11 @@ export function Footer() {
           <nav className="site-footer__col" aria-label="Servicios">
             <h2 className="site-footer__title">Servicios</h2>
             <ul className="site-footer__list">
+              <li>
+                <Link className="site-footer__link" href="/propietarios">
+                  Vende o arrienda tu propiedad
+                </Link>
+              </li>
               {servicios.map((s) => (
                 <li key={s.slug}>
                   <Link className="site-footer__link" href={`/servicios/${s.slug}`}>
