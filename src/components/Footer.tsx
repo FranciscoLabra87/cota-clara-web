@@ -31,6 +31,11 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link className="site-footer__link" href="/te-llamamos">
+                  Te llamamos
+                </Link>
+              </li>
             </ul>
           </nav>
 

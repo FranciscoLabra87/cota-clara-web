@@ -57,6 +57,7 @@ export const navegacion: ItemNav[] = [
       { href: '/servicios/tasaciones', label: 'Tasaciones' },
       { href: '/servicios/asesoria', label: 'Asesoría' },
       { href: '/servicios/gestion-patrimonial', label: 'Gestión de Patrimonio' },
+      { href: '/te-llamamos', label: 'Te llamamos' },
     ],
   },
 ];
