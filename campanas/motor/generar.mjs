@@ -9,7 +9,7 @@
  * copia en la carpeta del proyecto en el escritorio.
  */
 
-import { mkdirSync, writeFileSync, cpSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync, cpSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,7 +60,15 @@ async function generar({ slug, pieza, formato, escritorio }) {
 
   const fuente = join(RAIZ, 'proyectos', slug, 'fuente');
   const destino = join(SALIDA, slug);
-  if (existsSync(destino) && !pieza && !formato) rmSync(destino, { recursive: true, force: true });
+  // Solo se borran las piezas, nunca la carpeta entera: ahí viven también los
+  // videos, que cuestan media hora de render y no los rehace este comando.
+  if (existsSync(destino) && !pieza && !formato) {
+    for (const archivo of readdirSync(destino)) {
+      if (/-\d\d-[A-Za-z]+-\d+x\d+\.(png|jpg)$/.test(archivo)) {
+        rmSync(join(destino, archivo), { force: true });
+      }
+    }
+  }
   mkdirSync(destino, { recursive: true });
 
   const avisos = [];

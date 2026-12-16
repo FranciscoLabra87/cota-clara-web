@@ -1,17 +1,58 @@
-# Formulario de clientes potenciales · los tres proyectos
+# Formularios instantáneos de Meta · Cota Clara
 
-Es el formulario instantáneo de Meta, el que se abre dentro de Instagram o
-Facebook sin salir de la app. Mismo esqueleto para los tres proyectos; cambia
-el encabezado y una pregunta.
+Los formularios se abren dentro de Instagram o Facebook. Parque Mackenna usa
+el piloto breve descrito abajo. Martín de Solier y Seminario 775 conservan su
+plantilla de referencia.
 
 ## Antes de crearlo
 
-**La política de privacidad ya está escrita** y vive en
-`https://www.cotaclara.cl/privacidad`, enlazada desde el pie del sitio. Es la
-URL que pide Meta para publicar un anuncio de clientes potenciales. Falta
-desplegarla: mientras el sitio en vivo no la tenga, Meta no la va a validar.
+La [política de privacidad](https://www.cotaclara.cl/privacidad) está publicada,
+enlazada desde el pie del sitio y respondió con HTTP 200 el 13 de diciembre de
+2026. Usa esa URL en el campo de privacidad de Meta.
 
-## Tipo de formulario
+## Piloto de Parque Mackenna
+
+- **Objetivo** · Clientes potenciales mediante formulario instantáneo.
+- **Nombre del formulario** · Parque Mackenna · WhatsApp breve.
+- **Tipo** · Más volumen. Idioma español (Chile).
+- **Titular** · Parque Mackenna · Macul.
+- **Introducción** · «Recibe por WhatsApp precios y unidades disponibles de
+  Parque Mackenna».
+- **Campos** · Nombre completo y número de teléfono con WhatsApp. Usa los
+  campos de contacto de Meta. Omite correo y preguntas de calificación, renta,
+  RUT, pie, plazo y preferencia de canal.
+- **Privacidad** · [Política de Cota Clara](https://www.cotaclara.cl/privacidad).
+  Aviso de contacto: «Usaremos tu nombre y número para enviarte por WhatsApp
+  los precios y las unidades disponibles de Parque Mackenna».
+- **Confirmación** · «Gracias. Recibimos tu solicitud. Te escribiremos por
+  WhatsApp a más tardar el próximo día hábil con los precios y las unidades
+  disponibles de Parque Mackenna».
+- **Botón final** · Ver el proyecto. Enlaza a la [ficha de Parque Mackenna](https://www.cotaclara.cl/propiedades/parque-mackenna).
+
+### Comparación y seguimiento
+
+Duplica el mismo anuncio y conserva la pieza, el texto, el público, las
+ubicaciones, el presupuesto por grupo y los días de publicación. Usa el
+formulario vigente como control si existe y el formulario breve en el grupo
+piloto. Iguala la oferta, la privacidad y la confirmación en ambos. Si no hay
+un control comparable, usa los resultados del piloto como línea de base.
+
+Revisa a diario los envíos en el Centro de clientes potenciales de Meta.
+Registra la variante y sigue el mismo plazo y guion de WhatsApp en los dos
+grupos. Envía primero los precios y las unidades disponibles. Registra las
+visitas agendadas y realizadas con el mismo plazo de seguimiento por contacto.
+
+- **Contacto válido** · Solicitud única de Parque Mackenna con número operativo
+  en WhatsApp. Cuenta una vez cada número.
+- **Costo por contacto válido** · Gasto de cada grupo dividido por sus
+  contactos válidos.
+- **Visitas** · Compara visitas agendadas por contacto válido y visitas
+  realizadas. Si todavía no hay suficientes visitas para comparar, informa el
+  volumen observado junto con el costo por contacto válido.
+
+## Plantilla de Martín de Solier y Seminario 775
+
+### Tipo de formulario
 
 **Más intención**, no «más volumen».
 
@@ -25,20 +66,14 @@ anuncio puede abrir el formulario.
 
 ---
 
-## Pantalla 1 · Introducción
+### Pantalla 1 · Introducción
 
 Imagen: la pieza 01 Impacto del proyecto, en 1080 × 1080.
 
-| | Parque Mackenna | Martín de Solier | Seminario 775 |
-| --- | --- | --- | --- |
-| Titular | Parque Mackenna · Macul | Martín de Solier · Cerrillos | Seminario 775 · Ñuñoa |
-| Estilo del párrafo | Lista con viñetas | Lista con viñetas | Lista con viñetas |
-
-**Mackenna**
-- Desde UF 3.200, con entrega inmediata.
-- Bono pie de 10 %, sujeto a condiciones comerciales.
-- A pasos del Metro Camino Agrícola, en un barrio universitario.
-- Te escribe un especialista de Cota Clara, no un call center.
+| | Martín de Solier | Seminario 775 |
+| --- | --- | --- |
+| Titular | Martín de Solier · Cerrillos | Seminario 775 · Ñuñoa |
+| Estilo del párrafo | Lista con viñetas | Lista con viñetas |
 
 **Solier**
 - Desde UF 2.073, con entrega inmediata.
@@ -55,11 +90,11 @@ Imagen: la pieza 01 Impacto del proyecto, en 1080 × 1080.
 
 ---
 
-## Pantalla 2 · Preguntas
+### Pantalla 2 · Preguntas
 
 **Titular:** Para orientarte bien, cuéntanos tres cosas.
 
-### Datos de contacto, que Meta rellena solo
+#### Datos de contacto, que Meta rellena solo
 
 1. Nombre completo
 2. Correo electrónico
@@ -69,7 +104,7 @@ Son los tres que vienen del perfil. No pedir más: cada campo escrito a mano
 cuesta leads, y el RUT, la renta o la dirección no se preguntan nunca en un
 formulario de Meta.
 
-### Preguntas propias
+#### Preguntas propias
 
 **4. ¿Para qué estás buscando?**
 - Para arrendarlo
@@ -88,7 +123,7 @@ formulario de Meta.
 
 Tres preguntas es el techo. Con más, la gente abandona el formulario a mitad.
 
-### La que cambia por proyecto
+#### La que cambia por proyecto
 
 Solo en **Seminario 775**, en reemplazo de la pregunta 5:
 
@@ -101,7 +136,7 @@ Es la duda real de ese proyecto y le dice al equipo con qué abrir la llamada.
 
 ---
 
-## Pantalla 3 · Privacidad
+### Pantalla 3 · Privacidad
 
 Aviso propio, sobre el de Meta:
 
@@ -110,14 +145,14 @@ Aviso propio, sobre el de Meta:
 > con terceros fuera de lo necesario para atender tu consulta. Puedes pedirnos
 > que los borremos escribiendo a contacto@cotaclara.cl.
 
-Enlace a la política: `https://www.cotaclara.cl/privacidad` (hay que crearla).
+[Política de privacidad de Cota Clara](https://www.cotaclara.cl/privacidad).
 
 **Casilla de consentimiento adicional:** no agregar. El consentimiento del
 envío alcanza, y cada casilla extra es una persona menos que termina.
 
 ---
 
-## Pantalla 4 · Gracias
+### Pantalla 4 · Gracias
 
 **Titular:** Gracias. Recibimos tu solicitud.
 

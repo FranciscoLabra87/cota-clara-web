@@ -17,12 +17,25 @@ export const FORMATOS = {
 /**
  * Lo que tapa la interfaz de Meta. En Reels e historias son los botones, el
  * nombre de la cuenta y el pie; en el feed, la cabecera del post en el preview.
+ *
+ * Los 616 px de abajo del 9:16 están medidos sobre una captura real de un
+ * anuncio en Instagram: ahí empieza la tarjeta del formulario («Enviar
+ * solicitud»), y debajo van el nombre de la cuenta, el texto del aviso y la
+ * barra de comentarios. Se reservan 640. Los 340 de antes dejaban el bono pie
+ * tapado por el botón.
  */
 export const SEGURO = {
   cuadrado: { arriba: 0, abajo: 0 },
   vertical: { arriba: 24, abajo: 24 },
-  historia: { arriba: 250, abajo: 340 },
+  historia: { arriba: 250, abajo: 640 },
 };
+
+/**
+ * Lo que tapan los botones de la columna derecha (corazón, comentarios,
+ * compartir). Empiezan en x = 959 y bajan desde y = 1200, así que en el 9:16
+ * el texto no llega al borde: la columna termina antes.
+ */
+export const DERECHA = { historia: 150, vertical: 0, cuadrado: 0 };
 
 /** Margen lateral: el mismo en los tres, para que la familia se vea pareja. */
 export const MARGEN = 84;
@@ -34,7 +47,7 @@ export function area(formato) {
   return {
     x: MARGEN,
     y: s.arriba + MARGEN,
-    ancho: f.ancho - MARGEN * 2,
+    ancho: f.ancho - MARGEN * 2 - DERECHA[formato],
     alto: f.alto - s.arriba - s.abajo - MARGEN * 2,
     get fin() {
       return this.y + this.alto;

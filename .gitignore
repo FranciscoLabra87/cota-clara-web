@@ -15,3 +15,7 @@ next-env.d.ts
 
 # Caché local que deja la corrida del Worker en workerd.
 /cache/
+
+# Videos de campañas: pesan demasiado para git y no se pueden sacar del
+# historial una vez pusheados. Se guardan fuera del repo.
+campanas/salida/**/*.mp4

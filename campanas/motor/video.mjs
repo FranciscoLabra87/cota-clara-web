@@ -31,7 +31,17 @@ const DIP = 0.22;
 
 /** Los tres lienzos, con lo que tapa la interfaz en cada uno. */
 export const FORMATOS_VIDEO = {
-  historia: { clave: '1080x1920', ancho: 1080, alto: 1920, seguro: { arriba: 250, abajo: 340 }, k: 1 },
+  // Los 640 de abajo salen de medir una captura real: ahí empieza la tarjeta
+  // del formulario de Instagram. Y los 150 de la derecha son la columna de
+  // botones, que baja desde y = 1200.
+  historia: {
+    clave: '1080x1920',
+    ancho: 1080,
+    alto: 1920,
+    seguro: { arriba: 250, abajo: 640 },
+    derecha: 150,
+    k: 1,
+  },
   vertical: { clave: '1080x1350', ancho: 1080, alto: 1350, seguro: { arriba: 24, abajo: 24 }, k: 0.94 },
   cuadrado: { clave: '1080x1080', ancho: 1080, alto: 1080, seguro: { arriba: 0, abajo: 0 }, k: 0.88 },
 };
@@ -57,7 +67,7 @@ function util(f) {
     arriba: f.seguro.arriba + MARGEN * 0.5,
     abajo: f.alto - f.seguro.abajo - MARGEN * 0.6,
     x: MARGEN,
-    ancho: f.ancho - MARGEN * 2,
+    ancho: f.ancho - MARGEN * 2 - (f.derecha ?? 0),
   };
 }
 

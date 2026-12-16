@@ -189,7 +189,11 @@ verticales Full HD de 25 a 28 segundos y sus portadas.
 ### Zonas seguras de Meta
 
 - Reels e historias (1080 × 1920): nada importante en los primeros **250 px**
-  de arriba ni en los últimos **340 px** de abajo.
+  de arriba, en los últimos **640 px** de abajo ni en los **150 px** de la
+  derecha. Los 640 y los 150 están medidos sobre una captura real de un anuncio
+  en Instagram, no estimados: la tarjeta del formulario empieza en y = 1304 y
+  la columna de botones en x = 959. Con los 340 que se usaron al principio, el
+  bono pie quedaba tapado por el botón «Enviar solicitud».
 - Feed (1080 × 1350): el perfil y el nombre tapan la franja superior en el
   preview; dejar aire arriba.
 - Todo texto tiene que leerse en un teléfono a tamaño real: mínimo 34 px de
@@ -233,8 +237,8 @@ acepta rangos para correr varios procesos en paralelo (un cuadro toma unos
 El video sale en los mismos tres formatos que las piezas: `historia`
 (1080 × 1920, Reels e historias), `vertical` (1080 × 1350, feed) y `cuadrado`
 (1080 × 1080, Explorar y Marketplace). No es un recorte: los bloques se anclan
-al área útil de cada lienzo, que en 9:16 descuenta los 250 px de arriba y los
-340 de abajo que tapa la interfaz de Reels.
+al área útil de cada lienzo, que en 9:16 descuenta los 250 px de arriba, los
+640 de abajo y los 150 de la derecha que tapa la interfaz de Reels.
 
 Ningún formato es el recorte de otro: el texto se mide primero y la fotografía
 se estira hasta donde empieza el pie.

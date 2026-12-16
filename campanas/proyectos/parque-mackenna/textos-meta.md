@@ -1,8 +1,31 @@
 # Parque Mackenna · textos para Meta Ads
 
-Tres variantes para probar entre sí. Mismo proyecto, misma oferta, distinta
-puerta de entrada. El objetivo de todas es el mismo: que la persona deje sus
-datos, no que compre por el aviso.
+## Piloto de formulario instantáneo
+
+**Texto principal**
+
+> Recibe por WhatsApp precios y unidades disponibles de Parque Mackenna.
+>
+> Estudios y departamentos de 1 y 2 dormitorios en Macul, a pasos del Metro
+> Camino Agrícola. Desde UF 3.200, sujeto a disponibilidad.
+
+- **Título** · Parque Mackenna · Macul
+- **Descripción** · Entrega inmediata
+- **Botón del anuncio** · Más información. Abre el formulario instantáneo de Meta.
+- **Pieza** · 01 Impacto. Usa la misma versión para control y piloto en cada
+  ubicación de Instagram y Facebook que se incluya en la prueba.
+
+Usa el mismo anuncio en ambos grupos, con el mismo público, presupuesto,
+ubicaciones y período. Cambia solo la configuración del formulario. El
+control conserva la configuración vigente, si existe. El piloto pide nombre
+y teléfono. El equipo envía los precios y las unidades por WhatsApp. La
+[configuración del piloto y sus métricas](../../formulario-leads.md#piloto-de-parque-mackenna)
+detallan el seguimiento.
+
+## Variantes para una prueba posterior de mensaje
+
+Las tres variantes prueban distintos argumentos de un mismo proyecto. Úsalas
+después de la prueba del formulario, manteniendo fijo el formulario ganador.
 
 Reglas que cumplen las tres: precios en UF y siempre con «desde», el bono pie
 va sujeto a condiciones comerciales, y no se promete rentabilidad, plusvalía ni
@@ -30,20 +53,13 @@ móvil.
 > Cuatro piscinas, dos salas de cine, dos salones gourmet, gimnasio Life
 > Fitness, cowork por edificio y strip center en el mismo proyecto.
 >
-> Te mandamos los valores y las unidades disponibles.
+> Recibe por WhatsApp precios y unidades disponibles de Parque Mackenna.
 
 **Título:** Desde UF 3.200 en Macul
 
 **Descripción:** Entrega inmediata
 
 **Llamado a la acción:** Más información
-
-**Formulario**
-
-- Titular: Parque Mackenna · Macul
-- Bajada: Déjanos tus datos y un especialista de Cota Clara te escribe con los
-  precios por tipología, las unidades disponibles y cómo opera el bono pie.
-- Pantalla final: Gracias. Te contactamos dentro del día hábil siguiente.
 
 ---
 
@@ -62,20 +78,13 @@ móvil.
 >
 > En Cota Clara revisamos contigo los números antes de que decidas.
 >
-> El valor de saber.
+> Recibe por WhatsApp precios y unidades disponibles de Parque Mackenna.
 
 **Título:** Macul, con metro a pasos
 
 **Descripción:** Asesoría de inversión
 
 **Llamado a la acción:** Más información
-
-**Formulario**
-
-- Titular: Conversemos tu inversión
-- Bajada: Te enviamos la ficha del proyecto, los valores vigentes y una
-  orientación de un especialista en patrimonio inmobiliario.
-- Pantalla final: Gracias. Te contactamos dentro del día hábil siguiente.
 
 ---
 
@@ -95,6 +104,8 @@ móvil.
 >
 > Si estás evaluando tu primera inversión, te explicamos cómo funciona cada una
 > de esas tres cosas, sin compromiso.
+>
+> Recibe por WhatsApp precios y unidades disponibles de Parque Mackenna.
 
 **Título:** Cómo parte una inversión en depto
 
@@ -102,35 +113,13 @@ móvil.
 
 **Llamado a la acción:** Más información
 
-**Formulario**
-
-- Titular: Tu primera inversión, explicada
-- Bajada: Déjanos tus datos y te mandamos los valores de Parque Mackenna más
-  una explicación simple de cómo se arma la compra.
-- Pantalla final: Gracias. Te contactamos dentro del día hábil siguiente.
-
 ---
 
-## Campos del formulario
+## Cómo probar los mensajes después del piloto
 
-Los mismos en las tres variantes:
-
-Nombre · Teléfono · Correo electrónico · Proyecto de interés · Objetivo de
-compra · Plazo estimado para invertir · Preferencia de contacto.
-
-Preguntas sugeridas para las tres personalizadas:
-
-- **Objetivo de compra:** Para arrendarlo · Para vivir en él · Todavía lo estoy
-  evaluando
-- **Plazo estimado para invertir:** Dentro de 3 meses · Entre 3 y 12 meses ·
-  Más de un año
-- **Preferencia de contacto:** WhatsApp · Llamada · Correo
-
-## Cómo probarlas
-
-Una campaña de clientes potenciales, un conjunto de anuncios por variante y
-las mismas piezas en los tres. Así lo que se compara es el mensaje y no la
-imagen.
+En una campaña de clientes potenciales, usa la misma pieza y el mismo
+formulario en todos los grupos. Cambia el texto del anuncio y conserva la
+promesa de enviar precios y disponibilidad por WhatsApp.
 
 Piezas por anuncio: la 01 Impacto abre, la 02 Beneficios y la 04 Ubicación son
 las que mejor acompañan al texto largo, y la 06 Conversión cierra el remarketing

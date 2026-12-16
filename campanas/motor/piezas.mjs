@@ -86,7 +86,10 @@ function cuerpoTexto({ texto, x, ancho, cuerpo, tinta = color.blanco, opacidad =
 /** La foto se queda con todo lo que el texto no usó. */
 function altoFoto({ formato, altoTexto, hueco }) {
   const disponible = limiteContenido(formato) - altoTexto - hueco;
-  return Math.max(FOTO_MIN[formato], Math.round(disponible));
+  // El mínimo nunca puede empujar la foto más allá de lo que queda libre: eso
+  // era lo que hacía que el texto terminara debajo del pie en 9:16.
+  if (disponible < FOTO_MIN[formato]) return Math.max(300, Math.round(disponible));
+  return Math.round(disponible);
 }
 
 /** Estructura común: foto a sangre arriba, bloque de texto abajo. */
@@ -362,13 +365,17 @@ export async function inversion(ctx) {
     .join('\n');
   p.ponerSvg(datos, cuerpoRot + cuerpoVal * 1.18, 42 * k);
 
+  // La foto ocupa lo que sobra, y nunca más: si la estiramos hasta un mínimo
+  // fijo, en 9:16 termina debajo del logotipo del pie.
   const yFoto = a.y + p.alto;
-  const hFoto = Math.max(220, limiteContenido(formato) - yFoto);
-  const elegida = c.inversion.foto ?? proyecto.imagenes.arquitectura[0].archivo;
-  const href = await foto(elegida, a.ancho, hFoto);
+  const hFoto = Math.round(limiteContenido(formato) - yFoto);
 
   partes.push(p.soltar(a.y));
-  partes.push(imagen({ href, x: a.x, y: yFoto, ancho: a.ancho, alto: hFoto, radio: 14, id: 'inv' }));
+  if (hFoto >= 170) {
+    const elegida = c.inversion.foto ?? proyecto.imagenes.arquitectura[0].archivo;
+    const href = await foto(elegida, a.ancho, hFoto);
+    partes.push(imagen({ href, x: a.x, y: yFoto, ancho: a.ancho, alto: hFoto, radio: 14, id: 'inv' }));
+  }
   partes.push(pie({ formato, descargo }));
   partes.push(cerrar());
   return partes.join('\n');
