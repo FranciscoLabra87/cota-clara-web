@@ -194,7 +194,7 @@ export default async function PropiedadPage({ params }: Params) {
               <span className="property-head__alianza">
                 <span className="property-head__alianza-texto">En alianza con</span>
                 <Image
-                  className="property-head__alianza-logo"
+                  className={`property-head__alianza-logo${alianza.horizontal ? ' property-head__alianza-logo--horizontal' : ''}`}
                   src={alianza.logo}
                   alt={alianza.nombre}
                   width={alianza.ancho}

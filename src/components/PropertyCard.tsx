@@ -52,7 +52,7 @@ export function PropertyCard({
         {alianza ? (
           <span className="property-card__alianza">
             <Image
-              className="property-card__alianza-logo"
+              className={`property-card__alianza-logo${alianza.horizontal ? ' property-card__alianza-logo--horizontal' : ''}`}
               src={alianza.logo}
               alt={`En alianza con ${alianza.nombre}`}
               width={alianza.ancho}
