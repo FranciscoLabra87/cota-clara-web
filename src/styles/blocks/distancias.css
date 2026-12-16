@@ -1,0 +1,30 @@
+/* Distancias de un proyecto a lo que queda cerca, sin mapa ni dirección. */
+.distancias {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.distancias__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.distancias__fila:last-child {
+  border-bottom: 0;
+}
+
+.distancias__lugar {
+  margin: 0;
+}
+
+.distancias__valor {
+  margin: 0;
+  font-family: var(--ff-display);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-petroleo);
+}

@@ -25,6 +25,7 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   chevronDown: 'M6 9l6 6 6-6',
   filter: 'M4 6h16M7 12h10M10 18h4',
+  recorrido: 'M2 12a10 4 0 1 0 20 0a10 4 0 1 0-20 0M12 2v20M17 6.5l2 1.5-2 1.5',
 } as const;
 
 export type IconName = keyof typeof paths;

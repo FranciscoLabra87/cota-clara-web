@@ -1,0 +1,37 @@
+/* Cifras destacadas de la ficha de un proyecto: los beneficios del convenio y los números del inversionista. */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cifras__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-gris-50);
+}
+
+.cifras__etiqueta {
+  font-size: var(--fs-sm);
+  color: var(--color-texto-suave);
+}
+
+.cifras__valor {
+  font-family: var(--ff-display);
+  font-size: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-petroleo);
+}
+
+.cifras__texto {
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--color-texto-suave);
+}

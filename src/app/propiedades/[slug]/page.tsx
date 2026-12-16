@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CompartirPropiedad } from '@/components/CompartirPropiedad';
 import { ContadorVisita } from '@/components/ContadorVisita';
+import { BeneficiosProyecto, DistanciasProyecto, NumerosInversionista, RecorridosVirtuales } from '@/components/ExtrasProyecto';
 import { Gallery, type GalleryItem } from '@/components/Gallery';
 import { Icon } from '@/components/Icon';
 import { Illustration } from '@/components/Illustration';
@@ -16,9 +17,11 @@ import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
 import { PlanosTipologias } from '@/components/PlanosTipologias';
 import { alianzaDe } from '@/data/alianzas';
+import { extrasDe } from '@/data/extras-proyectos';
 import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
+import { numerosInversion } from '@/lib/inversion';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
 import { perfilVisita } from '@/lib/requisitos';
 import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
@@ -130,6 +133,12 @@ export default async function PropiedadPage({ params }: Params) {
   const esArriendo = perfilVisita(p) === 'arriendo';
   const visitar = esArriendo ? 'Requisitos para visitar' : 'Solicitar visita';
   const alianza = alianzaDe(p.slug);
+  const extras = extrasDe(p.slug);
+  // Los números del inversionista solo van en una venta en UF con precio: es
+  // lo mismo que pide el simulador de dividendo.
+  const numeros = extras && p.operacion === 'venta' && p.precio.moneda === 'UF' && !sinPrecio(p.precio)
+    ? numerosInversion(p.precio.valor, extras.arriendoUF)
+    : null;
   const [stock, tipologias, publicadas] = await Promise.all([
     p.stock?.total ? stockPublicoPorSlug(p.slug) : null,
     esProyecto ? tipologiasConPlanoPublicas(p.slug) : [],
@@ -247,6 +256,8 @@ export default async function PropiedadPage({ params }: Params) {
               </div>
             ) : null}
 
+            {extras?.beneficios ? <BeneficiosProyecto {...extras.beneficios} /> : null}
+
             {p.video ? (
               <section className="property-video" aria-labelledby="video-propiedad-titulo">
                 <h2 className="property__title" id="video-propiedad-titulo">Recorrido en video</h2>
@@ -265,6 +276,8 @@ export default async function PropiedadPage({ params }: Params) {
                 </video>
               </section>
             ) : null}
+
+            {extras?.recorridos?.length ? <RecorridosVirtuales recorridos={extras.recorridos} /> : null}
 
             {ficha.length ? <ul className="specs">
               {ficha.map((f) => (
@@ -294,6 +307,8 @@ export default async function PropiedadPage({ params }: Params) {
               </dl> : null}
             </div>
 
+            {extras?.distancias?.length ? <DistanciasProyecto distancias={extras.distancias} /> : null}
+
             {stock ? (
               <div className="property__block" id="unidades">
                 <h2 className="property__title">Unidades y tipologías</h2>
@@ -321,6 +336,9 @@ export default async function PropiedadPage({ params }: Params) {
                 </ul>
               </div>
             ) : null}
+
+            {/* Sin unidades cargadas el precio no se marca «desde», pero con varios modelos lo es. */}
+            {numeros ? <NumerosInversionista numeros={numeros} desde={desde || tipologias.length > 1} cuotasPie={extras?.cuotasPie} /> : null}
 
             {p.operacion === 'venta' && p.precio.moneda === 'UF' && !sinPrecio(p.precio) ? (
               <div className="property__block">

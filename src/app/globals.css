@@ -19,6 +19,9 @@
 @import '../styles/blocks/property.css';
 @import '../styles/blocks/stock.css';
 @import '../styles/blocks/tipologias.css';
+@import '../styles/blocks/cifras.css';
+@import '../styles/blocks/recorridos.css';
+@import '../styles/blocks/distancias.css';
 @import '../styles/blocks/mortgage.css';
 @import '../styles/blocks/fees.css';
 @import '../styles/blocks/contact.css';
