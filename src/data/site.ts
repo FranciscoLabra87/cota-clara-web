@@ -25,7 +25,8 @@ export const mapaHref = `https://www.google.com/maps/search/?api=1&query=${encod
 /** El mapa embebido de /contacto. Su origen va en frame-src de la CSP (next.config.ts). */
 export const mapaEmbed = `https://www.google.com/maps?q=${encodeURIComponent(direccionMapa)}&z=16&output=embed`;
 
-export type EnlaceNav = { href: string; label: string };
+/** `destacado` lo pinta en terracota en el submenú: es para una sección especial, no para cualquier enlace. */
+export type EnlaceNav = { href: string; label: string; destacado?: boolean };
 /** Un grupo del menú: su botón abre el submenú con los enlaces. No tiene página propia. */
 export type GrupoNav = { label: string; items: EnlaceNav[] };
 export type ItemNav = EnlaceNav | GrupoNav;
@@ -42,6 +43,7 @@ export const navegacion: ItemNav[] = [
   {
     label: 'Propiedades',
     items: [
+      { href: '/distrito-nunoa', label: 'Distrito Ñuñoa', destacado: true },
       { href: '/proyectos-de-inversion', label: 'Proyectos de inversión' },
       { href: '/retail', label: 'Retail' },
       { href: '/comercial', label: 'Comercial' },

@@ -121,7 +121,7 @@ export function Header() {
                       <li key={sub.href}>
                         <Link
                           href={sub.href}
-                          className={`nav__panel-link${isActive(sub.href) ? ' nav__panel-link--active' : ''}`}
+                          className={`nav__panel-link${isActive(sub.href) ? ' nav__panel-link--active' : ''}${sub.destacado ? ' nav__panel-link--destacado' : ''}`}
                           aria-current={isActive(sub.href) ? 'page' : undefined}
                           onClick={() => setGrupo(null)}
                         >
@@ -214,7 +214,7 @@ export function Header() {
                     <li key={sub.href}>
                       <Link
                         href={sub.href}
-                        className={`mobile-menu__sub-link${isActive(sub.href) ? ' mobile-menu__sub-link--active' : ''}`}
+                        className={`mobile-menu__sub-link${isActive(sub.href) ? ' mobile-menu__sub-link--active' : ''}${sub.destacado ? ' mobile-menu__sub-link--destacado' : ''}`}
                         aria-current={isActive(sub.href) ? 'page' : undefined}
                         onClick={() => setOpen(false)}
                       >

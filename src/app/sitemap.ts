@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/retail`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/comercial`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/oficinas`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}/distrito-nunoa`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/propiedades`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/propietarios`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/te-llamamos`, changeFrequency: 'monthly', priority: 0.6 },

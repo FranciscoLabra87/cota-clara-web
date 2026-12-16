@@ -34,6 +34,7 @@ const PAGINAS_EXACTAS = new Set([
   '/retail',
   '/comercial',
   '/oficinas',
+  '/distrito-nunoa',
   '/contacto',
   '/privacidad',
   '/propietarios',

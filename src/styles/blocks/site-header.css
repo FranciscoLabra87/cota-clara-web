@@ -455,3 +455,14 @@
   box-shadow: inset 3px 0 0 var(--color-terracota);
   color: var(--color-blanco);
 }
+
+/* Una sección especial del submenú (Distrito Ñuñoa): en terracota, para que se vea primero. */
+.nav__panel-link--destacado {
+  font-weight: 700;
+  color: var(--color-terracota-600);
+}
+
+.mobile-menu__sub-link--destacado {
+  font-weight: 700;
+  color: var(--color-terracota-claro);
+}

@@ -1,0 +1,139 @@
+/* Distrito Ñuñoa: la sección especial que junta todo lo publicado en Ñuñoa.
+   El hero es el de siempre (page-hero); acá van los saltos a cada línea, las
+   razones del barrio y el cierre para propietarios. */
+
+.distrito__acento {
+  color: var(--color-terracota-claro);
+}
+
+.distrito__saltos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.distrito__salto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.06);
+  font-family: var(--ff-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-blanco);
+  text-decoration: none;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+
+.distrito__salto:hover {
+  border-color: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.14);
+}
+
+.distrito__salto-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-terracota-600);
+  font-size: 0.8125rem;
+  color: var(--color-blanco);
+}
+
+.distrito__total {
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  color: rgb(255 255 255 / 0.72);
+}
+
+.distrito__bloque {
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+
+.distrito__barrio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.distrito__razon {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--color-blanco);
+  box-shadow: var(--shadow-faint);
+}
+
+.distrito__razon-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-terracota-100);
+  color: var(--color-terracota-700);
+}
+
+.distrito__razon-titulo {
+  font-family: var(--ff-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--color-petroleo);
+}
+
+.distrito__razon-texto {
+  color: var(--color-texto-suave);
+}
+
+.distrito__cierre {
+  background: var(--color-petroleo);
+  color: var(--color-blanco);
+}
+
+.distrito__cierre-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.distrito__cierre-texto {
+  display: flex;
+  flex: 1 1 420px;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.distrito__cierre-titulo {
+  font-size: var(--fs-3xl);
+  line-height: 1.1;
+  color: var(--color-blanco);
+}
+
+.distrito__cierre-lead {
+  max-width: 56ch;
+  font-size: var(--fs-lg);
+  color: rgb(255 255 255 / 0.84);
+}
+
+.distrito__cierre-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

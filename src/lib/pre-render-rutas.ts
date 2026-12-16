@@ -27,6 +27,7 @@ export const CAMINOS_INVENTARIO = [
   '/retail',
   '/comercial',
   '/oficinas',
+  '/distrito-nunoa',
   '/sitemap.xml',
 ] as const;
 
