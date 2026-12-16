@@ -14,6 +14,16 @@
   color: var(--color-texto-suave);
 }
 
+/* La pregunta de un formulario por pasos («Te llamamos»): sobre las etiquetas
+   de sus campos, que siguen en versalitas. */
+.field__label--pregunta {
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-petroleo);
+  padding: 0;
+}
+
 .field__optional {
   font-weight: 500;
   letter-spacing: 0;

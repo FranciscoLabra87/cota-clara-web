@@ -8,8 +8,8 @@ const pedido = (url: string, init?: RequestInit) => new Request(url, { method: '
 const RAIZ = 'https://www.cotaclara.cl';
 
 describe('politicaCache: qué se cachea', () => {
-  it('cachea la portada, los listados, el contacto y la landing de propietarios', () => {
-    for (const ruta of ['/', '/propiedades', '/retail', '/comercial', '/oficinas', '/proyectos-de-inversion', '/contacto', '/propietarios']) {
+  it('cachea la portada, los listados, el contacto, la landing de propietarios y «Te llamamos»', () => {
+    for (const ruta of ['/', '/propiedades', '/retail', '/comercial', '/oficinas', '/proyectos-de-inversion', '/contacto', '/propietarios', '/te-llamamos']) {
       const politica = politicaCache(pedido(RAIZ + ruta));
       expect(politica, ruta).not.toBeNull();
       expect(politica!.ttl, ruta).toBe(TTL_PAGINA);

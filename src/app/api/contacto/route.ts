@@ -6,6 +6,7 @@ import { interesadoDesdeSolicitud } from '@/lib/crm';
 import { formatPrecio, periodoPrecio } from '@/lib/format';
 import { enviarConfirmacion, enviarLead, type FichaLead, type Lead, type SimilarLead } from '@/lib/leads';
 import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/lib/propiedades';
+import { esLlamada, motivoLlamada, OFERTA_LLAMADA, operacionDeLlamada, validarLlamada } from '@/lib/llamada';
 import { limpiarOrigen } from '@/lib/origen';
 import { esEstimacion, motivoEstimacion, OFERTA_ESTIMACION } from '@/lib/propietarios';
 import { mensajeRequisitos, MOTIVO_REQUISITOS, validarRequisitos } from '@/lib/requisitos';
@@ -91,11 +92,32 @@ export async function POST(request: Request) {
     propiedad: texto(body.propiedad, 120),
   };
 
-  if (lead.nombre.length < 2 || !EMAIL.test(lead.email) || !texto(body.acepto) || (lead.variante === 'contacto' && lead.mensaje.length < 10)) {
+  // «Te llamamos» es una consulta sin mensaje: lo que pide son sus cuatro respuestas.
+  const llamada = lead.variante === 'contacto' && texto(body.oferta, 20) === OFERTA_LLAMADA;
+
+  if (
+    lead.nombre.length < 2 ||
+    !EMAIL.test(lead.email) ||
+    !texto(body.acepto) ||
+    (lead.variante === 'contacto' && !llamada && lead.mensaje.length < 10)
+  ) {
     return json({ ok: false, error: 'Faltan datos obligatorios' }, 422);
   }
 
-  if (lead.variante === 'visita' && lead.motivo === MOTIVO_REQUISITOS) {
+  if (llamada) {
+    // El formulario genérico para que un ejecutivo llame: operación,
+    // residencial o comercial y comuna salen de listas cerradas, y sin
+    // teléfono no hay a quién llamar.
+    const errores = validarLlamada({ operacion: lead.motivo, segmento: lead.tipo, comuna: lead.comuna, telefono: lead.telefono });
+    const primero = Object.values(errores)[0];
+    if (primero) return json({ ok: false, error: primero }, 422);
+    lead.motivo = motivoLlamada(lead.motivo);
+    lead.fecha = '';
+    lead.mensaje = '';
+  } else if (lead.variante === 'contacto' && esLlamada(lead)) {
+    // Ese motivo solo lo pone el servidor: si viene escrito a mano, no vale.
+    lead.motivo = '';
+  } else if (lead.variante === 'visita' && lead.motivo === MOTIVO_REQUISITOS) {
     // El formulario de requisitos para visitar: sus respuestas se validan acá
     // y quedan como el mensaje, armadas por el servidor, nunca como vinieron.
     const requisitos = validarRequisitos(body.requisitos, lead.telefono);
@@ -151,9 +173,10 @@ export async function POST(request: Request) {
   const propiedad = await propiedadDe(lead.propiedad);
   const ficha = propiedad ? fichaDe(propiedad) : null;
   // Las sugeridas solo las lleva la confirmación, así que no se consultan si
-  // esa no va a salir. Tampoco a un dueño que pidió su estimación: busca
-  // vender o arrendar lo suyo, no comprar.
-  const similares = id !== null && !esEstimacion(lead) ? await similaresDe(propiedad) : [];
+  // esa no va a salir. Tampoco a un dueño que pidió su estimación o una
+  // tasación: busca saber cuánto vale lo suyo, no comprar.
+  const tasaLoSuyo = esEstimacion(lead) || (esLlamada(lead) && operacionDeLlamada(lead.motivo) === 'Tasación');
+  const similares = id !== null && !tasaLoSuyo ? await similaresDe(propiedad) : [];
   // El nombre del broker va solo en el aviso al equipo, nunca en la confirmación.
   const broker = brokerId !== null ? await nombreDeBroker(brokerId).catch(() => null) : null;
   const [envio, confirmacion] = await Promise.all([

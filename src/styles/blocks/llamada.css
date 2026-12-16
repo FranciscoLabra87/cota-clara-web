@@ -1,0 +1,37 @@
+/* Bloque: llamada (el formulario genérico /te-llamamos). El encabezado se
+   mezcla con page-hero, del que toma el fondo, el título y la bajada. */
+.llamada__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 5rem);
+}
+
+.llamada__copy {
+  flex: 1 1 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.llamada__canales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+}
+
+.llamada__form {
+  flex: 1 1 440px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+}
+
+/* En el teléfono el formulario tiene que asomar en la primera pantalla: la
+   lista y los canales se omiten (el botón de WhatsApp flota en todo el sitio). */
+@media (max-width: 700px) {
+  .llamada__lista,
+  .llamada__canales {
+    display: none;
+  }
+}

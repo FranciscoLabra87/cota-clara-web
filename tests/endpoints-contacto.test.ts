@@ -584,6 +584,108 @@ describe('landing de propietarios', () => {
   });
 });
 
+describe('formulario «Te llamamos»', () => {
+  const publicarDestacada = () =>
+    env.DB.prepare(
+      `INSERT INTO propiedades (slug, titulo, tipo, operacion, comuna, precio_valor, precio_moneda, publicada, estado, destacada)
+       VALUES ('casa-destacada', 'Casa destacada', 'casa', 'venta', 'Ñuñoa', 9000, 'UF', '2026-11-17', 'PUBLICADA', 1)`,
+    ).run();
+
+  // Lo que manda FormularioLlamada: sin mensaje, la operación en `motivo` y
+  // residencial o comercial en `tipo`.
+  const llamada = (extra: Record<string, unknown> = {}) => ({
+    variante: 'contacto',
+    oferta: 'llamada',
+    nombre: 'Camila Rojas',
+    email: 'camila@example.com',
+    telefono: '+56 9 1234 5678',
+    motivo: 'Arriendo',
+    tipo: 'Residencial',
+    comuna: 'Macul',
+    acepto: 'si',
+    ...extra,
+  });
+
+  it('entra como consulta sin mensaje, con el motivo armado por el servidor', async () => {
+    expect((await enviar(llamada({ mensaje: 'texto que el formulario no manda' }))).status).toBe(200);
+
+    const [fila] = await filas();
+    expect(fila).toMatchObject({
+      variante: 'contacto',
+      motivo: 'Llamada · Arriendo',
+      tipo: 'Residencial',
+      comuna: 'Macul',
+      telefono: '+56 9 1234 5678',
+      mensaje: '',
+    });
+    expect(mundo.avisos).toHaveLength(1);
+    expect(mundo.confirmaciones).toEqual(['camila@example.com']);
+  });
+
+  it('las cuatro respuestas salen de listas cerradas', async () => {
+    const malas = [
+      llamada({ motivo: 'Comprar <b>' }),
+      llamada({ motivo: '' }),
+      llamada({ tipo: 'Industrial' }),
+      llamada({ comuna: 'Mi casa' }),
+      llamada({ comuna: '' }),
+    ];
+    for (const [i, cuerpo] of malas.entries()) {
+      expect((await enviar(cuerpo, `203.0.113.${20 + i}`)).status, JSON.stringify(cuerpo)).toBe(422);
+    }
+    expect(await filas()).toHaveLength(0);
+  });
+
+  it('sin un teléfono para llamar no guarda nada', async () => {
+    expect((await enviar(llamada({ telefono: '' }))).status).toBe(422);
+    expect((await enviar(llamada({ telefono: '1234' }), '203.0.113.11')).status).toBe(422);
+    expect(await filas()).toHaveLength(0);
+  });
+
+  it('sigue pidiendo nombre, correo y autorización', async () => {
+    expect((await enviar(llamada({ nombre: '' }))).status).toBe(422);
+    expect((await enviar(llamada({ email: 'no-es-correo' }), '203.0.113.12')).status).toBe(422);
+    expect((await enviar(llamada({ acepto: '' }), '203.0.113.13')).status).toBe(422);
+    expect(await filas()).toHaveLength(0);
+  });
+
+  it('acepta «Otra comuna o región»', async () => {
+    expect((await enviar(llamada({ comuna: 'Otra comuna o región', motivo: 'Canje', tipo: 'Comercial' }))).status).toBe(200);
+    expect((await filas())[0]).toMatchObject({ motivo: 'Llamada · Canje', tipo: 'Comercial', comuna: 'Otra comuna o región' });
+  });
+
+  it('una consulta común sigue pidiendo su mensaje y nadie se pone el motivo de llamada a mano', async () => {
+    expect((await enviar(formulario({ variante: 'contacto', mensaje: 'corto' }))).status).toBe(422);
+    await enviar(formulario({ variante: 'contacto', motivo: 'Llamada · Canje', mensaje: 'Quiero que me llamen por favor.' }), '203.0.113.14');
+    expect((await filas())[0].motivo).toBe('');
+  });
+
+  it('una tasación no lleva propiedades sugeridas; las demás sí', async () => {
+    await publicarDestacada();
+    await enviar(llamada({ motivo: 'Tasación' }));
+    await enviar(llamada({ motivo: 'Compra o venta', email: 'otra@example.com' }), '203.0.113.15');
+    expect(mundo.similaresConfirmadas[0]).toEqual([]);
+    expect(mundo.similaresConfirmadas[1]).toHaveLength(1);
+  });
+
+  it('el aviso pide llamar y la confirmación promete la llamada', () => {
+    const lead = {
+      variante: 'contacto',
+      nombre: 'Camila Rojas',
+      email: 'camila@example.com',
+      telefono: '+56 9 1234 5678',
+      tipo: 'Comercial',
+      comuna: 'Providencia',
+      motivo: 'Llamada · Arriendo',
+      fecha: '',
+      mensaje: '',
+      propiedad: '',
+    };
+    expect(asuntoLead(lead)).toBe('Llamar al cliente · Arriendo · Comercial · Camila Rojas · Providencia');
+    expect(textoConfirmacion(lead)).toContain('Tu solicitud de llamada fue ingresada con éxito. Un ejecutivo de Cota Clara te llamará dentro de un día hábil.');
+  });
+});
+
 describe('formulario de requisitos para visitar', () => {
   const publicar = async (slug: string) =>
     (await env.DB.prepare(
