@@ -6,9 +6,50 @@ import { Icon } from './Icon';
 import { brokerRecordado, recordarBroker } from './LeadForm';
 import { origenRecordado } from './RecordarOrigen';
 import { formatearRut } from '@/lib/crypto';
-import { errorDe, formatearMonto, leerMonto, MODALIDADES, MOTIVO_REQUISITOS, pasosPara, type Modalidad, type Respuestas } from '@/lib/requisitos';
+import {
+  errorDe,
+  formatearMonto,
+  leerMonto,
+  MOTIVO_REQUISITOS,
+  MOTIVO_VISITA,
+  pasosPara,
+  type Modalidad,
+  type Perfil,
+  type Respuestas,
+} from '@/lib/requisitos';
 
-const VACIAS: Respuestas = { nombre: '', email: '', rut: '', telefono: '', renta: '', modalidad: 'solo', renta2: '' };
+const VACIAS: Respuestas = {
+  nombre: '',
+  email: '',
+  rut: '',
+  telefono: '',
+  renta: '',
+  modalidad: 'solo',
+  renta2: '',
+  proposito: '',
+  financiamiento: '',
+  uso: '',
+  horario: '',
+};
+
+/** Lo que cambia de un perfil a otro, además de las preguntas. */
+const TEXTOS: Record<Perfil, { titulo: string; bajada: string; autorizo: string }> = {
+  arriendo: {
+    titulo: 'Antes de tu visita',
+    bajada: 'Cuéntanos un poco de ti y coordinamos la visita con respaldo.',
+    autorizo: 'evaluar mi arriendo y contactarme',
+  },
+  venta: {
+    titulo: 'Solicita tu visita',
+    bajada: 'Cuéntanos qué buscas y cuándo te acomoda. Te confirmamos el día y la hora por WhatsApp.',
+    autorizo: 'coordinar la visita y contactarme',
+  },
+  comercial: {
+    titulo: 'Solicita tu visita',
+    bajada: 'Cuéntanos para qué la buscas y cuándo te acomoda. Te confirmamos el día y la hora por WhatsApp.',
+    autorizo: 'coordinar la visita y contactarme',
+  },
+};
 
 /**
  * La propiedad por la que consulta la persona, leída en el servidor desde el
@@ -34,7 +75,13 @@ const primerNombre = (nombre: string) => {
   return /^\p{L}[\p{L}'’-]{1,29}$/u.test(primero) ? primero : '';
 };
 
-export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: PropiedadConsultada }) {
+export function FormularioRequisitos({
+  propiedad: consultada,
+  perfil = 'arriendo',
+}: {
+  propiedad?: PropiedadConsultada;
+  perfil?: Perfil;
+}) {
   const id = useId();
   const [respuestas, setRespuestas] = useState<Respuestas>(VACIAS);
   const [indice, setIndice] = useState(0);
@@ -50,7 +97,8 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
   }, []);
 
   const modalidad = respuestas.modalidad as Modalidad;
-  const pasos = pasosPara(modalidad);
+  const pasos = pasosPara(modalidad, perfil);
+  const textos = TEXTOS[perfil];
   const paso = pasos[Math.min(indice, pasos.length - 1)];
   const ultimo = indice === pasos.length - 1;
 
@@ -83,7 +131,7 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           variante: 'visita',
-          motivo: MOTIVO_REQUISITOS,
+          motivo: perfil === 'arriendo' ? MOTIVO_REQUISITOS : MOTIVO_VISITA,
           nombre: respuestas.nombre,
           email: respuestas.email,
           telefono: respuestas.telefono,
@@ -92,12 +140,24 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
           empresa: (document.getElementById(`${id}-empresa`) as HTMLInputElement | null)?.value ?? '',
           broker: brokerRecordado() || undefined,
           origen: origenRecordado() || undefined,
-          requisitos: {
-            rut: respuestas.rut,
-            renta: respuestas.renta,
-            modalidad: respuestas.modalidad,
-            renta2: modalidad === 'complementa' ? respuestas.renta2 : '',
-          },
+          ...(perfil === 'arriendo'
+            ? {
+                requisitos: {
+                  rut: respuestas.rut,
+                  renta: respuestas.renta,
+                  modalidad: respuestas.modalidad,
+                  renta2: modalidad === 'complementa' ? respuestas.renta2 : '',
+                },
+              }
+            : {
+                visita: {
+                  perfil,
+                  proposito: respuestas.proposito,
+                  financiamiento: respuestas.financiamiento,
+                  uso: respuestas.uso,
+                  horario: respuestas.horario,
+                },
+              }),
         }),
       });
       const cuerpo = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -169,9 +229,9 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
     <form className="requisitos__flujo" noValidate onSubmit={avanzar} aria-labelledby={`${id}-titulo`}>
       <div className="requisitos__cabeza">
         <h2 className="requisitos__titulo" id={`${id}-titulo`}>
-          Antes de tu visita
+          {textos.titulo}
         </h2>
-        <p className="requisitos__texto">Cuéntanos un poco de ti y coordinamos la visita con respaldo.</p>
+        <p className="requisitos__texto">{textos.bajada}</p>
       </div>
 
       {consultada && (
@@ -191,22 +251,26 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
         Paso {indice + 1} de {pasos.length}
       </p>
 
-      {paso.campo === 'modalidad' ? (
-        <fieldset className="requisitos__opciones">
+      {paso.opciones ? (
+        <fieldset className="requisitos__opciones" key={paso.campo}>
           <legend className="requisitos__pregunta">{paso.pregunta}</legend>
-          {(Object.keys(MODALIDADES) as Modalidad[]).map((m, n) => (
-            <label key={m} className={`requisitos__opcion${modalidad === m ? ' requisitos__opcion--activa' : ''}`}>
-              <input
-                ref={n === 0 ? control : undefined}
-                type="radio"
-                name="modalidad"
-                value={m}
-                checked={modalidad === m}
-                onChange={() => escribir(m)}
-              />
-              <span>{MODALIDADES[m]}</span>
-            </label>
-          ))}
+          {paso.ayuda ? <p className="field__hint">{paso.ayuda}</p> : null}
+          {Object.entries(paso.opciones).map(([valor, etiqueta], n) => {
+            const elegida = respuestas[paso.campo] === valor;
+            return (
+              <label key={valor} className={`requisitos__opcion${elegida ? ' requisitos__opcion--activa' : ''}`}>
+                <input
+                  ref={n === 0 ? control : undefined}
+                  type="radio"
+                  name={paso.campo}
+                  value={valor}
+                  checked={elegida}
+                  onChange={() => escribir(valor)}
+                />
+                <span>{etiqueta}</span>
+              </label>
+            );
+          })}
         </fieldset>
       ) : (
         <div className={`field requisitos__campo${errorDelCampo ? ' field--invalid' : ''}`}>
@@ -238,7 +302,7 @@ export function FormularioRequisitos({ propiedad: consultada }: { propiedad?: Pr
           <label className="field__check" htmlFor={`${id}-acepto`}>
             <input id={`${id}-acepto`} type="checkbox" checked={acepto} onChange={(e) => (setAcepto(e.target.checked), setError(''))} />
             <span>
-              Autorizo a Cota Clara a usar estos datos para evaluar mi arriendo y contactarme, según su{' '}
+              Autorizo a Cota Clara a usar estos datos para {textos.autorizo}, según su{' '}
               <Link href="/privacidad">política de privacidad</Link>.
             </span>
           </label>

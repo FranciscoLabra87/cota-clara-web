@@ -2,16 +2,17 @@ import type { Metadata } from 'next';
 import { PaginaRequisitos } from '@/components/PaginaRequisitos';
 import type { PropiedadConsultada } from '@/components/FormularioRequisitos';
 import { tituloPropiedad } from '@/data/properties';
-import { formatPrecio, periodoPrecio, sinPrecio } from '@/lib/format';
+import { formatPrecio, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { publicadaParaAviso } from '@/lib/propiedades';
+import { perfilVisita } from '@/lib/requisitos';
 
 type Params = { params: Promise<{ slug: string }> };
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Requisitos para visitar',
-  description: 'Antes de coordinar la visita a una propiedad en arriendo, cuéntanos un poco de ti.',
+  title: 'Visitar una propiedad',
+  description: 'Cuéntanos un poco de ti y coordinamos la visita a la propiedad.',
   robots: { index: false, follow: true },
 };
 
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
  *
  * Si la propiedad ya no está publicada, el formulario sale igual, sin ella:
  * quien llegó por un enlace viejo no se queda sin dónde escribir.
+ *
+ * Toda ficha enlaza acá. Un arriendo de vivienda pide los requisitos; una
+ * venta o un aviso comercial, la solicitud de visita (`perfilVisita`).
  */
 export default async function RequisitosPropiedadPage({ params }: Params) {
   const { slug } = await params;
@@ -33,11 +37,11 @@ export default async function RequisitosPropiedadPage({ params }: Params) {
         slug: p.slug,
         titulo: tituloPropiedad(p),
         detalle: [
-          `${p.operacion === 'arriendo' ? 'Arriendo' : 'Venta'} ${formatPrecio(p.precio)}${sinPrecio(p.precio) ? '' : ` ${periodoPrecio(p.precio) ?? ''}`}`.trim(),
+          `${p.operacion === 'arriendo' ? 'Arriendo' : 'Venta'}${precioEsDesde(p) ? ' desde' : ''} ${formatPrecio(p.precio)}${sinPrecio(p.precio) ? '' : ` ${periodoPrecio(p.precio) ?? ''}`}`.trim(),
           p.comuna,
         ].join(' · '),
       }
     : undefined;
 
-  return <PaginaRequisitos propiedad={propiedad} />;
+  return <PaginaRequisitos propiedad={propiedad} perfil={p ? perfilVisita(p) : 'arriendo'} />;
 }

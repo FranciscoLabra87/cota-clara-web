@@ -9,7 +9,7 @@ import { type PropiedadAdmin, publicadaParaAviso, sugeridasParaCorreo } from '@/
 import { esLlamada, motivoLlamada, OFERTA_LLAMADA, operacionDeLlamada, validarLlamada } from '@/lib/llamada';
 import { limpiarOrigen } from '@/lib/origen';
 import { esEstimacion, motivoEstimacion, OFERTA_ESTIMACION } from '@/lib/propietarios';
-import { mensajeRequisitos, MOTIVO_REQUISITOS, validarRequisitos } from '@/lib/requisitos';
+import { mensajeRequisitos, MOTIVO_REQUISITOS, MOTIVO_VISITA, validarRequisitos, validarVisita } from '@/lib/requisitos';
 import { guardarSolicitud, marcarCorreo, superaConfirmaciones, superaElTope } from '@/lib/solicitudes';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -123,6 +123,13 @@ export async function POST(request: Request) {
     const requisitos = validarRequisitos(body.requisitos, lead.telefono);
     if (!requisitos.ok) return json({ ok: false, error: requisitos.error }, 422);
     lead.mensaje = mensajeRequisitos(requisitos.datos);
+    lead.fecha = '';
+  } else if (lead.variante === 'visita' && lead.motivo === MOTIVO_VISITA) {
+    // La visita de una venta o de un aviso comercial: el mismo formulario por
+    // pasos, con otras preguntas. El mensaje también lo arma el servidor.
+    const visita = validarVisita(body.visita, lead.telefono);
+    if (!visita.ok) return json({ ok: false, error: visita.error }, 422);
+    lead.mensaje = visita.mensaje;
     lead.fecha = '';
   } else if (lead.variante === 'visita' && !(motivosFicha as readonly string[]).includes(lead.motivo)) {
     // Desde la ficha solo hay dos motivos; cualquier otra cosa es pedir información.

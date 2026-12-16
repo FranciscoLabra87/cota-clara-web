@@ -761,6 +761,47 @@ describe('formulario de requisitos para visitar', () => {
   });
 });
 
+describe('solicitud de visita de una venta o un aviso comercial', () => {
+  const publicar = async () =>
+    (await env.DB.prepare(
+      `INSERT INTO propiedades (slug, titulo, tipo, operacion, condicion, comuna, precio_valor, precio_moneda, publicada, estado)
+       VALUES ('proyecto-nunoa', 'Proyecto en Ñuñoa', 'departamento', 'venta', 'nuevo', 'Ñuñoa', 3410, 'UF', '2026-12-16', 'PUBLICADA') RETURNING id`,
+    ).first<{ id: number }>())!.id;
+
+  const visita = (respuestas: Record<string, unknown> = {}) =>
+    formulario({
+      variante: 'visita',
+      motivo: 'Solicitud de visita',
+      propiedad: 'proyecto-nunoa',
+      telefono: '+56 9 8765 4321',
+      mensaje: 'texto que no debería quedar',
+      visita: { perfil: 'venta', proposito: 'vivir', financiamiento: 'credito', horario: 'tarde', ...respuestas },
+    });
+
+  it('guarda el mensaje armado por el servidor y abre la tarjeta en el CRM', async () => {
+    await publicar();
+    expect((await enviar(visita())).status).toBe(200);
+
+    const [fila] = await filas();
+    expect(fila).toMatchObject({ variante: 'visita', motivo: 'Solicitud de visita', propiedad: 'proyecto-nunoa' });
+    expect(fila.mensaje).toBe('Para qué: Para vivir\nFinanciamiento: Con crédito hipotecario\nHorario para visitar: Días hábiles, en la tarde');
+
+    const { results } = await env.DB.prepare(
+      `SELECT a.detalle FROM crm_actividades a JOIN crm_interesados i ON i.id = a.interesado_id WHERE a.tipo = 'nota'`,
+    ).all<{ detalle: string }>();
+    expect(results[0].detalle).toContain('Pidió una visita desde el sitio.');
+    expect(asuntoLead(mundo.avisos[0].lead as never, mundo.avisos[0].ficha as never)).toBe(
+      'Solicitud de visita · Camila Rojas · Proyecto en Ñuñoa',
+    );
+  });
+
+  it('con una opción que no está en la lista no guarda nada', async () => {
+    await publicar();
+    expect((await enviar(visita({ horario: 'domingo' }))).status).toBe(422);
+    expect(await filas()).toHaveLength(0);
+  });
+});
+
 describe('contador del panel', () => {
   it('cuenta las nuevas y las de respuesta fallida, no las respondidas ni las en envío', async () => {
     await env.DB.prepare(

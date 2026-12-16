@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceParaCanal, llevaRequisitos, enlaceRequisitos, errorDe, leerMonto, mensajeRequisitos, pasosPara, validarRequisitos } from '@/lib/requisitos';
+import {
+  enlaceParaCanal,
+  llevaRequisitos,
+  enlaceRequisitos,
+  errorDe,
+  leerMonto,
+  mensajeRequisitos,
+  pasosPara,
+  perfilVisita,
+  validarRequisitos,
+  validarVisita,
+} from '@/lib/requisitos';
 import { fuenteDeOrigen } from '@/lib/origen';
 
 describe('las preguntas', () => {
@@ -79,5 +90,41 @@ describe('qué propiedades llaman al formulario', () => {
     expect(llevaRequisitos({ operacion: 'arriendo', tipo: 'casa' })).toBe(true);
     expect(llevaRequisitos({ operacion: 'venta', tipo: 'departamento' })).toBe(false);
     for (const tipo of ['oficina', 'local', 'kiosko']) expect(llevaRequisitos({ operacion: 'arriendo', tipo })).toBe(false);
+  });
+});
+
+describe('la visita de las demás fichas', () => {
+  it('cada aviso tiene su perfil: requisitos, venta o comercial', () => {
+    expect(perfilVisita({ operacion: 'arriendo', tipo: 'departamento' })).toBe('arriendo');
+    expect(perfilVisita({ operacion: 'venta', tipo: 'departamento' })).toBe('venta');
+    expect(perfilVisita({ operacion: 'venta', tipo: 'casa' })).toBe('venta');
+    for (const operacion of ['venta', 'arriendo']) {
+      for (const tipo of ['oficina', 'local', 'kiosko']) expect(perfilVisita({ operacion, tipo })).toBe('comercial');
+    }
+  });
+
+  it('una venta pregunta para qué, cómo la financia y cuándo; un aviso comercial, el uso y cuándo', () => {
+    expect(pasosPara('solo', 'venta').map((p) => p.campo)).toEqual(['nombre', 'email', 'telefono', 'proposito', 'financiamiento', 'horario']);
+    expect(pasosPara('solo', 'comercial').map((p) => p.campo)).toEqual(['nombre', 'email', 'telefono', 'uso', 'horario']);
+    expect(pasosPara('complementa', 'venta')).toHaveLength(6);
+    expect(errorDe('horario', 'domingo')).not.toBe('');
+    expect(errorDe('uso', 'ok')).not.toBe('');
+  });
+
+  it('el servidor arma el mensaje con las opciones, no con lo que vino escrito', () => {
+    const venta = validarVisita({ perfil: 'venta', proposito: 'invertir', financiamiento: 'credito', horario: 'sabado' }, '+56 9 1234 5678');
+    expect(venta).toEqual({
+      ok: true,
+      mensaje: 'Para qué: Para invertir\nFinanciamiento: Con crédito hipotecario\nHorario para visitar: Sábado',
+    });
+    const comercial = validarVisita({ perfil: 'comercial', uso: '  oficina   contable ', horario: 'manana' }, '987654321');
+    expect(comercial).toEqual({ ok: true, mensaje: 'Uso: oficina contable\nHorario para visitar: Días hábiles, en la mañana' });
+  });
+
+  it('rechaza un perfil inventado, una opción fuera de la lista o un WhatsApp corto', () => {
+    expect(validarVisita({ perfil: 'arriendo', horario: 'tarde' }, '987654321').ok).toBe(false);
+    expect(validarVisita({ perfil: 'venta', proposito: 'especular', financiamiento: 'credito', horario: 'tarde' }, '987654321').ok).toBe(false);
+    expect(validarVisita({ perfil: 'comercial', uso: 'bodega', horario: 'tarde' }, '1234').ok).toBe(false);
+    expect(validarVisita(null, '987654321').ok).toBe(false);
   });
 });

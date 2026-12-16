@@ -3,7 +3,7 @@ import type { Etapa, TipoActividad, TipoManual } from './crm-etapas';
 import { obtenerDB } from './db';
 import { MOTIVO_REUNION } from '@/data/properties';
 import type { Lead } from './leads';
-import { MOTIVO_REQUISITOS } from './requisitos';
+import { MOTIVO_REQUISITOS, MOTIVO_VISITA } from './requisitos';
 
 // CRM del panel: los interesados de cada propiedad, la etapa en que va cada
 // uno (las columnas del kanban) y su historial de llamadas, visitas físicas,
@@ -315,8 +315,9 @@ export async function interesadoDesdeSolicitud(solicitudId: number, lead: Lead):
 
   // El formulario de requisitos se manda a gente que ya escribió (por Meta,
   // Marketplace o la ficha): si ya tiene tarjeta en esa propiedad, sus
-  // respuestas van a su historial en vez de abrir una tarjeta repetida.
-  if (lead.motivo === MOTIVO_REQUISITOS) {
+  // respuestas van a su historial en vez de abrir una tarjeta repetida. Lo
+  // mismo con la solicitud de visita, que sale del mismo formulario.
+  if (lead.motivo === MOTIVO_REQUISITOS || lead.motivo === MOTIVO_VISITA) {
     const existente = await interesadoParecido(propiedad.id, lead);
     if (existente !== null) {
       await db.batch([
@@ -350,6 +351,9 @@ export async function interesadoDesdeSolicitud(solicitudId: number, lead: Lead):
 function notaDeSolicitud(lead: Lead): string {
   if (lead.motivo === MOTIVO_REQUISITOS) {
     return `Completó el formulario de requisitos para visitar.\n${lead.mensaje}`.slice(0, MAX_DETALLE);
+  }
+  if (lead.motivo === MOTIVO_VISITA) {
+    return `Pidió una visita desde el sitio.\n${lead.mensaje}`.slice(0, MAX_DETALLE);
   }
   const partes = [lead.motivo === MOTIVO_REUNION ? 'Pidió una reunión desde el sitio.' : 'Pidió información desde el sitio.'];
   if (lead.fecha) partes.push(`Fecha preferida: ${lead.fecha}.`);

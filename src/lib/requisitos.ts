@@ -24,6 +24,29 @@ export const MOTIVO_REQUISITOS = 'Requisitos para visita';
 export const llevaRequisitos = (p: { operacion: string; tipo: string }) =>
   p.operacion === 'arriendo' && (p.tipo === 'departamento' || p.tipo === 'casa');
 
+/**
+ * Toda ficha lleva su botón para visitar, y todas usan este mismo formulario:
+ * lo que cambia según el aviso son las preguntas del medio.
+ *
+ * - `arriendo`: los arriendos de vivienda, con los requisitos de siempre
+ *   (RUT y renta).
+ * - `venta`: las ventas de vivienda, proyectos incluidos: para qué la quiere,
+ *   cómo la financia y cuándo puede visitarla.
+ * - `comercial`: oficinas, locales, kioscos y lo demás que no es vivienda,
+ *   en venta o en arriendo: para qué la usaría y cuándo puede visitarla.
+ */
+export type Perfil = 'arriendo' | 'venta' | 'comercial';
+
+const VIVIENDA = ['departamento', 'casa', 'terreno'];
+
+export function perfilVisita(p: { operacion: string; tipo: string }): Perfil {
+  if (llevaRequisitos(p)) return 'arriendo';
+  return p.operacion === 'venta' && VIVIENDA.includes(p.tipo) ? 'venta' : 'comercial';
+}
+
+/** El motivo de las visitas que no son arriendos de vivienda. */
+export const MOTIVO_VISITA = 'Solicitud de visita';
+
 export type OrigenEnlace = { fuente: string; medio: string; campana: string };
 
 /** Dónde se publica el enlace, con los `utm_*` que el tablero de marketing reconoce. */
@@ -77,9 +100,28 @@ export const MODALIDADES = {
 
 export type Modalidad = keyof typeof MODALIDADES;
 
+export const PROPOSITOS = {
+  vivir: 'Para vivir',
+  invertir: 'Para invertir',
+} as const;
+
+export const FINANCIAMIENTOS = {
+  credito: 'Con crédito hipotecario',
+  contado: 'Al contado o con recursos propios',
+  'por-ver': 'Aún no lo sé',
+} as const;
+
+export const HORARIOS = {
+  manana: 'Días hábiles, en la mañana',
+  tarde: 'Días hábiles, en la tarde',
+  sabado: 'Sábado',
+} as const;
+
 export type Paso = {
-  campo: 'nombre' | 'email' | 'rut' | 'telefono' | 'renta' | 'modalidad' | 'renta2';
+  campo: 'nombre' | 'email' | 'rut' | 'telefono' | 'renta' | 'modalidad' | 'renta2' | 'proposito' | 'financiamiento' | 'uso' | 'horario';
   pregunta: string;
+  /** Si viene, la pregunta se contesta eligiendo una de estas opciones. */
+  opciones?: Readonly<Record<string, string>>;
   ayuda?: string;
   placeholder?: string;
   tipo?: 'text' | 'email' | 'tel';
@@ -94,12 +136,47 @@ export const PASOS: readonly Paso[] = [
   { campo: 'rut', pregunta: '¿Cuál es tu RUT?', placeholder: 'Ej: 12.345.678-9', autoComplete: 'off', max: 14 },
   { campo: 'telefono', pregunta: '¿Cuál es tu WhatsApp?', placeholder: '+56 9 1234 5678', tipo: 'tel', inputMode: 'tel', autoComplete: 'tel', max: 20 },
   { campo: 'renta', pregunta: '¿Cuál es tu renta mensual líquida?', ayuda: 'Lo que recibes al mes, después de descuentos.', placeholder: 'Ej: $1.500.000', inputMode: 'numeric', autoComplete: 'off', max: 16 },
-  { campo: 'modalidad', pregunta: '¿Arrendarías solo/a o complementando renta con otra persona?' },
+  { campo: 'modalidad', pregunta: '¿Arrendarías solo/a o complementando renta con otra persona?', opciones: MODALIDADES },
   { campo: 'renta2', pregunta: '¿Cuál es la renta mensual líquida de quien complementa?', ayuda: 'Solo porque elegiste complementar renta.', placeholder: 'Ej: $1.200.000', inputMode: 'numeric', autoComplete: 'off', max: 16 },
 ];
 
-/** Los pasos que le tocan a esta persona: el último solo si complementa. */
-export const pasosPara = (modalidad: Modalidad) => (modalidad === 'complementa' ? PASOS : PASOS.slice(0, -1));
+const paso = (campo: Paso['campo']) => PASOS.find((p) => p.campo === campo)!;
+
+const HORARIO: Paso = { campo: 'horario', pregunta: '¿Cuándo te acomoda visitarla?', ayuda: 'Te confirmamos el día y la hora por WhatsApp.', opciones: HORARIOS };
+
+/** Las preguntas de una visita que no es un arriendo de vivienda. */
+export const PASOS_VISITA: Record<Exclude<Perfil, 'arriendo'>, readonly Paso[]> = {
+  venta: [
+    paso('nombre'),
+    paso('email'),
+    paso('telefono'),
+    { campo: 'proposito', pregunta: '¿La buscas para vivir o para invertir?', opciones: PROPOSITOS },
+    { campo: 'financiamiento', pregunta: '¿Cómo piensas financiarla?', opciones: FINANCIAMIENTOS },
+    HORARIO,
+  ],
+  comercial: [
+    paso('nombre'),
+    paso('email'),
+    paso('telefono'),
+    {
+      campo: 'uso',
+      pregunta: '¿Para qué la usarías?',
+      ayuda: 'Tu rubro o el tipo de negocio, por ejemplo consulta médica, oficina contable o cafetería.',
+      placeholder: 'Ej: oficina contable',
+      max: 120,
+    },
+    HORARIO,
+  ],
+};
+
+/**
+ * Los pasos que le tocan a esta persona. En un arriendo de vivienda, el último
+ * solo si complementa renta.
+ */
+export function pasosPara(modalidad: Modalidad, perfil: Perfil = 'arriendo'): readonly Paso[] {
+  if (perfil !== 'arriendo') return PASOS_VISITA[perfil];
+  return modalidad === 'complementa' ? PASOS : PASOS.slice(0, -1);
+}
 
 export type Respuestas = Record<Paso['campo'], string>;
 
@@ -136,6 +213,14 @@ export function errorDe(campo: Paso['campo'], valor: string, modalidad: Modalida
     case 'renta2':
       if (modalidad !== 'complementa') return '';
       return leerMonto(v) === null ? 'Escribe el monto en pesos, por ejemplo 1.200.000.' : '';
+    case 'proposito':
+      return v in PROPOSITOS ? '' : 'Elige una opción.';
+    case 'financiamiento':
+      return v in FINANCIAMIENTOS ? '' : 'Elige una opción.';
+    case 'horario':
+      return v in HORARIOS ? '' : 'Elige una opción.';
+    case 'uso':
+      return v.length < 3 ? 'Cuéntanos en pocas palabras para qué la usarías.' : '';
   }
 }
 
@@ -183,4 +268,39 @@ export function mensajeRequisitos(d: DatosRequisitos): string {
   }
   lineas.push(`Arriendo que alcanza (renta ÷ 3): hasta ${formatearMonto(Math.floor(total / 3))}`);
   return lineas.join('\n');
+}
+
+/**
+ * Lo que el servidor acepta de `visita` en el cuerpo de `/api/contacto`, y el
+ * mensaje que arma con eso. Como en los requisitos, el mensaje lo escribe el
+ * servidor con las opciones de las listas cerradas, nunca como vino.
+ */
+export function validarVisita(entrada: unknown, telefono: string): { ok: true; mensaje: string } | { ok: false; error: string } {
+  const r = (entrada && typeof entrada === 'object' ? entrada : {}) as Record<string, unknown>;
+  const texto = (v: unknown, max = 40) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const perfil = texto(r.perfil);
+  if (perfil !== 'venta' && perfil !== 'comercial') return { ok: false, error: 'Faltan datos obligatorios' };
+
+  const valores: Partial<Record<Paso['campo'], string>> = {
+    telefono: texto(telefono),
+    proposito: texto(r.proposito),
+    financiamiento: texto(r.financiamiento),
+    uso: texto(r.uso, 120).replace(/\s+/g, ' '),
+    horario: texto(r.horario),
+  };
+  const campos = PASOS_VISITA[perfil].map((p) => p.campo).filter((c) => c in valores);
+  for (const campo of campos) {
+    const error = errorDe(campo, valores[campo] ?? '');
+    if (error) return { ok: false, error };
+  }
+
+  const lineas =
+    perfil === 'venta'
+      ? [
+          `Para qué: ${PROPOSITOS[valores.proposito as keyof typeof PROPOSITOS]}`,
+          `Financiamiento: ${FINANCIAMIENTOS[valores.financiamiento as keyof typeof FINANCIAMIENTOS]}`,
+        ]
+      : [`Uso: ${valores.uso}`];
+  lineas.push(`Horario para visitar: ${HORARIOS[valores.horario as keyof typeof HORARIOS]}`);
+  return { ok: true, mensaje: lineas.join('\n') };
 }

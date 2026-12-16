@@ -3,7 +3,7 @@ import { mapaHref, site, whatsappHref } from '@/data/site';
 import { enviarCorreo } from './correo';
 import { esLlamada, operacionDeLlamada } from './llamada';
 import { esEstimacion, PLAZO_ESTIMACION } from './propietarios';
-import { MOTIVO_REQUISITOS } from './requisitos';
+import { MOTIVO_REQUISITOS, MOTIVO_VISITA } from './requisitos';
 
 export type Lead = {
   variante: string;
@@ -81,6 +81,7 @@ const TITULOS: Record<string, string> = {
 
 const esReunion = (lead: Lead) => lead.variante === 'visita' && lead.motivo === MOTIVO_REUNION;
 const esRequisitos = (lead: Lead) => lead.variante === 'visita' && lead.motivo === MOTIVO_REQUISITOS;
+const esVisita = (lead: Lead) => lead.variante === 'visita' && lead.motivo === MOTIVO_VISITA;
 
 const escapar = (valor: string) =>
   valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -98,7 +99,9 @@ const llenos = (lead: Lead, ficha?: FichaLead | null, broker?: string | null) =>
 export function asuntoLead(lead: Lead, ficha?: FichaLead | null) {
   const titulo = esRequisitos(lead)
     ? MOTIVO_REQUISITOS
-    : esEstimacion(lead)
+    : esVisita(lead)
+      ? MOTIVO_VISITA
+      : esEstimacion(lead)
       ? `Estimación gratis para propietario · ${PLAZO_ESTIMACION}`
       : esLlamada(lead)
         ? ['Llamar al cliente', operacionDeLlamada(lead.motivo), lead.tipo].filter(Boolean).join(' · ')
@@ -181,6 +184,7 @@ export function saludo(nombre: string) {
 
 function queSePidio(lead: Lead, ficha?: FichaLead | null) {
   if (esRequisitos(lead)) return ficha ? `Tu ficha para visitar «${ficha.titulo}»` : 'Tu ficha para visitar una propiedad';
+  if (esVisita(lead)) return ficha ? `Tu solicitud de visita a «${ficha.titulo}»` : 'Tu solicitud de visita';
   if (lead.variante === 'visita' && ficha) {
     return esReunion(lead) ? `Tu solicitud de reunión por «${ficha.titulo}»` : `Tu consulta por «${ficha.titulo}»`;
   }

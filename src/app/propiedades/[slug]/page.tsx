@@ -20,7 +20,7 @@ import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
 import { propiedadPorSlug, propiedadesPublicadas } from '@/lib/propiedades';
-import { llevaRequisitos } from '@/lib/requisitos';
+import { perfilVisita } from '@/lib/requisitos';
 import { stockPublicoPorSlug, tipologiasConPlanoPublicas } from '@/lib/unidades';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -125,7 +125,10 @@ export default async function PropiedadPage({ params }: Params) {
     ? { href: '/oficinas', label: 'Oficinas' }
     : { href: '/propiedades', label: 'Propiedades' };
   const esProyecto = p.condicion === 'nuevo' && p.operacion === 'venta';
-  const esArriendo = llevaRequisitos(p);
+  // Toda ficha lleva su botón para visitar. Un arriendo de vivienda parte por
+  // los requisitos; lo demás, por la solicitud de visita. Mismo formulario.
+  const esArriendo = perfilVisita(p) === 'arriendo';
+  const visitar = esArriendo ? 'Requisitos para visitar' : 'Solicitar visita';
   const alianza = alianzaDe(p.slug);
   const [stock, tipologias, publicadas] = await Promise.all([
     p.stock?.total ? stockPublicoPorSlug(p.slug) : null,
@@ -221,11 +224,9 @@ export default async function PropiedadPage({ params }: Params) {
               </a>
               {/* Sin prefetch: el formulario es dinámico y precargarlo en cada
                   vista de la ficha gastaría CPU del Worker por nada. */}
-              {esArriendo ? (
-                <Link className="button button--outline-light" href={`/requisitos/${p.slug}`} prefetch={false}>
-                  Requisitos para visitar
-                </Link>
-              ) : null}
+              <Link className="button button--outline-light" href={`/requisitos/${p.slug}`} prefetch={false}>
+                {visitar}
+              </Link>
             </div>
           </div>
         </div>
@@ -331,17 +332,17 @@ export default async function PropiedadPage({ params }: Params) {
           </div>
 
           <aside className="property__aside" aria-label="Contacto">
-            {esArriendo ? (
-              <div className="property__requisitos">
-                <p className="property__requisitos-titulo">¿Quieres visitarla?</p>
-                <p className="property__requisitos-texto">
-                  Completa tus requisitos: seis preguntas, menos de un minuto. Con eso coordinamos la visita.
-                </p>
-                <Link className="button button--primary" href={`/requisitos/${p.slug}`} prefetch={false}>
-                  Completar requisitos para visitar
-                </Link>
-              </div>
-            ) : null}
+            <div className="property__requisitos">
+              <p className="property__requisitos-titulo">{esProyecto ? '¿Quieres visitar el proyecto?' : '¿Quieres visitarla?'}</p>
+              <p className="property__requisitos-texto">
+                {esArriendo
+                  ? 'Completa tus requisitos: seis preguntas, menos de un minuto. Con eso coordinamos la visita.'
+                  : 'Cuéntanos qué buscas y cuándo te acomoda: menos de un minuto. Te confirmamos por WhatsApp.'}
+              </p>
+              <Link className="button button--primary" href={`/requisitos/${p.slug}`} prefetch={false}>
+                {esArriendo ? 'Completar requisitos para visitar' : 'Solicitar visita'}
+              </Link>
+            </div>
             <LeadForm
               variante="visita"
               titulo="¿Te interesa esta propiedad?"
@@ -414,18 +415,11 @@ export default async function PropiedadPage({ params }: Params) {
           {formatPrecio(p.precio)}
           {periodo ? <span className="property-cta__period"> {periodo}</span> : null}
         </p>
-        {/* En un arriendo de vivienda la visita parte por los requisitos: es
-            lo que se tiene a la mano en el teléfono, que es por donde llega
-            casi todo desde Marketplace. */}
-        {esArriendo ? (
-          <Link className="button button--primary property-cta__action" href={`/requisitos/${p.slug}`} prefetch={false}>
-            Requisitos para visitar
-          </Link>
-        ) : (
-          <a className="button button--primary property-cta__action" href="#solicitar">
-            Pedir información
-          </a>
-        )}
+        {/* La visita es lo que se tiene a la mano en el teléfono, que es por
+            donde llega casi todo desde Marketplace y Meta. */}
+        <Link className="button button--primary property-cta__action" href={`/requisitos/${p.slug}`} prefetch={false}>
+          {visitar}
+        </Link>
       </div>
     </>
   );
