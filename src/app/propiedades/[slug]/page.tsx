@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -14,6 +15,7 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { varianteTipo } from '@/components/PropertyMedia';
 import { TablaTipologias } from '@/components/TablaTipologias';
 import { PlanosTipologias } from '@/components/PlanosTipologias';
+import { alianzaDe } from '@/data/alianzas';
 import { motivosFicha, tituloPropiedad, type Propiedad } from '@/data/properties';
 import { site, whatsappHref } from '@/data/site';
 import { formatMetros, formatNumero, formatPrecio, formatPrecioPropiedad, periodoPrecio, precioEsDesde, sinPrecio } from '@/lib/format';
@@ -124,6 +126,7 @@ export default async function PropiedadPage({ params }: Params) {
     : { href: '/propiedades', label: 'Propiedades' };
   const esProyecto = p.condicion === 'nuevo' && p.operacion === 'venta';
   const esArriendo = llevaRequisitos(p);
+  const alianza = alianzaDe(p.slug);
   const [stock, tipologias, publicadas] = await Promise.all([
     p.stock?.total ? stockPublicoPorSlug(p.slug) : null,
     esProyecto ? tipologiasConPlanoPublicas(p.slug) : [],
@@ -184,6 +187,18 @@ export default async function PropiedadPage({ params }: Params) {
                 {e}
               </span>
             ))}
+            {alianza ? (
+              <span className="property-head__alianza">
+                <span className="property-head__alianza-texto">En alianza con</span>
+                <Image
+                  className="property-head__alianza-logo"
+                  src={alianza.logo}
+                  alt={alianza.nombre}
+                  width={alianza.ancho}
+                  height={alianza.alto}
+                />
+              </span>
+            ) : null}
             {tipologias.length ? (
               <a className="button button--outline-light button--sm" href="#tipologias">
                 Ver tipologías

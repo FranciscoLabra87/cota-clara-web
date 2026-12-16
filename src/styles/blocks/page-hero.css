@@ -193,3 +193,25 @@
     display: none;
   }
 }
+
+/* Logo de la inmobiliaria cuando el proyecto se vende en alianza (src/data/alianzas.ts). */
+.property-head__alianza {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.property-head__alianza-texto {
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.8);
+}
+
+.property-head__alianza-logo {
+  display: block;
+  width: auto;
+  height: 4.25rem;
+}

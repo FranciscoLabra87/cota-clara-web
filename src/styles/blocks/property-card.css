@@ -258,3 +258,21 @@
 .vitrina-invita .button {
   margin-top: var(--space-2);
 }
+
+/* Logo de la inmobiliaria cuando el proyecto se vende en alianza (src/data/alianzas.ts).
+   Fondo oscuro para que se lea la bajada blanca del logo. */
+.property-card__alianza {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius-md);
+  background: rgb(11 47 74 / 0.88);
+}
+
+.property-card__alianza-logo {
+  display: block;
+  width: auto;
+  height: 2.75rem;
+}

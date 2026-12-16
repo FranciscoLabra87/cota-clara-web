@@ -1,7 +1,9 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Icon } from './Icon';
 import { PropertyMedia } from './PropertyMedia';
 import { formatNumero, formatPrecio, periodoPrecio, precioEsDesde } from '@/lib/format';
+import { alianzaDe } from '@/data/alianzas';
 import { tituloPropiedad, type Propiedad } from '@/data/properties';
 
 export function PropertyCard({
@@ -16,6 +18,7 @@ export function PropertyCard({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const periodo = periodoPrecio(propiedad.precio);
   const titulo = tituloPropiedad(propiedad);
+  const alianza = alianzaDe(propiedad.slug);
 
   // Las unidades cargadas dan los rangos de dormitorios y superficie.
   const stock = propiedad.stock?.total ? propiedad.stock : null;
@@ -46,6 +49,17 @@ export function PropertyCard({
           {propiedad.operacion === 'venta' ? 'En venta' : 'En arriendo'}
         </span>
         {propiedad.etiquetas[0] ? <span className="property-card__tag">{propiedad.etiquetas[0]}</span> : null}
+        {alianza ? (
+          <span className="property-card__alianza">
+            <Image
+              className="property-card__alianza-logo"
+              src={alianza.logo}
+              alt={`En alianza con ${alianza.nombre}`}
+              width={alianza.ancho}
+              height={alianza.alto}
+            />
+          </span>
+        ) : null}
       </div>
       <div className="property-card__body">
         <Heading className="property-card__title">
