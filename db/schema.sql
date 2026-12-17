@@ -199,6 +199,20 @@ CREATE TABLE IF NOT EXISTS propiedad_visitas (
 );
 CREATE INDEX IF NOT EXISTS idx_visitas_dia ON propiedad_visitas(dia);
 
+-- Clics en los botones de contacto de las fichas, sumados igual que las
+-- visitas: una fila por propiedad, día y acción. La acción no lleva CHECK a
+-- propósito: la lista cerrada vive en src/lib/clics-acciones.ts, y sumar una
+-- no obliga a reconstruir la tabla.
+CREATE TABLE IF NOT EXISTS propiedad_clics (
+  propiedad_id INTEGER NOT NULL,
+  dia          TEXT NOT NULL,                   -- YYYY-MM-DD en hora de Chile
+  accion       TEXT NOT NULL,                   -- whatsapp, llamar, visita, compartir
+  total        INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (propiedad_id, dia, accion),
+  FOREIGN KEY (propiedad_id) REFERENCES propiedades(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_clics_dia ON propiedad_clics(dia);
+
 -- Antecedentes técnicos de cada propiedad, para la ficha técnica que se genera
 -- desde el panel. Van en su propia tabla y no en propiedades a propósito: el
 -- sitio público nunca lee esta tabla, así que nada de acá (el rol, el avalúo,

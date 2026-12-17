@@ -1,5 +1,6 @@
 import { sesionDeRequest } from '@/lib/auth';
-import { contarVisita } from '@/lib/visitas';
+import { esAccionClic } from '@/lib/clics-acciones';
+import { contarClic, contarVisita } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,13 +8,17 @@ export const dynamic = 'force-dynamic';
 // y alcanzarían a disparar el aviso de visita. No son personas mirando.
 const AUTOMATICO = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor/i;
 
-// Recibe el aviso que manda la ficha al abrirse en el navegador. Responde 204
-// siempre que el cuerpo sea válido, se cuente o no: no hay nada que mostrar,
-// y así tampoco delata qué slugs existen.
+// Recibe los avisos que manda la ficha desde el navegador: que se abrió
+// (`{ slug }`) o que se pulsó uno de sus botones de contacto
+// (`{ slug, accion }`, con la lista cerrada de clics-acciones.ts). Responde
+// 204 siempre que el cuerpo sea válido, se cuente o no: no hay nada que
+// mostrar, y así tampoco delata qué slugs existen.
 export async function POST(request: Request) {
-  const cuerpo = (await request.json().catch(() => null)) as { slug?: unknown } | null;
+  const cuerpo = (await request.json().catch(() => null)) as { slug?: unknown; accion?: unknown } | null;
   const slug = typeof cuerpo?.slug === 'string' ? cuerpo.slug.trim() : '';
   if (!slug || slug.length > 120) return new Response(null, { status: 400 });
+  const accion = cuerpo?.accion;
+  if (accion !== undefined && !esAccionClic(accion)) return new Response(null, { status: 400 });
 
   const nada = () => new Response(null, { status: 204 });
 
@@ -24,7 +29,8 @@ export async function POST(request: Request) {
   if (await sesionDeRequest(request).catch(() => null)) return nada();
 
   try {
-    await contarVisita(slug);
+    if (accion === undefined) await contarVisita(slug);
+    else await contarClic(slug, accion);
   } catch (e) {
     console.error('[visitas] no se pudo contar:', e instanceof Error ? e.message : 'error desconocido');
   }

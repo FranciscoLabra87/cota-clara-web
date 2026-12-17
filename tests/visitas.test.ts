@@ -9,7 +9,9 @@ vi.mock('@/lib/db', () => ({
 }));
 
 const { POST: avisar } = await import('../src/app/api/visitas/route');
-const { contarVisita, diaDeChile, MAX_VISITAS_POR_DIA, visitasPorPropiedad } = await import('@/lib/visitas');
+const { clicsDe, clicsPorPropiedad, contarClic, contarVisita, diaDeChile, MAX_CLICS_POR_DIA, MAX_VISITAS_POR_DIA, visitasPorPropiedad } =
+  await import('@/lib/visitas');
+const { accionDeClic } = await import('@/lib/clics-acciones');
 const { crearPropiedad, eliminarPropiedad } = await import('@/lib/propiedades');
 
 const ficha = (slug: string, estado: DatosPropiedad['estado'] = 'PUBLICADA'): DatosPropiedad => ({
@@ -138,5 +140,100 @@ describe('cómo se suman', () => {
     await eliminarPropiedad(casa);
     const filas = await env.DB.prepare('SELECT COUNT(*) AS n FROM propiedad_visitas').first<{ n: number }>();
     expect(filas!.n).toBe(0);
+  });
+});
+
+describe('clics en los botones de contacto', () => {
+  const clicsDeCasa = async (hoy?: Date) => clicsDe(await clicsPorPropiedad(hoy), casa);
+
+  it('cada aviso suma en su acción, aparte de las visitas', async () => {
+    await aviso({ slug: 'casa-la-reina', accion: 'whatsapp' });
+    await aviso({ slug: 'casa-la-reina', accion: 'whatsapp' });
+    await aviso({ slug: 'casa-la-reina', accion: 'llamar' });
+    expect((await aviso({ slug: 'casa-la-reina', accion: 'visita' })).status).toBe(204);
+    const c = await clicsDeCasa();
+    expect(c.total).toBe(4);
+    expect(c.semana).toBe(4);
+    expect(c.porAccion).toEqual({ whatsapp: 2, llamar: 1, visita: 1, compartir: 0 });
+    expect(await visitasDe(casa)).toEqual({ total: 0, semana: 0 });
+  });
+
+  it('rechaza una acción fuera de la lista y no escribe nada', async () => {
+    expect((await aviso({ slug: 'casa-la-reina', accion: 'correo' })).status).toBe(400);
+    expect((await aviso({ slug: 'casa-la-reina', accion: 3 })).status).toBe(400);
+    expect((await aviso({ slug: 'casa-la-reina', accion: null })).status).toBe(400);
+    const filas = await env.DB.prepare('SELECT COUNT(*) AS n FROM propiedad_clics').first<{ n: number }>();
+    expect(filas!.n).toBe(0);
+  });
+
+  it('no cuentan los del equipo, los robots ni los borradores', async () => {
+    const { cookie } = await sesionDePrueba({ rol: 'EDITOR' });
+    await aviso({ slug: 'casa-la-reina', accion: 'whatsapp' }, {}, cookie);
+    await aviso({ slug: 'casa-la-reina', accion: 'llamar' }, { 'User-Agent': 'Googlebot/2.1' });
+    const borrador = await crearPropiedad(ficha('casa-en-borrador', 'BORRADOR'));
+    await aviso({ slug: 'casa-en-borrador', accion: 'visita' });
+    expect((await clicsDeCasa()).total).toBe(0);
+    expect(clicsDe(await clicsPorPropiedad(), borrador).total).toBe(0);
+  });
+
+  it('una propiedad sin clics sale en cero, con todas las acciones', async () => {
+    const c = await clicsDeCasa();
+    expect(c).toEqual({ total: 0, semana: 0, porAccion: { whatsapp: 0, llamar: 0, visita: 0, compartir: 0 } });
+  });
+
+  it('una fila por propiedad, día y acción, y la semana son los últimos 7 días', async () => {
+    const hoy = new Date('2026-12-16T15:00:00Z');
+    await contarClic('casa-la-reina', 'whatsapp', '2026-12-16');
+    await contarClic('casa-la-reina', 'whatsapp', '2026-12-16');
+    await contarClic('casa-la-reina', 'llamar', '2026-12-16');
+    await contarClic('casa-la-reina', 'whatsapp', '2026-12-09');
+    const filas = await env.DB.prepare('SELECT COUNT(*) AS n FROM propiedad_clics').first<{ n: number }>();
+    expect(filas!.n).toBe(3);
+    const c = await clicsDeCasa(hoy);
+    expect(c.total).toBe(4);
+    expect(c.semana).toBe(3);
+    expect(c.porAccion.whatsapp).toBe(3);
+  });
+
+  it('pasado el tope del día deja de sumar', async () => {
+    await env.DB.prepare("INSERT INTO propiedad_clics (propiedad_id, dia, accion, total) VALUES (?, '2026-12-16', 'whatsapp', ?)")
+      .bind(casa, MAX_CLICS_POR_DIA)
+      .run();
+    expect(await contarClic('casa-la-reina', 'llamar', '2026-12-16')).toBe(false);
+    expect(await contarClic('casa-la-reina', 'llamar', '2026-12-17')).toBe(true);
+  });
+
+  it('al borrar la propiedad se van sus clics', async () => {
+    await contarClic('casa-la-reina', 'compartir', '2026-12-16');
+    await eliminarPropiedad(casa);
+    const filas = await env.DB.prepare('SELECT COUNT(*) AS n FROM propiedad_clics').first<{ n: number }>();
+    expect(filas!.n).toBe(0);
+  });
+});
+
+describe('qué botón se pulsó', () => {
+  const origen = 'https://www.cotaclara.cl';
+
+  it('reconoce el teléfono, WhatsApp y el formulario de visita por el enlace', () => {
+    expect(accionDeClic('tel:+56940012319', null, origen)).toBe('llamar');
+    expect(accionDeClic('https://wa.me/56940012319?text=Hola', null, origen)).toBe('whatsapp');
+    expect(accionDeClic('https://api.whatsapp.com/send?phone=56940012319', null, origen)).toBe('whatsapp');
+    expect(accionDeClic('/requisitos/arriendo-depto-macul', null, origen)).toBe('visita');
+    expect(accionDeClic('https://www.cotaclara.cl/requisitos/arriendo-depto-macul?utm_source=meta', null, origen)).toBe('visita');
+  });
+
+  it('la marca del elemento manda sobre el enlace', () => {
+    expect(accionDeClic('https://wa.me/?text=Mira', 'compartir', origen)).toBe('compartir');
+    expect(accionDeClic(null, 'compartir', origen)).toBe('compartir');
+    expect(accionDeClic('tel:123', 'otra-cosa', origen)).toBeNull();
+  });
+
+  it('lo demás no se cuenta', () => {
+    expect(accionDeClic('/propiedades/otra', null, origen)).toBeNull();
+    expect(accionDeClic('#solicitar', null, origen)).toBeNull();
+    expect(accionDeClic('/requisitosx', null, origen)).toBeNull();
+    expect(accionDeClic('https://otro.cl/requisitos/x', null, origen)).toBeNull();
+    expect(accionDeClic('mailto:contacto@cotaclara.cl', null, origen)).toBeNull();
+    expect(accionDeClic(null, null, origen)).toBeNull();
   });
 });

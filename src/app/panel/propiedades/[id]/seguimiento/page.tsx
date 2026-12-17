@@ -9,7 +9,7 @@ import { exigirEquipo } from '@/lib/guardias';
 import { idDeRuta } from '@/lib/panel-api';
 import { propiedadPorId } from '@/lib/propiedades';
 import { listarTareas } from '@/lib/tareas';
-import { visitasPorPropiedad } from '@/lib/visitas';
+import { clicsDe, clicsPorPropiedad, visitasPorPropiedad } from '@/lib/visitas';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,11 +23,12 @@ export default async function SeguimientoPage({ params }: Params) {
   const propiedad = await propiedadPorId(id);
   if (!propiedad) notFound();
 
-  const [interesados, actividades, resumen, visitas, tareas] = await Promise.all([
+  const [interesados, actividades, resumen, visitas, clics, tareas] = await Promise.all([
     interesadosDe(id),
     actividadesDe(id),
     resumenes(id),
     visitasPorPropiedad(),
+    clicsPorPropiedad(),
     listarTareas({ propiedadId: id }),
   ]);
 
@@ -51,6 +52,7 @@ export default async function SeguimientoPage({ params }: Params) {
         numeros={{
           visitasWeb: visitas.get(id)?.total ?? 0,
           visitasSemana: visitas.get(id)?.semana ?? 0,
+          clics: clicsDe(clics, id),
           interesados: datos?.interesados ?? 0,
           activos: datos?.activos ?? 0,
           llamadas: datos?.llamadas ?? 0,

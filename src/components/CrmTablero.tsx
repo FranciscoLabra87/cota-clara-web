@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ACCIONES_CLIC, NOMBRE_ACCION } from '@/lib/clics-acciones';
 import type { Actividad, Interesado } from '@/lib/crm';
 import { ETAPAS, nombreActividad, nombreEtapa, TIPOS_ACTIVIDAD, type Etapa, type TipoActividad } from '@/lib/crm-etapas';
 import { formatNumero } from '@/lib/format';
+import type { Clics } from '@/lib/visitas';
 
 export type InteresadoFila = Omit<Interesado, 'creadoEn'> & { llego: string };
 export type ActividadFila = Omit<Actividad, 'fecha'> & { cuando: string };
@@ -17,6 +19,7 @@ type Props = {
   numeros: {
     visitasWeb: number;
     visitasSemana: number;
+    clics: Clics;
     interesados: number;
     activos: number;
     llamadas: number;
@@ -172,6 +175,13 @@ export function CrmTablero({ propiedad, numeros, ultimo, interesados, actividade
           <dt className="crm__numero-nombre">Visitas en la web</dt>
           <dd className="crm__numero-valor">{formatNumero(numeros.visitasWeb)}</dd>
           <dd className="crm__numero-nota">{formatNumero(numeros.visitasSemana)} en 7 días</dd>
+        </div>
+        <div className="crm__numero crm__numero--ancho">
+          <dt className="crm__numero-nombre">Clics en la ficha</dt>
+          <dd className="crm__numero-valor">{formatNumero(numeros.clics.total)}</dd>
+          <dd className="crm__numero-nota">
+            {ACCIONES_CLIC.map((a) => `${NOMBRE_ACCION[a]} ${formatNumero(numeros.clics.porAccion[a])}`).join(' · ')}
+          </dd>
         </div>
         <div className="crm__numero">
           <dt className="crm__numero-nombre">Interesados activos</dt>
